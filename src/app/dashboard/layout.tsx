@@ -13,14 +13,14 @@ export default function DashboardLayout({
 }) {
   return (
     <SidebarProvider>
-      <div className="min-h-screen">
+      <div className="min-h-screen md:flex">
         <Sidebar>
           <SidebarNav />
         </Sidebar>
-        <SidebarInset>
-            <DashboardHeader />
-            <main className="p-4 sm:p-6 lg:p-8">{children}</main>
-        </SidebarInset>
+        <div className="flex-1">
+          <DashboardHeader />
+          <main className="p-4 sm:p-6 lg:p-8">{children}</main>
+        </div>
       </div>
     </SidebarProvider>
   );
