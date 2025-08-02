@@ -1,0 +1,156 @@
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { MoreHorizontal, PlusCircle } from "lucide-react";
+import Image from "next/image";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+
+const mockVehicles = [
+  {
+    id: "1",
+    name: "2021 Urban Explorer Crossover",
+    status: "Active",
+    price: 28500,
+    totalSales: 25,
+    createdAt: "2023-10-21",
+    imageUrl: "https://placehold.co/64x64",
+    imageHint: "suv car"
+  },
+  {
+    id: "2",
+    name: "2019 Downtown Commuter Sedan",
+    status: "Draft",
+    price: 17200,
+    totalSales: 0,
+    createdAt: "2023-11-05",
+    imageUrl: "https://placehold.co/64x64",
+    imageHint: "sedan car"
+  },
+  {
+    id: "3",
+    name: "2022 Electric Velocity Hatchback",
+    status: "Active",
+    price: 35000,
+    totalSales: 52,
+    createdAt: "2023-09-01",
+    imageUrl: "https://placehold.co/64x64",
+    imageHint: "electric car"
+  },
+];
+
+
+export default function VehiclesPage() {
+  const formatPrice = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2,
+    }).format(amount);
+  };
+
+  return (
+    <div className="space-y-8">
+       <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold font-headline">My Vehicles</h1>
+          <p className="text-muted-foreground">
+            Manage your vehicle listings.
+          </p>
+        </div>
+        <Button>
+          <PlusCircle className="mr-2 h-4 w-4" /> Add Vehicle
+        </Button>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Vehicle Listings</CardTitle>
+          <CardDescription>A list of your current vehicle listings.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="hidden w-[100px] sm:table-cell">
+                  <span className="sr-only">Image</span>
+                </TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="hidden md:table-cell">Price</TableHead>
+                <TableHead className="hidden md:table-cell">
+                  Total Sales
+                </TableHead>
+                <TableHead className="hidden md:table-cell">
+                  Created at
+                </TableHead>
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {mockVehicles.map(vehicle => (
+                <TableRow key={vehicle.id}>
+                  <TableCell className="hidden sm:table-cell">
+                    <Image
+                      alt={vehicle.name}
+                      className="aspect-square rounded-md object-cover"
+                      height="64"
+                      src={vehicle.imageUrl}
+                      width="64"
+                      data-ai-hint={vehicle.imageHint}
+                    />
+                  </TableCell>
+                  <TableCell className="font-medium">{vehicle.name}</TableCell>
+                  <TableCell>
+                    <Badge variant={vehicle.status === 'Active' ? 'default' : 'outline'}>{vehicle.status}</Badge>
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">{formatPrice(vehicle.price)}</TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {vehicle.totalSales}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {vehicle.createdAt}
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          aria-haspopup="true"
+                          size="icon"
+                          variant="ghost"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                          <span className="sr-only">Toggle menu</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuItem>Edit</DropdownMenuItem>
+                        <DropdownMenuItem>Delete</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

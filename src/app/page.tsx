@@ -1,3 +1,122 @@
+import { PublicHeader } from "@/components/public/header";
+import { PublicFooter } from "@/components/public/footer";
+import { SearchFilter } from "@/components/public/search-filter";
+import { ListingCard } from "@/components/public/listing-card";
+import type { Listing } from "@/lib/types";
+
+const mockListings: Listing[] = [
+  {
+    id: "1",
+    type: "Vehicle",
+    title: "2021 Urban Explorer Crossover",
+    price: 28500,
+    imageUrl: "https://placehold.co/600x400",
+    imageHint: "suv car",
+    tags: ["New", "Offer"],
+    location: "San Francisco, CA",
+    year: 2021,
+  },
+  {
+    id: "2",
+    type: "Vehicle",
+    title: "2019 Downtown Commuter Sedan",
+    price: 17200,
+    imageUrl: "https://placehold.co/600x400",
+    imageHint: "sedan car",
+    tags: ["Used"],
+    location: "New York, NY",
+    year: 2019,
+  },
+  {
+    id: "3",
+    type: "Part",
+    title: "Performance V8 Engine Block",
+    price: 4500,
+    imageUrl: "https://placehold.co/600x400",
+    imageHint: "engine block",
+    tags: ["New"],
+    location: "Los Angeles, CA",
+  },
+  {
+    id: "4",
+    type: "Service",
+    title: "Full-Service Auto Detailing",
+    price: 250,
+    imageUrl: "https://placehold.co/600x400",
+    imageHint: "car detailing",
+    tags: [],
+    location: "Chicago, IL",
+  },
+  {
+    id: "5",
+    type: "Vehicle",
+    title: "2022 Electric Velocity Hatchback",
+    price: 35000,
+    imageUrl: "https://placehold.co/600x400",
+    imageHint: "electric car",
+    tags: ["New"],
+    location: "Austin, TX",
+    year: 2022,
+  },
+  {
+    id: "6",
+    type: "Part",
+    title: "All-Terrain Off-Road Tires (Set of 4)",
+    price: 800,
+    imageUrl: "https://placehold.co/600x400",
+    imageHint: "tires",
+    tags: ["Offer"],
+    location: "Denver, CO",
+  },
+  {
+    id: "7",
+    type: "Service",
+    title: "Expert Transmission Repair",
+    price: 1500,
+    imageUrl: "https://placehold.co/600x400",
+    imageHint: "mechanic garage",
+    tags: [],
+    location: "Miami, FL",
+  },
+  {
+    id: "8",
+    type: "Vehicle",
+    title: "Classic 1969 Muscle Car",
+    price: 55000,
+    imageUrl: "https://placehold.co/600x400",
+    imageHint: "classic car",
+    tags: ["Used"],
+    location: "Detroit, MI",
+    year: 1969,
+  },
+];
+
 export default function Home() {
-  return <></>;
+  return (
+    <div className="flex flex-col min-h-screen bg-background">
+      <PublicHeader />
+      <main className="flex-grow">
+        <div className="container mx-auto px-4 py-8 md:py-16">
+          <section className="text-center mb-12">
+            <h1 className="font-headline text-4xl md:text-6xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground/80">
+              Find Your Next Ride
+            </h1>
+            <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
+              The ultimate marketplace for vehicles, parts, and services. Buy,
+              sell, and connect with confidence on Go AutoMarket Pro.
+            </p>
+          </section>
+
+          <SearchFilter />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 mt-8">
+            {mockListings.map((listing) => (
+              <ListingCard key={listing.id} {...listing} />
+            ))}
+          </div>
+        </div>
+      </main>
+      <PublicFooter />
+    </div>
+  );
 }
