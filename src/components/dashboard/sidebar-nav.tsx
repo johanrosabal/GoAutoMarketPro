@@ -13,13 +13,11 @@ import {
 
 import { Logo } from "@/components/icons/logo";
 import {
-  Sidebar,
   SidebarContent,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  useSidebar,
 } from "@/components/ui/sidebar";
 
 // In a real app, you'd get the user's role from your auth context
@@ -36,7 +34,6 @@ const navItems = [
 
 export function SidebarNav() {
   const pathname = usePathname();
-  const { state } = useSidebar();
 
   const filteredNavItems = navItems.filter(item => item.roles.includes(userRole));
 
@@ -55,15 +52,16 @@ export function SidebarNav() {
       <SidebarMenu>
         {filteredNavItems.map((item) => (
           <SidebarMenuItem key={item.href}>
-            <Link href={item.href} legacyBehavior passHref>
-              <SidebarMenuButton
-                isActive={pathname === item.href}
-                tooltip={{ children: item.label }}
-              >
+            <SidebarMenuButton
+              asChild
+              isActive={pathname === item.href}
+              tooltip={{ children: item.label }}
+            >
+              <Link href={item.href}>
                 <item.icon />
                 <span>{item.label}</span>
-              </SidebarMenuButton>
-            </Link>
+              </Link>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         ))}
       </SidebarMenu>
