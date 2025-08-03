@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
@@ -143,7 +143,7 @@ export default function AccountsPage() {
     if (isEditDialogOpen && selectedAccount) {
       form.reset({
           ...selectedAccount,
-          balance: formatCurrency(selectedAccount.balance, false),
+          balance: formatCurrency(selectedAccount.balance, false) as any,
       });
     } else {
       form.reset({
@@ -153,7 +153,7 @@ export default function AccountsPage() {
         accountNumber: "",
         iban: "",
         mobilePayment: "",
-        balance: "0.00",
+        balance: 0.00,
         disabled: false,
       });
     }
@@ -170,7 +170,7 @@ export default function AccountsPage() {
     };
     if(useSymbol) {
         options.style = 'currency';
-        options.currency = 'USD';
+        options.currency = 'USD'; // You can make this dynamic if needed
     }
     return new Intl.NumberFormat("es-CR", options).format(amount);
   };
