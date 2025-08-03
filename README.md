@@ -206,11 +206,12 @@ Firebase is at the core of the backend functionality.
   **`brands` collection**
   Each document has an auto-generated ID.
 
-| Field       | Type   | Description                                                                  |
-| :---------- | :----- | :--------------------------------------------------------------------------- |
-| `name`      | string | The name of the brand (e.g., "Toyota").                                      |
-| `logoUrl`   | string | URL for the brand's logo stored in Firebase Storage.                         |
-| `countryId` | string | The ID of the country of origin (from `countries` collection).                 |
+| Field       | Type                 | Description                                                                  |
+| :---------- | :------------------- | :--------------------------------------------------------------------------- |
+| `name`      | string               | The name of the brand (e.g., "Toyota").                                      |
+| `logoUrl`   | string               | URL for the brand's logo stored in Firebase Storage.                         |
+| `countryId` | string               | The ID of the country of origin (from `countries` collection).                 |
+| `disabled`  | boolean (optional)   | If `true`, the brand is considered inactive in the application.              |
 
   **`settings` collection**
   A single document `site_config` holds site-wide settings.

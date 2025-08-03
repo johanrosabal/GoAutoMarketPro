@@ -62,8 +62,9 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace, Ban, CheckCircle } from "lucide-react";
 
 // Types and Schemas
 interface Country {
@@ -76,6 +77,7 @@ interface Brand {
   name: string;
   logoUrl: string;
   countryId: string;
+  disabled?: boolean;
 }
 
 const brandFormSchema = z.object({
@@ -206,6 +208,8 @@ export default function BrandsPage() {
   const [selectedBrand, setSelectedBrand] = useState<Brand | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [brandFilter, setBrandFilter] = useState("");
+  const [countryFilter, setCountryFilter] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -261,6 +265,14 @@ export default function BrandsPage() {
 
   const countriesMap = useMemo(() => new Map(countries.map(c => [c.id, c.commonName])), [countries]);
 
+  const filteredBrands = useMemo(() => {
+    return brands.filter(brand => {
+      const brandNameMatch = brand.name.toLowerCase().includes(brandFilter.toLowerCase());
+      const countryMatch = countryFilter ? brand.countryId === countryFilter : true;
+      return brandNameMatch && countryMatch;
+    });
+  }, [brands, brandFilter, countryFilter]);
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -307,6 +319,7 @@ export default function BrandsPage() {
         name: data.name,
         countryId: data.countryId,
         logoUrl: logoUrl,
+        disabled: isEditing ? selectedBrand.disabled : false,
       };
 
       if (isEditing) {
@@ -348,6 +361,25 @@ export default function BrandsPage() {
       toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the brand." });
     }
   }
+
+  async function handleToggleActive(brand: Brand) {
+    const brandDocRef = doc(db, "brands", brand.id);
+    const newDisabledState = !brand.disabled;
+    try {
+      await updateDoc(brandDocRef, { disabled: newDisabledState });
+      toast({
+        title: "Success",
+        description: `Brand has been ${newDisabledState ? 'deactivated' : 'activated'}.`
+      });
+    } catch (error) {
+      console.error("Error updating brand status:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Could not update brand status."
+      });
+    }
+  }
   
   return (
     <div id="brands-page" className="space-y-8">
@@ -385,8 +417,31 @@ export default function BrandsPage() {
 
       <Card id="brand-list-card">
         <CardHeader>
-          <CardTitle>Brand List</CardTitle>
-          <CardDescription>A list of all registered brands.</CardDescription>
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>Brand List</CardTitle>
+              <CardDescription>A list of all registered brands.</CardDescription>
+            </div>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Filter by Brand Name..."
+                value={brandFilter}
+                onChange={(e) => setBrandFilter(e.target.value)}
+                className="max-w-sm"
+              />
+              <Select value={countryFilter} onValueChange={(value) => setCountryFilter(value === "all" ? "" : value)}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Filter by Country..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Countries</SelectItem>
+                  {countries.map(country => (
+                    <SelectItem key={country.id} value={country.id}>{country.commonName}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <Table id="brands-table">
@@ -395,6 +450,7 @@ export default function BrandsPage() {
                 <TableHead className="w-[100px]">Logo</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Country</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead><span className="sr-only">Actions</span></TableHead>
               </TableRow>
             </TableHeader>
@@ -405,15 +461,16 @@ export default function BrandsPage() {
                     <TableCell><Skeleton className="h-12 w-12 rounded-md" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                   </TableRow>
                 ))
-              ) : brands.length === 0 ? (
+              ) : filteredBrands.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-24 text-center">No brands found.</TableCell>
+                  <TableCell colSpan={5} className="h-24 text-center">No brands found.</TableCell>
                 </TableRow>
               ) : (
-                brands.map(brand => (
+                filteredBrands.map(brand => (
                   <TableRow key={brand.id} id={`brand-row-${brand.id}`}>
                     <TableCell>
                       <Image
@@ -427,6 +484,22 @@ export default function BrandsPage() {
                     <TableCell className="font-medium">{brand.name}</TableCell>
                     <TableCell>{countriesMap.get(brand.countryId) || 'N/A'}</TableCell>
                     <TableCell>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger>
+                            {brand.disabled ? (
+                              <Ban className="h-5 w-5 text-destructive" />
+                            ) : (
+                              <CheckCircle className="h-5 w-5 text-green-500" />
+                            )}
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>{brand.disabled ? 'Inactive' : 'Active'}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </TableCell>
+                    <TableCell>
                       <AlertDialog>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -439,6 +512,10 @@ export default function BrandsPage() {
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => { setSelectedBrand(brand); setIsFormDialogOpen(true); }}>
                               <Pencil className="mr-2 h-4 w-4" /> Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleToggleActive(brand)}>
+                              {brand.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
+                              {brand.disabled ? 'Activate' : 'Deactivate'}
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
@@ -471,5 +548,3 @@ export default function BrandsPage() {
     </div>
   );
 }
-
-    
