@@ -17,7 +17,8 @@ import {
   Landmark,
   Wallet,
   Tag,
-  Shapes
+  Shapes,
+  ChevronDown,
 } from "lucide-react";
 import { Input } from "../ui/input";
 import { Logo } from "../icons/logo";
@@ -26,6 +27,13 @@ import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { UserNav } from "@/components/shared/user-nav";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 
 interface UserProfile {
   fullName: string;
@@ -34,18 +42,21 @@ interface UserProfile {
   photoURL?: string;
 }
 
-const navItems = [
+const mainNavItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["SELLER", "AGENCY", "PROVIDER", "BUYER", "ADMIN", "accountant"] },
   { href: "/dashboard/vehicles", label: "Vehicles", icon: Car, roles: ["SELLER", "AGENCY"] },
   { href: "/dashboard/parts", label: "Parts", icon: Package, roles: ["SELLER", "AGENCY"] },
   { href: "/dashboard/services", label: "Services", icon: Wrench, roles: ["PROVIDER"] },
   { href: "/dashboard/users", label: "Manage Users", icon: Users, roles: ["AGENCY", "ADMIN"] },
+  { href: "/dashboard/payments", label: "Payments", icon: CreditCard, roles: ["accountant"] },
+];
+
+const managementNavItems = [
   { href: "/dashboard/countries", label: "Countries", icon: Globe, roles: ["ADMIN"] },
   { href: "/dashboard/banks", label: "Banks", icon: Landmark, roles: ["ADMIN"] },
   { href: "/dashboard/accounts", label: "Accounts", icon: Wallet, roles: ["ADMIN"] },
   { href: "/dashboard/brands", label: "Marcas", icon: Tag, roles: ["ADMIN"] },
   { href: "/dashboard/vehicle-types", label: "Vehicle Types", icon: Shapes, roles: ["ADMIN"] },
-  { href: "/dashboard/payments", label: "Payments", icon: CreditCard, roles: ["accountant"] },
 ];
 
 export function DashboardHeader() {
@@ -90,7 +101,8 @@ export function DashboardHeader() {
   }, [router]);
 
   const userRole = userProfile?.role || "";
-  const filteredNavItems = navItems.filter(item => item.roles.includes(userRole));
+  const filteredMainNavItems = mainNavItems.filter(item => item.roles.includes(userRole));
+  const filteredManagementNavItems = managementNavItems.filter(item => item.roles.includes(userRole));
   
   const capitalize = (s: string) => {
     if (!s) return "";
@@ -109,7 +121,7 @@ export function DashboardHeader() {
           <span className="font-headline hidden sm:inline-block">{siteName}</span>
         </Link>
         <nav id="header-nav" className="hidden md:flex items-center gap-5 text-sm lg:gap-6">
-          {filteredNavItems.map(item => (
+          {filteredMainNavItems.map(item => (
               <Link
                   key={item.href}
                   href={item.href}
@@ -122,6 +134,26 @@ export function DashboardHeader() {
                   {item.label}
               </Link>
           ))}
+          {filteredManagementNavItems.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="nav" id="management-dropdown-trigger">
+                  <span>Gestión</span>
+                  <ChevronDown className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {filteredManagementNavItems.map(item => (
+                  <DropdownMenuItem key={item.href} asChild>
+                    <Link href={item.href} id={`nav-link-${item.label.toLowerCase().replace(' ', '-')}`}>
+                      <item.icon className="mr-2 h-4 w-4" />
+                      {item.label}
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </nav>
       </div>
       <div id="header-right-section" className="flex flex-1 items-center justify-end gap-4">
@@ -149,5 +181,3 @@ export function DashboardHeader() {
     </header>
   );
 }
-
-    
