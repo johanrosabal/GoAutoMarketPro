@@ -31,13 +31,13 @@ import { doc, setDoc } from "firebase/firestore";
 
 
 const formSchema = z.object({
-  fullName: z.string().min(1, { message: "Full name is required." }),
-  nickname: z.string().min(1, { message: "Nickname is required." }),
-  email: z.string().email({ message: "Please enter a valid email." }),
+  fullName: z.string().min(1, { message: "El nombre completo es requerido." }),
+  nickname: z.string().min(1, { message: "El apodo es requerido." }),
+  email: z.string().email({ message: "Por favor, introduce un correo electrónico válido." }),
   role: z.enum(["BUYER", "SELLER", "AGENCY", "PROVIDER", "ADMIN"]),
   password: z
     .string()
-    .min(8, { message: "Password must be at least 8 characters." }),
+    .min(8, { message: "La contraseña debe tener al menos 8 caracteres." }),
 });
 
 export function RegisterForm() {
@@ -72,15 +72,15 @@ export function RegisterForm() {
       });
 
       toast({
-        title: "Registration Successful",
-        description: "Redirecting to your dashboard...",
+        title: "Registro Exitoso",
+        description: "Redirigiendo a tu panel de control...",
       });
       router.push("/dashboard");
     } catch (error: any) {
        toast({
         variant: "destructive",
-        title: "Registration Failed",
-        description: error.message,
+        title: "Fallo en el Registro",
+        description: "No se pudo crear la cuenta. Puede que el correo ya esté en uso.",
       });
     }
   }
@@ -93,7 +93,7 @@ export function RegisterForm() {
           name="fullName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel htmlFor="fullName-input-register">Full Name</FormLabel>
+              <FormLabel htmlFor="fullName-input-register">Nombre Completo</FormLabel>
               <FormControl>
                 <Input id="fullName-input-register" placeholder="John Doe" {...field} />
               </FormControl>
@@ -106,7 +106,7 @@ export function RegisterForm() {
           name="nickname"
           render={({ field }) => (
             <FormItem>
-              <FormLabel htmlFor="nickname-input-register">Nickname</FormLabel>
+              <FormLabel htmlFor="nickname-input-register">Apodo</FormLabel>
               <FormControl>
                 <Input id="nickname-input-register" placeholder="Johnny" {...field} />
               </FormControl>
@@ -119,9 +119,9 @@ export function RegisterForm() {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel htmlFor="email-input-register">Email</FormLabel>
+              <FormLabel htmlFor="email-input-register">Correo Electrónico</FormLabel>
               <FormControl>
-                <Input id="email-input-register" placeholder="name@example.com" {...field} />
+                <Input id="email-input-register" placeholder="nombre@ejemplo.com" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -132,19 +132,19 @@ export function RegisterForm() {
           name="role"
           render={({ field }) => (
             <FormItem>
-              <FormLabel htmlFor="role-select-register">I am a...</FormLabel>
+              <FormLabel htmlFor="role-select-register">Soy un...</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger id="role-select-register">
-                    <SelectValue placeholder="Select your role" />
+                    <SelectValue placeholder="Selecciona tu rol" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="BUYER">Buyer</SelectItem>
-                  <SelectItem value="SELLER">Seller</SelectItem>
-                  <SelectItem value="AGENCY">Agency</SelectItem>
-                  <SelectItem value="PROVIDER">Service Provider</SelectItem>
-                  <SelectItem value="ADMIN">Admin</SelectItem>
+                  <SelectItem value="BUYER">Comprador</SelectItem>
+                  <SelectItem value="SELLER">Vendedor</SelectItem>
+                  <SelectItem value="AGENCY">Agencia</SelectItem>
+                  <SelectItem value="PROVIDER">Proveedor de Servicios</SelectItem>
+                  <SelectItem value="ADMIN">Administrador</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />
@@ -156,7 +156,7 @@ export function RegisterForm() {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel htmlFor="password-input-register">Password</FormLabel>
+              <FormLabel htmlFor="password-input-register">Contraseña</FormLabel>
               <FormControl>
                 <div className="relative">
                   <Input
@@ -172,7 +172,7 @@ export function RegisterForm() {
                     size="icon"
                     className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground hover:text-foreground"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </Button>
@@ -183,9 +183,11 @@ export function RegisterForm() {
           )}
         />
         <Button id="create-account-button" type="submit" className="w-full">
-          Create Account
+          Crear Cuenta
         </Button>
       </form>
     </Form>
   );
 }
+
+    

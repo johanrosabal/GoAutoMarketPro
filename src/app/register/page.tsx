@@ -15,21 +15,23 @@ export default function RegisterPage() {
     <AuthLayout>
       <Card id="register-card" className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl font-headline">Register</CardTitle>
+          <CardTitle className="text-2xl font-headline">Registro</CardTitle>
           <CardDescription>
-            Create an account to get started.
+            Crea una cuenta para empezar.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <RegisterForm />
         </CardContent>
         <CardFooter className="text-sm">
-          Already have an account?&nbsp;
+          ¿Ya tienes una cuenta?&nbsp;
           <Link href="/login" id="login-link" className="underline hover:text-primary">
-            Login
+            Inicia sesión
           </Link>
         </CardFooter>
       </Card>
     </AuthLayout>
   );
 }
+
+    

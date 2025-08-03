@@ -43,7 +43,7 @@ interface UserProfile {
 }
 
 const mainNavItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["SELLER", "AGENCY", "PROVIDER", "BUYER", "ADMIN", "accountant"] },
+  { href: "/dashboard", label: "Panel de Control", icon: LayoutDashboard, roles: ["SELLER", "AGENCY", "PROVIDER", "BUYER", "ADMIN", "accountant"] },
   { href: "/dashboard/vehicles", label: "Vehículos", icon: Car, roles: ["SELLER", "AGENCY"] },
   { href: "/dashboard/parts", label: "Repuestos", icon: Package, roles: ["SELLER", "AGENCY"] },
   { href: "/dashboard/services", label: "Servicios", icon: Wrench, roles: ["PROVIDER"] },
@@ -185,3 +185,5 @@ export function DashboardHeader() {
     </header>
   );
 }
+
+    

@@ -21,8 +21,8 @@ import { auth } from "@/lib/firebase";
 import { signInWithEmailAndPassword } from "firebase/auth";
 
 const formSchema = z.object({
-  email: z.string().email({ message: "Please enter a valid email." }),
-  password: z.string().min(1, { message: "Password is required." }),
+  email: z.string().email({ message: "Por favor, introduce un correo electrónico válido." }),
+  password: z.string().min(1, { message: "La contraseña es requerida." }),
 });
 
 export function LoginForm() {
@@ -42,15 +42,15 @@ export function LoginForm() {
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password);
       toast({
-        title: "Login Successful",
-        description: "Redirecting to your dashboard...",
+        title: "Inicio de Sesión Exitoso",
+        description: "Redirigiendo a tu panel de control...",
       });
       router.push("/dashboard");
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Login Failed",
-        description: error.message,
+        title: "Fallo en el Inicio de Sesión",
+        description: "El correo electrónico o la contraseña son incorrectos.",
       });
     }
   }
@@ -63,9 +63,9 @@ export function LoginForm() {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel htmlFor="email-input">Email</FormLabel>
+              <FormLabel htmlFor="email-input">Correo Electrónico</FormLabel>
               <FormControl>
-                <Input id="email-input" placeholder="name@example.com" {...field} />
+                <Input id="email-input" placeholder="nombre@ejemplo.com" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -76,7 +76,7 @@ export function LoginForm() {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel htmlFor="password-input">Password</FormLabel>
+              <FormLabel htmlFor="password-input">Contraseña</FormLabel>
               <FormControl>
                 <div className="relative">
                   <Input
@@ -92,7 +92,7 @@ export function LoginForm() {
                     size="icon"
                     className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground hover:text-foreground"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -107,9 +107,11 @@ export function LoginForm() {
           )}
         />
         <Button id="login-submit-button" type="submit" className="w-full">
-          Login
+          Iniciar Sesión
         </Button>
       </form>
     </Form>
   );
 }
+
+    

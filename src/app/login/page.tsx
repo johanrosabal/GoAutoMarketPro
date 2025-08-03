@@ -15,21 +15,23 @@ export default function LoginPage() {
     <AuthLayout>
       <Card id="login-card" className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl font-headline">Login</CardTitle>
+          <CardTitle className="text-2xl font-headline">Iniciar Sesión</CardTitle>
           <CardDescription>
-            Enter your email below to login to your account.
+            Introduce tu correo electrónico para acceder a tu cuenta.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <LoginForm />
         </CardContent>
         <CardFooter className="text-sm">
-          Don&apos;t have an account?&nbsp;
+          ¿No tienes una cuenta?&nbsp;
           <Link href="/register" id="signup-link" className="underline hover:text-primary">
-            Sign up
+            Regístrate
           </Link>
         </CardFooter>
       </Card>
     </AuthLayout>
   );
 }
+
+    
