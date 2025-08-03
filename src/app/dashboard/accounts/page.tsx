@@ -70,6 +70,18 @@ interface Bank {
   disabled?: boolean;
 }
 
+interface Country {
+  id: string;
+  currencyName: string;
+  currencySymbol: string;
+  disabled?: boolean;
+}
+
+interface Currency {
+    name: string;
+    symbol: string;
+}
+
 interface Account {
   id: string;
   bankId: string;
@@ -78,6 +90,7 @@ interface Account {
   accountNumber: string;
   iban: string;
   mobilePayment?: string;
+  currency: string;
   balance: number;
   disabled?: boolean;
 }
@@ -89,6 +102,7 @@ const accountFormSchema = z.object({
   accountNumber: z.string().min(1, "Account number is required."),
   iban: z.string().min(1, "IBAN is required."),
   mobilePayment: z.string().optional(),
+  currency: z.string().min(1, "Currency is required."),
   balance: z.preprocess(
     (val) => String(val).replace(/,/g, ''),
     z.coerce.number({invalid_type_error: "Balance must be a number."}).positive("Balance must be a positive number.")
@@ -101,6 +115,7 @@ type AccountFormValues = z.infer<typeof accountFormSchema>;
 export default function AccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [banks, setBanks] = useState<Bank[]>([]);
+  const [countries, setCountries] = useState<Country[]>([]);
   const [loading, setLoading] = useState(true);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
@@ -118,6 +133,7 @@ export default function AccountsPage() {
       accountNumber: "",
       iban: "",
       mobilePayment: "",
+      currency: "",
       balance: 0.00,
       disabled: false,
     });
@@ -129,6 +145,16 @@ export default function AccountsPage() {
     const unsubscribe = onSnapshot(banksCollectionRef, (snapshot) => {
       const bankList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Bank));
       setBanks(bankList.filter(b => !b.disabled)); // Only show active banks
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Fetch countries for currency dropdown
+  useEffect(() => {
+    const countriesCollectionRef = collection(db, "countries");
+    const unsubscribe = onSnapshot(countriesCollectionRef, (snapshot) => {
+      const countryList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
+      setCountries(countryList.filter(c => !c.disabled)); // Only show active countries
     });
     return () => unsubscribe();
   }, []);
@@ -156,7 +182,7 @@ export default function AccountsPage() {
     if (isEditDialogOpen && selectedAccount) {
       form.reset({
           ...selectedAccount,
-          balance: formatCurrency(selectedAccount.balance, false) as any,
+          balance: formatCurrency(selectedAccount.balance, selectedAccount.currency, false) as any,
       });
     } else {
       resetForm();
@@ -167,16 +193,35 @@ export default function AccountsPage() {
     return new Map(banks.map(b => [b.id, b.bankName]));
   }, [banks]);
 
-  const formatCurrency = (amount: number, useSymbol = true) => {
+  const uniqueCurrencies = useMemo(() => {
+    const currencySet = new Map<string, Currency>();
+    countries.forEach(country => {
+        if (country.currencySymbol && !currencySet.has(country.currencySymbol)) {
+            currencySet.set(country.currencySymbol, {
+                symbol: country.currencySymbol,
+                name: country.currencyName,
+            });
+        }
+    });
+    return Array.from(currencySet.values());
+  }, [countries]);
+
+  const formatCurrency = (amount: number, currencySymbol: string, useSymbol = true) => {
     const options: Intl.NumberFormatOptions = {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     };
     if(useSymbol) {
         options.style = 'currency';
-        options.currency = 'USD'; // You can make this dynamic if needed
+        options.currency = 'USD'; // Dummy currency for formatting, symbol will be prepended
     }
-    return new Intl.NumberFormat("es-CR", options).format(amount);
+    const formattedAmount = new Intl.NumberFormat("es-CR", options).format(amount);
+    
+    if (useSymbol) {
+        return `${currencySymbol} ${formattedAmount.replace('$', '').trim()}`;
+    }
+
+    return formattedAmount;
   };
   
   const formatCurrencyInput = (value: string): string => {
@@ -339,6 +384,22 @@ export default function AccountsPage() {
               </FormItem>
             )}
           />
+           <FormField control={form.control} name="currency" render={({ field }) => (
+            <FormItem>
+              <FormLabel>Moneda</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                <FormControl>
+                  <SelectTrigger><SelectValue placeholder="Selecciona una moneda" /></SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {uniqueCurrencies.map(currency => (
+                    <SelectItem key={currency.symbol} value={currency.symbol}>{currency.name} ({currency.symbol})</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )} />
           <FormField
             control={form.control}
             name="balance"
@@ -434,7 +495,7 @@ export default function AccountsPage() {
                     <TableCell className="font-medium">{banksMap.get(account.bankId) || 'N/A'}</TableCell>
                     <TableCell>{account.accountHolderName}</TableCell>
                     <TableCell>{account.accountNumber}</TableCell>
-                    <TableCell>{formatCurrency(account.balance)}</TableCell>
+                    <TableCell>{formatCurrency(account.balance, account.currency)}</TableCell>
                     <TableCell>
                       <TooltipProvider>
                         <Tooltip>
@@ -512,5 +573,7 @@ export default function AccountsPage() {
     </div>
   );
 }
+
+    
 
     

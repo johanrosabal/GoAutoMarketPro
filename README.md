@@ -1,3 +1,4 @@
+
 # Go AutoMarket Pro
 
 Welcome to Go AutoMarket Pro, the ultimate marketplace for vehicles, parts, and services. This project is a robust web application built with modern technologies to provide a seamless experience for buyers, sellers, agencies, and service providers in the automotive industry.
@@ -168,5 +169,50 @@ Firebase is at the core of the backend functionality.
 | `mainLanguage`   | string               | The primary language spoken (e.g., "Español").                        |
 | `disabled`       | boolean (optional)   | If `true`, the country is considered inactive in the application.     |
 
+  **`banks` collection**
+  Each document has an auto-generated ID.
+
+| Field            | Type                 | Description                                                           |
+| :--------------- | :------------------- | :-------------------------------------------------------------------- |
+| `countryId`      | string               | The ID of the country this bank belongs to (from `countries` collection). |
+| `bankName`       | string               | The name of the bank.                                                 |
+| `swiftBic`       | string               | The SWIFT/BIC code of the bank.                                       |
+| `routingNumber`  | string (optional)    | The bank's routing number.                                            |
+| `address`        | string               | The physical address of the bank.                                     |
+| `phone`          | string               | The bank's contact phone number.                                      |
+| `email`          | string               | The bank's contact email.                                             |
+| `website`        | string               | The bank's official website.                                          |
+| `contactPerson`  | string               | A contact person at the bank.                                         |
+| `contactEmail`   | string               | The email of the contact person.                                      |
+| `bankUser`       | string               | A user associated with the bank account.                              |
+| `disabled`       | boolean (optional)   | If `true`, the bank is considered inactive in the application.        |
+
+  **`accounts` collection**
+  Each document has an auto-generated ID.
+
+| Field               | Type      | Description                                                    |
+| :------------------ | :-------- | :------------------------------------------------------------- |
+| `bankId`            | string    | The ID of the bank this account belongs to (from `banks` collection). |
+| `accountHolderName` | string    | The full name of the account holder.                           |
+| `accountType`       | string    | The type of bank account (e.g., "Checking", "Savings").        |
+| `accountNumber`     | string    | The unique number identifying the bank account.                |
+| `iban`              | string    | The International Bank Account Number.                         |
+| `mobilePayment`     | string    | Associated mobile payment identifier (if any).                 |
+| `currency`          | string    | The currency symbol of the account (e.g., "$", "₡").           |
+| `balance`           | number    | The current balance of the account.                            |
+| `disabled`          | boolean (optional) | If `true`, the account is considered inactive.        |
+
+  **`settings` collection**
+  A single document `site_config` holds site-wide settings.
+
+| Field      | Type   | Description                                            |
+| :--------- | :----- | :----------------------------------------------------- |
+| `siteName` | string | The public name of the website.                        |
+| `logoUrl`  | string | The URL of the site logo stored in Firebase Storage.   |
+
+
 - **Firebase Storage:**
   - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.
+  - The site logo is stored at `site/logo`.
+
+    

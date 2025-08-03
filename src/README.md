@@ -199,6 +199,7 @@ Firebase is at the core of the backend functionality.
 | `accountNumber`     | string    | The unique number identifying the bank account.                | `z.string().min(1)`                     |
 | `iban`              | string    | The International Bank Account Number.                         | `z.string().min(1)`                     |
 | `mobilePayment`     | string    | Associated mobile payment identifier (if any).                 | `z.string().optional()`                 |
+| `currency`          | string    | The currency symbol of the account (e.g., "$", "₡").           | `z.string().min(1)`                     |
 | `balance`           | number    | The current balance of the account.                            | `z.number().positive()`                 |
 | `disabled`          | boolean (optional) | If `true`, the account is considered inactive.        | `z.boolean().optional().default(false)` |
 
@@ -215,3 +216,5 @@ Firebase is at the core of the backend functionality.
 - **Firebase Storage:**
   - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.
   - The site logo is stored at `site/logo`.
+
+    
