@@ -1,5 +1,4 @@
 
-
 # Go AutoMarket Pro
 
 Welcome to Go AutoMarket Pro, the ultimate marketplace for vehicles, parts, and services. This project is a robust web application built with modern technologies to provide a seamless experience for buyers, sellers, agencies, and service providers in the automotive industry.
@@ -223,6 +222,7 @@ Firebase is at the core of the backend functionality.
 | `description`             | string (optional)   | A short description of the feature.                                         |
 | `group`                   | string              | The group this feature belongs to (e.g., "Interior", "Engine").             |
 | `fieldType`               | string              | The type of form field: `TEXT`, `SELECT`, `CHECKBOX`, `RADIO`.              |
+| `icon`                    | string (optional)   | The name of the Lucide icon to display next to the field label.             |
 | `options`                 | array of strings    | An array of string options for `SELECT` and `RADIO` field types.            |
 | `applicableVehicleTypeIds`| array of strings    | An array of IDs from the `vehicleTypes` collection to which this feature applies. |
 | `disabled`                | boolean (optional)  | If `true`, the feature is considered inactive in the application.           |
@@ -234,21 +234,6 @@ Firebase is at the core of the backend functionality.
 | :--------- | :----- | :----------------------------------------------------- |
 | `siteName` | string | The public name of the website.                        |
 | `logoUrl`  | string | The URL of the site logo stored in Firebase Storage.   |
-
-  **`subscriptionPlans` collection**
-  Each document has an auto-generated ID.
-
-| Field                     | Type                | Description                                                                 |
-| :------------------------ | :------------------ | :-------------------------------------------------------------------------- |
-| `name`                    | string              | The name of the subscription plan (e.g., "Basic", "Premium").               |
-| `price`                   | number              | The base price of the plan in USD.                                          |
-| `period`                  | string              | The billing period: `DIA`, `SEMANA`, `MES`.                                 |
-| `duration`                | number              | The duration of the period (e.g., 30 for a monthly plan).                   |
-| `isDefault`               | boolean             | If `true`, this plan is selected by default for new users or listings.      |
-| `description`             | string              | A detailed description of what the plan includes.                           |
-| `features`                | array of objects    | A list of features, each with a name and a price: `{ name: string, price: number }`. |
-| `applicableVehicleTypeIds` | array of strings   | An array of IDs from the `vehicleTypes` collection to which this plan applies. |
-| `disabled`                | boolean (optional)  | If `true`, the plan is considered inactive in the application.              |
 
 
 - **Firebase Storage:**

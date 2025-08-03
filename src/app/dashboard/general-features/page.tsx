@@ -59,7 +59,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge, Palette, Cog, Calendar, Users, Fuel, Car, Wrench, MapPin, Sparkles, Wind, Thermometer, Speaker, type LucideIcon, icons as lucideIcons } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
 
@@ -78,6 +78,7 @@ const featureFormSchema = z.object({
   description: z.string().optional(),
   group: z.string().optional(),
   fieldType: z.enum(['TEXT', 'SELECT', 'CHECKBOX', 'RADIO']),
+  icon: z.string().optional(),
   options: z.array(optionSchema).optional(),
   applicableVehicleTypeIds: z.array(z.string()).refine(value => value.length > 0, {
     message: "You must select at least one vehicle type.",
@@ -107,6 +108,42 @@ interface VehicleFeature extends FeatureFormValues {
     id: string;
     disabled?: boolean;
 }
+
+
+const iconList: { name: keyof typeof lucideIcons, icon: LucideIcon }[] = [
+    { name: 'Gauge', icon: Gauge }, { name: 'Palette', icon: Palette }, { name: 'Cog', icon: Cog },
+    { name: 'Calendar', icon: Calendar }, { name: 'Users', icon: Users }, { name: 'Fuel', icon: Fuel },
+    { name: 'Car', icon: Car }, { name: 'Wrench', icon: Wrench }, { name: 'MapPin', icon: MapPin },
+    { name: 'Sparkles', icon: Sparkles }, { name: 'Wind', icon: Wind }, { name: 'Thermometer', icon: Thermometer },
+    { name: 'Speaker', icon: Speaker },
+];
+
+const IconSelector = ({ value, onChange }: { value?: string, onChange: (value: string) => void }) => {
+    const SelectedIcon = value ? (lucideIcons[value as keyof typeof lucideIcons] || null) : null;
+    return (
+        <Select onValueChange={onChange} defaultValue={value}>
+            <SelectTrigger>
+                <SelectValue placeholder="Select an icon">
+                    <div className="flex items-center gap-2">
+                        {SelectedIcon && <SelectedIcon className="h-4 w-4" />}
+                        {value || 'Select an icon'}
+                    </div>
+                </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+                {iconList.map(({ name, icon: Icon }) => (
+                    <SelectItem key={name} value={name}>
+                        <div className="flex items-center gap-2">
+                            <Icon className="h-4 w-4" />
+                            <span>{name}</span>
+                        </div>
+                    </SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
+    );
+};
+
 
 interface FeatureFormProps {
     form: UseFormReturn<FeatureFormValues>;
@@ -162,6 +199,20 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
                     </FormItem>
                 )} />
 
+                <FormField
+                    control={form.control}
+                    name="icon"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Icon (Optional)</FormLabel>
+                            <FormControl>
+                                <IconSelector value={field.value} onChange={field.onChange} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+
                 {watchedValues.fieldType === 'RADIO' && (
                     <FormField control={form.control} name="group" render={({ field }) => (
                         <FormItem>
@@ -211,6 +262,7 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
                             name={watchedValues.name || "Field Name"}
                             fieldType={watchedValues.fieldType}
                             options={watchedValues.options}
+                            icon={watchedValues.icon}
                         />
                     </div>
                 </div>
@@ -281,6 +333,7 @@ export default function GeneralFeaturesPage() {
       group: "",
       fieldType: 'TEXT',
       options: [],
+      icon: undefined,
       applicableVehicleTypeIds: [],
     },
   });
@@ -318,7 +371,7 @@ export default function GeneralFeaturesPage() {
         } else {
             form.reset({
                 name: "", description: "", group: "", fieldType: "TEXT",
-                options: [], applicableVehicleTypeIds: [],
+                options: [], applicableVehicleTypeIds: [], icon: undefined
             });
         }
     }
