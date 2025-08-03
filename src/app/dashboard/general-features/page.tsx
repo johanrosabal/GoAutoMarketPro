@@ -72,6 +72,11 @@ interface VehicleType {
 }
 
 const optionSchema = z.object({ value: z.string().min(1, "La opción no puede estar vacía.") });
+const optionGroupSchema = z.object({
+    label: z.string().optional(),
+    options: z.array(optionSchema),
+});
+
 
 const featureFormSchema = z.object({
   name: z.string().min(1, "El nombre de la característica es requerido."),
@@ -79,19 +84,22 @@ const featureFormSchema = z.object({
   group: z.string().optional(),
   fieldType: z.enum(['TEXT', 'SELECT', 'CHECKBOX', 'RADIO']),
   icon: z.string().optional(),
-  options: z.array(optionSchema).optional(),
+  optionGroups: z.array(optionGroupSchema).optional(),
   useInputMask: z.boolean().default(false).optional(),
   applicableVehicleTypeIds: z.array(z.string()).refine(value => value.length > 0, {
     message: "Debes seleccionar al menos un tipo de vehículo.",
   }),
 }).refine(data => {
-    if ((data.fieldType === 'SELECT' || data.fieldType === 'RADIO') && (!data.options || data.options.length < 2)) {
-        return false;
+    if ((data.fieldType === 'SELECT' || data.fieldType === 'RADIO')) {
+        if (!data.optionGroups || data.optionGroups.length === 0) return false;
+        // Check that there is at least one option across all groups
+        const totalOptions = data.optionGroups.reduce((acc, group) => acc + group.options.length, 0);
+        if (totalOptions < 1) return false;
     }
     return true;
 }, {
-    message: "Los tipos de campo 'Select' y 'Radio' deben tener al menos dos opciones.",
-    path: ["options"],
+    message: "Los tipos de campo 'Select' y 'Radio' deben tener al menos un grupo con una opción.",
+    path: ["optionGroups"],
 });
 
 
@@ -186,7 +194,7 @@ interface FeatureFormProps {
 const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText }: FeatureFormProps) => {
     const { fields, append, remove } = useFieldArray({
         control: form.control,
-        name: "options"
+        name: "optionGroups"
     });
 
     const watchedValues = useWatch({
@@ -280,30 +288,33 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                 {(watchedValues.fieldType === 'SELECT' || watchedValues.fieldType === 'RADIO') && (
                     <div>
                          <Separator className="my-4"/>
-                        <h3 className="text-lg font-medium mb-2">Opciones para {watchedValues.fieldType.toLowerCase()}</h3>
-                        <div className="space-y-3">
-                            {fields.map((field, index) => (
-                                <div key={field.id} className="flex items-center gap-2">
-                                    <FormField
-                                        control={form.control}
-                                        name={`options.${index}.value`}
-                                        render={({ field }) => (
-                                            <FormItem className="flex-grow">
-                                                <FormControl><Input {...field} placeholder={`Opción ${index + 1}`} /></FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                                        <X className="h-4 w-4 text-destructive" />
-                                    </Button>
+                        <h3 className="text-lg font-medium mb-2">Grupos de Opciones</h3>
+                        <div className="space-y-4">
+                            {fields.map((groupField, groupIndex) => (
+                                <div key={groupField.id} className="p-4 border rounded-lg space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <FormField
+                                            control={form.control}
+                                            name={`optionGroups.${groupIndex}.label`}
+                                            render={({ field }) => (
+                                                <FormItem className="flex-grow">
+                                                    <FormLabel>Etiqueta de Grupo (Opcional)</FormLabel>
+                                                    <FormControl><Input {...field} placeholder={`Ej: Colores Oscuros`} /></FormControl>
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(groupIndex)} className="mt-8 ml-2">
+                                            <X className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </div>
+                                    <OptionsArray name={`optionGroups.${groupIndex}.options` as 'optionGroups.0.options'} />
                                 </div>
                             ))}
-                             <Button type="button" variant="outline" size="sm" onClick={() => append({ value: '' })}>
-                                <PlusCircle className="mr-2 h-4 w-4" /> Añadir Opción
+                             <Button type="button" variant="outline" size="sm" onClick={() => append({ label: '', options: [{value: ''}] })}>
+                                <PlusCircle className="mr-2 h-4 w-4" /> Añadir Grupo de Opciones
                             </Button>
                         </div>
-                        <FormMessage>{form.formState.errors.options?.message}</FormMessage>
+                        <FormMessage>{form.formState.errors.optionGroups?.message || form.formState.errors.optionGroups?.root?.message}</FormMessage>
                     </div>
                 )}
                  <Separator className="my-4"/>
@@ -314,7 +325,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                         <FeatureFieldPreview
                             name={watchedValues.name || "Nombre del Campo"}
                             fieldType={watchedValues.fieldType}
-                            options={watchedValues.options}
+                            optionGroups={watchedValues.optionGroups}
                             icon={watchedValues.icon}
                         />
                     </div>
@@ -369,6 +380,39 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
     );
 };
 
+const OptionsArray = ({ name }: { name: `optionGroups.${number}.options` }) => {
+    const { fields, append, remove } = useFieldArray({
+        name: name,
+    });
+    const { control } = useFormContext();
+
+    return (
+        <div className="space-y-2 pl-4 border-l-2">
+            <FormLabel className="text-sm">Opciones</FormLabel>
+            {fields.map((field, index) => (
+                <div key={field.id} className="flex items-center gap-2">
+                    <FormField
+                        control={control}
+                        name={`${name}.${index}.value`}
+                        render={({ field }) => (
+                            <FormItem className="flex-grow">
+                                <FormControl><Input {...field} placeholder={`Opción ${index + 1}`} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                        <X className="h-4 w-4 text-destructive" />
+                    </Button>
+                </div>
+            ))}
+            <Button type="button" variant="outline" size="sm" onClick={() => append({ value: '' })}>
+                <PlusCircle className="mr-2 h-4 w-4" /> Añadir Opción
+            </Button>
+        </div>
+    );
+};
+
 
 export default function GeneralFeaturesPage() {
   const [features, setFeatures] = useState<VehicleFeature[]>([]);
@@ -385,7 +429,7 @@ export default function GeneralFeaturesPage() {
       description: "",
       group: "",
       fieldType: 'TEXT',
-      options: [],
+      optionGroups: [],
       icon: undefined,
       useInputMask: false,
       applicableVehicleTypeIds: [],
@@ -423,11 +467,12 @@ export default function GeneralFeaturesPage() {
                 group: selectedFeature.group || "",
                 icon: selectedFeature.icon || "",
                 useInputMask: selectedFeature.useInputMask || false,
+                optionGroups: selectedFeature.optionGroups || [],
             });
         } else {
             form.reset({
                 name: "", description: "", group: "", fieldType: "TEXT",
-                options: [], applicableVehicleTypeIds: [], icon: "", useInputMask: false,
+                optionGroups: [], applicableVehicleTypeIds: [], icon: "", useInputMask: false,
             });
         }
     }
@@ -440,7 +485,7 @@ export default function GeneralFeaturesPage() {
     const featureData: Omit<VehicleFeature, 'id'> = {
       ...data,
       group: data.fieldType === 'RADIO' ? data.group : '',
-      options: (data.fieldType === 'SELECT' || data.fieldType === 'RADIO') ? data.options : [],
+      optionGroups: (data.fieldType === 'SELECT' || data.fieldType === 'RADIO') ? data.optionGroups : [],
       useInputMask: data.fieldType === 'TEXT' ? data.useInputMask : false,
       disabled: isEditing ? selectedFeature.disabled : false,
     };

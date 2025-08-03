@@ -116,7 +116,7 @@ For administrators, a comprehensive set of management pages are available under 
 -   **Brands (`/dashboard/brands`)**: Manage vehicle brands, including their name, logo (uploaded to Firebase Storage), and country of origin.
 -   **Vehicle Types (`/dashboard/vehicle-types`)**: Define different classes of vehicles (e.g., Sedan, SUV, Truck). Each type has a name, description, and a representative image.
 -   **Models (`/dashboard/models`)**: Link brands with vehicle types to create specific models (e.g., Toyota Corolla, Ford F-150).
--   **General Features (`/dashboard/general-features`)**: Create custom dynamic fields for vehicle listings. Define a feature's name, field type (text, select, checkbox, radio), an optional icon, and assign it to applicable vehicle types.
+-   **General Features (`/dashboard/general-features`)**: Create custom dynamic fields for vehicle listings. Define a feature's name, field type (text, select, checkbox, radio), an optional icon, and assign it to applicable vehicle types. Allows for hierarchical option groups for select and radio fields.
 -   **Additional Features (`/dashboard/additional-features`)**: Manage categories of optional features (e.g., Security, Comfort) and the specific features within each category (e.g., ABS Brakes, Sunroof).
 -   **Special Tags (`/dashboard/special-tags`)**: Create and manage descriptive tags (e.g., Urgent, New) that can be applied to vehicle listings. Tags can have custom colors and animated text effects.
 -   **Subscription Plans (`/dashboard/subscription-plans`)**: Define various subscription plans for listings, specifying price, duration, and included features. Plans can be assigned to specific vehicle types.
@@ -229,16 +229,16 @@ Firebase is at the core of the backend functionality.
   **`vehicleFeatures` collection**
   Each document has an auto-generated ID.
 
-| Field                     | Type                | Description                                                                 |
-| :------------------------ | :------------------ | :-------------------------------------------------------------------------- |
-| `name`                    | string              | The name of the feature (e.g., "Color", "Transmission").                    |
-| `description`             | string (optional)   | A short description of the feature.                                         |
-| `group`                   | string              | The group this feature belongs to (e.g., "Interior", "Engine").             |
-| `fieldType`               | string              | The type of form field: `TEXT`, `SELECT`, `CHECKBOX`, `RADIO`.              |
-| `icon`                    | string (optional)   | The name of the Lucide icon to display next to the field label.             |
-| `options`                 | array of strings    | An array of string options for `SELECT` and `RADIO` field types.            |
-| `applicableVehicleTypeIds`| array of strings    | An array of IDs from the `vehicleTypes` collection to which this feature applies. |
-| `disabled`                | boolean (optional)  | If `true`, the feature is considered inactive in the application.           |
+| Field                      | Type                                     | Description                                                                                   |
+| :------------------------- | :--------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| `name`                     | string                                   | The name of the feature (e.g., "Color", "Transmission").                                      |
+| `description`              | string (optional)                        | A short description of the feature.                                                           |
+| `group`                    | string                                   | The group this feature belongs to (e.g., "Interior", "Engine"). Relevant for RADIO fields.    |
+| `fieldType`                | string                                   | The type of form field: `TEXT`, `SELECT`, `CHECKBOX`, `RADIO`.                                |
+| `icon`                     | string (optional)                        | The name of the Lucide icon to display next to the field label.                               |
+| `optionGroups`             | array of objects                         | An array of option groups for `SELECT` and `RADIO` fields: `{ label?: string, options: [{value: string}] }`. |
+| `applicableVehicleTypeIds` | array of strings                         | An array of IDs from the `vehicleTypes` collection to which this feature applies.             |
+| `disabled`                 | boolean (optional)                       | If `true`, the feature is considered inactive in the application.                             |
 
   **`models` collection**
   Each document has an auto-generated ID.

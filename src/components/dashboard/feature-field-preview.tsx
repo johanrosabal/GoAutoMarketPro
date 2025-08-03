@@ -4,21 +4,31 @@
 import * as React from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { icons as lucideIcons, type LucideIcon } from "lucide-react";
 
+interface Option {
+    value: string;
+}
+
+interface OptionGroup {
+    label?: string;
+    options: Option[];
+}
+
 interface FeatureFieldPreviewProps {
   name: string;
   fieldType: 'TEXT' | 'SELECT' | 'CHECKBOX' | 'RADIO';
-  options?: { value: string }[];
+  optionGroups?: OptionGroup[];
   icon?: string;
 }
 
-const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldType'], options: FeatureFieldPreviewProps['options']) => {
+const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldType'], optionGroups: FeatureFieldPreviewProps['optionGroups']) => {
     const fieldId = `preview-${name.replace(/\s+/g, '-').toLowerCase()}`;
-    const validOptions = options?.filter(opt => opt && opt.value && opt.value.trim() !== "") || [];
+    const hasGroups = optionGroups && optionGroups.length > 0 && optionGroups.some(g => g.label);
+    const allOptions = optionGroups?.flatMap(g => g.options) || [];
     
     switch (fieldType) {
         case 'TEXT':
@@ -34,12 +44,17 @@ const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldTyp
                     <Label htmlFor={fieldId}>{name}</Label>
                     <Select disabled>
                         <SelectTrigger id={fieldId}>
-                        <SelectValue placeholder={`Select ${name}`} />
+                        <SelectValue placeholder={`Selecciona ${name}`} />
                         </SelectTrigger>
-                        {validOptions.length > 0 && (
+                        {(optionGroups && optionGroups.length > 0) && (
                             <SelectContent>
-                                {validOptions.map((option, index) => (
-                                    <SelectItem key={index} value={option.value}>{option.value}</SelectItem>
+                                {optionGroups.map((group, groupIndex) => (
+                                    <SelectGroup key={groupIndex}>
+                                        {group.label && <SelectLabel>{group.label}</SelectLabel>}
+                                        {group.options.map((option, optionIndex) => (
+                                            <SelectItem key={optionIndex} value={option.value}>{option.value}</SelectItem>
+                                        ))}
+                                    </SelectGroup>
                                 ))}
                             </SelectContent>
                         )}
@@ -57,12 +72,19 @@ const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldTyp
             return (
                 <div className="space-y-2 text-left w-full">
                     <Label>{name}</Label>
-                    {validOptions.length > 0 ? (
-                        <RadioGroup id={fieldId} disabled className="pl-2 pt-2">
-                            {validOptions.map((option, index) => (
-                                <div key={index} className="flex items-center space-x-2">
-                                    <RadioGroupItem value={option.value} id={`${fieldId}-${index}`} />
-                                    <Label htmlFor={`${fieldId}-${index}`}>{option.value}</Label>
+                    {(optionGroups && optionGroups.length > 0) ? (
+                        <RadioGroup id={fieldId} disabled className="pl-2 pt-2 space-y-2">
+                             {optionGroups.map((group, groupIndex) => (
+                                <div key={groupIndex}>
+                                    {group.label && <Label className="font-semibold">{group.label}</Label>}
+                                    <div className="pl-2 space-y-1">
+                                    {group.options.map((option, optionIndex) => (
+                                        <div key={optionIndex} className="flex items-center space-x-2">
+                                            <RadioGroupItem value={option.value} id={`${fieldId}-${groupIndex}-${optionIndex}`} />
+                                            <Label htmlFor={`${fieldId}-${groupIndex}-${optionIndex}`}>{option.value}</Label>
+                                        </div>
+                                    ))}
+                                    </div>
                                 </div>
                             ))}
                         </RadioGroup>
@@ -76,7 +98,7 @@ const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldTyp
     }
 }
 
-export function FeatureFieldPreview({ name, fieldType, options = [], icon }: FeatureFieldPreviewProps) {
+export function FeatureFieldPreview({ name, fieldType, optionGroups = [], icon }: FeatureFieldPreviewProps) {
   const Icon = icon ? (lucideIcons[icon as keyof typeof lucideIcons] as LucideIcon) : null;
   
   return (
@@ -85,9 +107,8 @@ export function FeatureFieldPreview({ name, fieldType, options = [], icon }: Fea
         {Icon && React.createElement(Icon, { className: "h-10 w-10 text-muted-foreground" })}
       </div>
       <div className="flex-grow">
-        {renderField(name, fieldType, options)}
+        {renderField(name, fieldType, optionGroups)}
       </div>
     </div>
   );
 }
-
