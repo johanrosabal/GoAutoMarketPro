@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, memo } from "react";
-import { useForm, type UseFormReturn } from "react-hook-form";
+import { useForm, type UseFormReturn, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
@@ -59,6 +59,7 @@ import {
 } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
@@ -81,6 +82,8 @@ interface Model {
   brandId: string;
   vehicleTypeId: string;
   startYear: number;
+  endYear?: number;
+  hasEndYear?: boolean;
   disabled?: boolean;
 }
 
@@ -89,7 +92,18 @@ const modelFormSchema = z.object({
   brandId: z.string().min(1, "La marca es requerida."),
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   startYear: z.coerce.number().int().min(1900, "El año debe ser válido.").max(new Date().getFullYear() + 1, `El año no puede ser superior a ${new Date().getFullYear() + 1}.`),
+  hasEndYear: z.boolean().default(false),
+  endYear: z.coerce.number().int().optional(),
+}).refine(data => {
+    if (data.hasEndYear) {
+        return !!data.endYear && data.endYear >= data.startYear;
+    }
+    return true;
+}, {
+    message: "El año de finalización debe ser igual o mayor que el año de inicio.",
+    path: ["endYear"],
 });
+
 
 type ModelFormValues = z.infer<typeof modelFormSchema>;
 
@@ -102,72 +116,119 @@ interface ModelFormProps {
     submitButtonText: string;
 }
 
-const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submitButtonText }: ModelFormProps) => (
-    <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="space-y-4">
-                <FormField control={form.control} name="brandId" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Marca</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
+const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submitButtonText }: ModelFormProps) => {
+    const hasEndYear = useWatch({
+        control: form.control,
+        name: "hasEndYear",
+    });
+
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <div className="space-y-4">
+                    <FormField control={form.control} name="brandId" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Marca</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
+                                <FormControl>
+                                    <SelectTrigger><SelectValue placeholder="Selecciona una marca" /></SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {brands.map(brand => (
+                                        <SelectItem key={brand.id} value={brand.id}>{brand.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                    <FormField control={form.control} name="vehicleTypeId" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Tipo de Vehículo</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
+                                <FormControl>
+                                    <SelectTrigger><SelectValue placeholder="Selecciona un tipo de vehículo" /></SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {vehicleTypes.map(type => (
+                                        <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                    <FormField control={form.control} name="name" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Nombre del Modelo</FormLabel>
+                            <FormControl><Input {...field} placeholder="Ej: Corolla, F-150" /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                    <div className="grid grid-cols-2 gap-4">
+                        <FormField control={form.control} name="startYear" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Año de Inicio</FormLabel>
                             <FormControl>
-                                <SelectTrigger><SelectValue placeholder="Selecciona una marca" /></SelectTrigger>
+                                <Input 
+                                    type="number" 
+                                    {...field} 
+                                    onChange={e => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
+                                    placeholder="Ej: 2021" 
+                                />
                             </FormControl>
-                            <SelectContent>
-                                {brands.map(brand => (
-                                    <SelectItem key={brand.id} value={brand.id}>{brand.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                )} />
-                <FormField control={form.control} name="vehicleTypeId" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Tipo de Vehículo</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
+                            <FormDescription>Año en que el modelo empezó a fabricarse.</FormDescription>
+                            <FormMessage />
+                        </FormItem>
+                        )} />
+                        {hasEndYear && (
+                             <FormField control={form.control} name="endYear" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Año de Finalización</FormLabel>
+                                    <FormControl>
+                                        <Input 
+                                            type="number" 
+                                            {...field} 
+                                            onChange={e => field.onChange(e.target.value === '' ? undefined : parseInt(e.target.value, 10))}
+                                            placeholder="Ej: 2024" 
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                        )}
+                    </div>
+                     <FormField
+                        control={form.control}
+                        name="hasEndYear"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-3">
                             <FormControl>
-                                <SelectTrigger><SelectValue placeholder="Selecciona un tipo de vehículo" /></SelectTrigger>
+                                <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                />
                             </FormControl>
-                            <SelectContent>
-                                {vehicleTypes.map(type => (
-                                    <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                )} />
-                <FormField control={form.control} name="name" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Nombre del Modelo</FormLabel>
-                        <FormControl><Input {...field} placeholder="Ej: Corolla, F-150" /></FormControl>
-                        <FormMessage />
-                    </FormItem>
-                )} />
-                 <FormField control={form.control} name="startYear" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Año de Inicio</FormLabel>
-                        <FormControl>
-                            <Input 
-                                type="number" 
-                                {...field} 
-                                onChange={e => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
-                                placeholder="Ej: 2021" 
-                            />
-                        </FormControl>
-                        <FormDescription>Año en que el modelo empezó a fabricarse.</FormDescription>
-                        <FormMessage />
-                    </FormItem>
-                )} />
-            </div>
-            <DialogFooter>
-                <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
-                <Button type="submit">{submitButtonText}</Button>
-            </DialogFooter>
-        </form>
-    </Form>
-));
+                            <div className="space-y-1 leading-none">
+                                <FormLabel>
+                                    Añadir año de finalización
+                                </FormLabel>
+                                <FormDescription>
+                                    Marca esta casilla si el modelo ya no se produce.
+                                </FormDescription>
+                            </div>
+                            </FormItem>
+                        )}
+                        />
+                </div>
+                <DialogFooter>
+                    <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
+                    <Button type="submit">{submitButtonText}</Button>
+                </DialogFooter>
+            </form>
+        </Form>
+    );
+});
 ModelForm.displayName = "ModelForm";
 
 export default function ModelsPage() {
@@ -183,7 +244,7 @@ export default function ModelsPage() {
 
   const form = useForm<ModelFormValues>({
     resolver: zodResolver(modelFormSchema),
-    defaultValues: { name: "", brandId: "", vehicleTypeId: "", startYear: new Date().getFullYear() },
+    defaultValues: { name: "", brandId: "", vehicleTypeId: "", startYear: new Date().getFullYear(), hasEndYear: false },
   });
 
   // Fetch related data
@@ -226,9 +287,11 @@ export default function ModelsPage() {
                 brandId: selectedModel.brandId,
                 vehicleTypeId: selectedModel.vehicleTypeId,
                 startYear: selectedModel.startYear,
+                hasEndYear: selectedModel.hasEndYear || false,
+                endYear: selectedModel.endYear,
             });
         } else {
-            form.reset({ name: "", brandId: "", vehicleTypeId: "", startYear: new Date().getFullYear() });
+            form.reset({ name: "", brandId: "", vehicleTypeId: "", startYear: new Date().getFullYear(), hasEndYear: false, endYear: undefined });
         }
     }
   }, [isFormDialogOpen, selectedModel, form]);
@@ -251,6 +314,7 @@ export default function ModelsPage() {
     const isEditing = !!selectedModel;
     const modelData = {
       ...data,
+      endYear: data.hasEndYear ? data.endYear : null,
       disabled: isEditing ? selectedModel.disabled : false,
     };
 
@@ -389,7 +453,7 @@ export default function ModelsPage() {
                     <TableCell className="font-medium">{model.name}</TableCell>
                     <TableCell>{brandsMap.get(model.brandId) || 'N/A'}</TableCell>
                     <TableCell>{typesMap.get(model.vehicleTypeId) || 'N/A'}</TableCell>
-                    <TableCell>{model.startYear}</TableCell>
+                    <TableCell>{model.startYear}{model.endYear ? ` - ${model.endYear}` : ' - Presente'}</TableCell>
                     <TableCell>
                       <TooltipProvider>
                         <Tooltip>
@@ -472,6 +536,12 @@ export default function ModelsPage() {
               <p>{typesMap.get(selectedModel.vehicleTypeId) || 'N/A'}</p>
               <p className="font-medium text-muted-foreground">Año de Inicio</p>
               <p>{selectedModel.startYear}</p>
+              {selectedModel.hasEndYear && selectedModel.endYear && (
+                 <>
+                    <p className="font-medium text-muted-foreground">Año de Finalización</p>
+                    <p>{selectedModel.endYear}</p>
+                 </>
+              )}
               <p className="font-medium text-muted-foreground">Estado</p>
               <p>{selectedModel.disabled ? "Inactivo" : "Activo"}</p>
             </div>
