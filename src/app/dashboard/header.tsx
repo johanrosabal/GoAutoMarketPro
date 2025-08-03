@@ -153,7 +153,7 @@ export function DashboardHeader() {
               <DropdownMenuContent align="start">
                 {filteredManagementNavItems.map(item => (
                   <DropdownMenuItem key={item.href} asChild>
-                    <Link href={item.href} id={`nav-link-${item.label.toLowerCase().replace(' ', '-')}`}>
+                    <Link href={item.href} id={`nav-link-${item.label.toLowerCase().replace(/[\s.]+/g, '-')}`}>
                       <item.icon className="mr-2 h-4 w-4" />
                       {item.label}
                     </Link>
