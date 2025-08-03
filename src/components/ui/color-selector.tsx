@@ -71,6 +71,17 @@ interface ColorSelectorProps {
     colorType: 'bg' | 'text';
 }
 
+const ColorSwatch = ({ className }: { className: string }) => (
+    <div className={cn("w-4 h-4 rounded-full", className)} />
+);
+
+const TextColorSwatch = ({ className }: { className: string }) => (
+    <div className="w-4 h-4 rounded-full bg-gray-300 flex items-center justify-center">
+        <span className={cn("font-bold", className)}>A</span>
+    </div>
+)
+
+
 export function ColorSelector({ value, onChange, colorType }: ColorSelectorProps) {
   const colors = tailwindColors[colorType];
   const selectedColor = colors.find(c => c.class === value);
@@ -80,7 +91,11 @@ export function ColorSelector({ value, onChange, colorType }: ColorSelectorProps
       <SelectTrigger>
         <SelectValue asChild>
             <div className="flex items-center gap-2">
-                {selectedColor && <div className={cn("w-4 h-4 rounded-full", colorType === 'bg' ? selectedColor.class : `bg-gray-400 ${selectedColor.class}`)} />}
+                {selectedColor && (
+                    colorType === 'bg' 
+                        ? <ColorSwatch className={selectedColor.class} />
+                        : <TextColorSwatch className={selectedColor.class} />
+                )}
                 <span>{selectedColor ? selectedColor.name : 'Select a color'}</span>
             </div>
         </SelectValue>
@@ -89,12 +104,10 @@ export function ColorSelector({ value, onChange, colorType }: ColorSelectorProps
         {colors.map((color) => (
           <SelectItem key={color.class} value={color.class}>
             <div className="flex items-center gap-2">
-              <div
-                className={cn(
-                    "w-4 h-4 rounded-full",
-                    colorType === 'bg' ? color.class : `bg-gray-400 ${color.class}`
-                )}
-              />
+              {colorType === 'bg' 
+                ? <ColorSwatch className={color.class} />
+                : <TextColorSwatch className={color.class} />
+              }
               {color.name}
             </div>
           </SelectItem>
