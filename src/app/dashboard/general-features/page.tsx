@@ -121,13 +121,6 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-h-[75vh] overflow-y-auto pr-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="name" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Feature Name</FormLabel>
-                            <FormControl><Input {...field} placeholder="e.g., Color, Transmission" /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
                      <FormField control={form.control} name="fieldType" render={({ field }) => (
                         <FormItem>
                             <FormLabel>Field Type</FormLabel>
@@ -141,6 +134,13 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
                                 </SelectContent>
                             </Select>
                             <FormDescription>The kind of input field this feature will use.</FormDescription>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                    <FormField control={form.control} name="name" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Feature Name</FormLabel>
+                            <FormControl><Input {...field} placeholder="e.g., Color, Transmission" /></FormControl>
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -495,5 +495,3 @@ export default function GeneralFeaturesPage() {
     </div>
   );
 }
-
-    
