@@ -161,18 +161,7 @@ export function DashboardHeader() {
         </nav>
       </div>
       <div id="header-right-section" className="flex flex-1 items-center justify-end gap-4">
-        <form className="flex-1 sm:flex-initial max-w-xs ml-auto">
-            <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                id="header-search-input"
-                type="search"
-                placeholder="Buscar productos..."
-                className="pl-8 w-full"
-                />
-            </div>
-        </form>
-         <div className="flex items-center gap-3">
+         <div className="flex items-center gap-3 ml-auto">
           {userProfile && (
              <div className="text-right hidden md:block">
                 <p className="text-sm font-semibold truncate">{userProfile.fullName}</p>
