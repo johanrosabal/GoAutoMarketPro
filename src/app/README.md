@@ -1,4 +1,5 @@
 
+
 # Go AutoMarket Pro
 
 Welcome to Go AutoMarket Pro, the ultimate marketplace for vehicles, parts, and services. This project is a robust web application built with modern technologies to provide a seamless experience for buyers, sellers, agencies, and service providers in the automotive industry.
@@ -245,6 +246,21 @@ Firebase is at the core of the backend functionality.
 | `textColor`       | string                | A Tailwind CSS class for the text color (e.g., "text-white").               | `z.string().min(1)`                                                   |
 | `animatedMessages`| array of strings      | An array of up to 3 strings for animated text effects.                      | `z.tuple([z.string().optional(), z.string().optional(), z.string().optional()])` |
 | `disabled`        | boolean (optional)    | If `true`, the tag is considered inactive in the application.               | `z.boolean().optional().default(false)`                               |
+
+  **`subscriptionPlans` collection**
+  Each document has an auto-generated ID.
+
+| Field                     | Type                | Description                                                                 | Validation Rules (Zod)                                                              |
+| :------------------------ | :------------------ | :-------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `name`                    | string              | The name of the subscription plan (e.g., "Basic", "Premium").               | `z.string().min(1)`                                                                 |
+| `price`                   | number              | The base price of the plan in USD.                                          | `z.number().nonnegative()`                                                          |
+| `period`                  | string              | The billing period: `DIA`, `SEMANA`, `MES`.                                 | `z.enum(['DIA', 'SEMANA', 'MES'])`                                                  |
+| `duration`                | number              | The duration of the period (e.g., 30 for a monthly plan).                   | `z.number().int().min(1)`                                                           |
+| `isDefault`               | boolean             | If `true`, this plan is selected by default for new users or listings.      | `z.boolean().default(false)`                                                        |
+| `description`             | string              | A detailed description of what the plan includes.                           | `z.string().min(1)`                                                                 |
+| `features`                | array of objects    | A list of features, each with a name and a price.                           | `z.array(z.object({ name: z.string().min(1), price: z.number().nonnegative() }))`      |
+| `applicableVehicleTypeIds`| array of strings    | An array of IDs from the `vehicleTypes` collection to which this plan applies. | `z.array(z.string()).min(1)`                                                       |
+| `disabled`                | boolean (optional)  | If `true`, the plan is considered inactive in the application.              | `z.boolean().optional().default(false)`                                             |
 
   **`settings` collection**
   A single document `site_config` holds site-wide settings.

@@ -1,4 +1,5 @@
 
+
 # Go AutoMarket Pro
 
 Welcome to Go AutoMarket Pro, the ultimate marketplace for vehicles, parts, and services. This project is a robust web application built with modern technologies to provide a seamless experience for buyers, sellers, agencies, and service providers in the automotive industry.
@@ -213,38 +214,6 @@ Firebase is at the core of the backend functionality.
 | `countryId` | string               | The ID of the country of origin (from `countries` collection).                 |
 | `disabled`  | boolean (optional)   | If `true`, the brand is considered inactive in the application.              |
 
-  **`vehicleTypes` collection**
-  Each document has an auto-generated ID.
-
-| Field       | Type                 | Description                                                                  |
-| :---------- | :------------------- | :--------------------------------------------------------------------------- |
-| `name`      | string               | The name of the vehicle type (e.g., "Sedan", "SUV").                         |
-| `description` | string             | A short description of the vehicle type.                                     |
-| `imageUrl`  | string               | URL for the type's image stored in Firebase Storage.                         |
-| `disabled`  | boolean (optional)   | If `true`, the type is considered inactive in the application.               |
-
-  **`models` collection**
-  Each document has an auto-generated ID.
-
-| Field         | Type               | Description                                                                    |
-| :------------ | :----------------- | :----------------------------------------------------------------------------- |
-| `name`        | string             | The name of the model (e.g., "Corolla", "F-150").                              |
-| `brandId`     | string             | The ID of the brand this model belongs to (from `brands` collection).          |
-| `vehicleTypeId` | string           | The ID of the vehicle type this model belongs to (from `vehicleTypes` collection). |
-| `disabled`    | boolean (optional) | If `true`, the model is considered inactive in the application.                |
-
-  **`specialTags` collection**
-  Each document has an auto-generated ID.
-
-| Field             | Type                  | Description                                                                 |
-| :---------------- | :-------------------- | :-------------------------------------------------------------------------- |
-| `name`            | string                | The name of the tag (e.g., "Urgent").                                       |
-| `price`           | number                | The cost associated with using this tag on a listing.                       |
-| `bgColor`         | string                | A Tailwind CSS class for the background color (e.g., "bg-red-500").         |
-| `textColor`       | string                | A Tailwind CSS class for the text color (e.g., "text-white").               |
-| `animatedMessages`| array of strings      | An array of up to 3 strings for animated text effects.                      |
-| `disabled`        | boolean (optional)    | If `true`, the tag is considered inactive in the application.               |
-
   **`settings` collection**
   A single document `site_config` holds site-wide settings.
 
@@ -253,9 +222,23 @@ Firebase is at the core of the backend functionality.
 | `siteName` | string | The public name of the website.                        |
 | `logoUrl`  | string | The URL of the site logo stored in Firebase Storage.   |
 
+  **`subscriptionPlans` collection**
+  Each document has an auto-generated ID.
+
+| Field                     | Type                | Description                                                                 |
+| :------------------------ | :------------------ | :-------------------------------------------------------------------------- |
+| `name`                    | string              | The name of the subscription plan (e.g., "Basic", "Premium").               |
+| `price`                   | number              | The base price of the plan in USD.                                          |
+| `period`                  | string              | The billing period: `DIA`, `SEMANA`, `MES`.                                 |
+| `duration`                | number              | The duration of the period (e.g., 30 for a monthly plan).                   |
+| `isDefault`               | boolean             | If `true`, this plan is selected by default for new users or listings.      |
+| `description`             | string              | A detailed description of what the plan includes.                           |
+| `features`                | array of objects    | A list of features, each with a name and a price: `{ name: string, price: number }`. |
+| `applicableVehicleTypeIds` | array of strings   | An array of IDs from the `vehicleTypes` collection to which this plan applies. |
+| `disabled`                | boolean (optional)  | If `true`, the plan is considered inactive in the application.              |
+
 
 - **Firebase Storage:**
   - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.
   - Brand logos are stored in the `brand-logos/` directory.
-  - Vehicle type images are stored in the `vehicle-type-images/` directory.
   - The site logo is stored at `site/logo`.
