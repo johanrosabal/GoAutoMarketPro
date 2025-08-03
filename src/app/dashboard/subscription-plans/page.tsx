@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useEffect, useState, memo } from "react";
+import { useEffect, useState, memo, useMemo } from "react";
 import { useForm, useFieldArray, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch, query, where, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,13 +60,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Eye, Copy } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
 // Types and Schemas
 interface VehicleType {
   id: string;
   name: string;
+  disabled?: boolean;
 }
 
 interface PlanFeature {
@@ -214,7 +215,7 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
                                      <FormField control={form.control} name={`features.${index}.price`} render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Price</FormLabel>
-                                            <FormControl><Input {...field} type="text" className="text-right" onChange={(e) => field.onChange(formatCurrencyInput(e.target.value))} /></FormControl>
+                                            <FormControl><Input {...field} type="text" className="text-right" onChange={(e) => field.onChange(formatCurrencyInput(String(e.target.value)))} /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )} />
@@ -297,6 +298,7 @@ export default function SubscriptionPlansPage() {
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
   const [nameFilter, setNameFilter] = useState("");
   const { toast } = useToast();
@@ -338,48 +340,75 @@ export default function SubscriptionPlansPage() {
   }, [toast]);
   
   useEffect(() => {
-    if (isFormDialogOpen) {
-        if (selectedPlan) {
-            form.reset({
-                ...selectedPlan,
-                price: formatCurrencyInput(String(selectedPlan.price)),
-                features: selectedPlan.features.map(f => ({...f, price: formatCurrencyInput(String(f.price))})),
-            } as any);
-        } else {
-            form.reset({
-                name: "", price: "0", period: "MES", duration: 30, isDefault: false,
-                description: "", features: [{ name: 'Standard Listing', price: '0' }],
-                applicableVehicleTypeIds: [],
-            } as any);
-        }
+    if (isFormDialogOpen && selectedPlan) {
+        form.reset({
+            ...selectedPlan,
+            price: formatCurrencyInput(String(selectedPlan.price)) as any,
+            features: selectedPlan.features.map(f => ({...f, price: formatCurrencyInput(String(f.price)) as any })),
+        });
+    } else {
+        form.reset({
+            name: "", price: 0, period: "MES", duration: 30, isDefault: false,
+            description: "", features: [{ name: 'Standard Listing', price: 0 }],
+            applicableVehicleTypeIds: [],
+        });
     }
   }, [isFormDialogOpen, selectedPlan, form]);
 
 
-  const filteredPlans = plans.filter(plan => 
-      plan.name.toLowerCase().includes(nameFilter.toLowerCase())
-  );
+  const filteredPlans = useMemo(() => plans.filter(plan => 
+    plan.name.toLowerCase().includes(nameFilter.toLowerCase())
+  ), [plans, nameFilter]);
   
+  const vehicleTypesMap = useMemo(() => new Map(vehicleTypes.map(t => [t.id, t.name])), [vehicleTypes]);
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
   };
+  
+  const handleClonePlan = (plan: SubscriptionPlan) => {
+    const clonedData = {
+        ...plan,
+        name: `${plan.name} (Copy)`,
+        isDefault: false, // Cloned plan shouldn't be default
+    };
+    setSelectedPlan(clonedData as SubscriptionPlan); // Cast as it doesn't have an ID yet
+    setIsFormDialogOpen(true);
+  };
+
 
   async function onSubmit(data: PlanFormValues) {
-    const isEditing = !!selectedPlan;
+    const isEditing = !!selectedPlan?.id;
     const planData = {
       ...data,
       disabled: isEditing ? selectedPlan.disabled : false,
     };
 
     try {
+        const batch = writeBatch(db);
+
+        // If setting this plan as default, unset any other default plan
+        if (data.isDefault) {
+            const q = query(collection(db, "subscriptionPlans"), where("isDefault", "==", true));
+            const querySnapshot = await getDocs(q);
+            querySnapshot.forEach((doc) => {
+                if (!isEditing || (isEditing && doc.id !== selectedPlan.id)) {
+                    batch.update(doc.ref, { isDefault: false });
+                }
+            });
+        }
+
       if (isEditing) {
         const planDocRef = doc(db, "subscriptionPlans", selectedPlan.id);
-        await updateDoc(planDocRef, planData);
+        batch.update(planDocRef, planData);
         toast({ title: "Plan Updated", description: `${data.name} has been updated.` });
       } else {
-        await addDoc(collection(db, "subscriptionPlans"), planData);
+        const newPlanRef = doc(collection(db, "subscriptionPlans"));
+        batch.set(newPlanRef, planData);
         toast({ title: "Plan Added", description: `${data.name} has been added.` });
       }
+      
+      await batch.commit();
       setIsFormDialogOpen(false);
       setSelectedPlan(null);
     } catch (error) {
@@ -432,9 +461,9 @@ export default function SubscriptionPlansPage() {
             </DialogTrigger>
             <DialogContent className="sm:max-w-4xl">
                 <DialogHeader>
-                    <DialogTitle>{selectedPlan ? 'Edit Plan' : 'Add New Plan'}</DialogTitle>
+                    <DialogTitle>{selectedPlan?.id ? 'Edit Plan' : 'Add New Plan'}</DialogTitle>
                     <DialogDescription>
-                       {selectedPlan ? 'Update the details for this subscription plan.' : 'Enter the details for the new subscription plan.'}
+                       {selectedPlan?.id ? 'Update the details for this subscription plan.' : 'Enter the details for the new subscription plan.'}
                     </DialogDescription>
                 </DialogHeader>
                 <PlanForm 
@@ -442,7 +471,7 @@ export default function SubscriptionPlansPage() {
                     onSubmit={onSubmit} 
                     onCancel={() => setIsFormDialogOpen(false)}
                     vehicleTypes={vehicleTypes}
-                    submitButtonText={selectedPlan ? 'Save Changes' : 'Add Plan'}
+                    submitButtonText={selectedPlan?.id ? 'Save Changes' : 'Add Plan'}
                 />
             </DialogContent>
         </Dialog>
@@ -536,8 +565,14 @@ export default function SubscriptionPlansPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                             <DropdownMenuItem onClick={() => { setSelectedPlan(plan); setIsDetailsDialogOpen(true); }}>
+                              <Eye className="mr-2 h-4 w-4" /> Details
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => { setSelectedPlan(plan); setIsFormDialogOpen(true); }}>
                               <Pencil className="mr-2 h-4 w-4" /> Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleClonePlan(plan)}>
+                              <Copy className="mr-2 h-4 w-4" /> Clone
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleActive(plan)}>
                               {plan.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
@@ -571,6 +606,63 @@ export default function SubscriptionPlansPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Plan Details: {selectedPlan?.name}</DialogTitle>
+             <DialogDescription>{selectedPlan?.description}</DialogDescription>
+          </DialogHeader>
+          {selectedPlan && (
+             <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+                    <div>
+                        <p className="font-medium text-muted-foreground">Price</p>
+                        <p className="text-lg font-semibold">{formatCurrency(selectedPlan.price)}</p>
+                    </div>
+                     <div>
+                        <p className="font-medium text-muted-foreground">Duration</p>
+                        <p>{selectedPlan.duration} {selectedPlan.period.toLowerCase()}{selectedPlan.duration > 1 && 's'}</p>
+                    </div>
+                     <div>
+                        <p className="font-medium text-muted-foreground">Status</p>
+                        <Badge variant={selectedPlan.disabled ? "outline" : "default"}>{selectedPlan.disabled ? "Inactive" : "Active"}</Badge>
+                    </div>
+                    {selectedPlan.isDefault && (
+                        <div>
+                            <p className="font-medium text-muted-foreground">Default Plan</p>
+                            <Badge variant="secondary">Yes</Badge>
+                        </div>
+                    )}
+                </div>
+                <Separator />
+                <div>
+                    <h4 className="font-medium mb-2">Features Included</h4>
+                    <ul className="space-y-2 text-sm">
+                        {selectedPlan.features.map((feature, index) => (
+                            <li key={index} className="flex justify-between items-center">
+                                <span>{feature.name}</span>
+                                <span className="font-mono text-muted-foreground">{formatCurrency(feature.price)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+                <Separator />
+                 <div>
+                    <h4 className="font-medium mb-2">Applicable Vehicle Types</h4>
+                    <div className="flex flex-wrap gap-2">
+                        {selectedPlan.applicableVehicleTypeIds.map(typeId => (
+                            <Badge key={typeId} variant="outline">{vehicleTypesMap.get(typeId) || "Unknown Type"}</Badge>
+                        ))}
+                    </div>
+                </div>
+             </div>
+          )}
+           <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
