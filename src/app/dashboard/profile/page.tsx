@@ -166,6 +166,7 @@ export default function ProfilePage() {
         role: data.role,
         phoneNumbers: data.phoneNumbers,
         photoURL,
+        email: user.email, // Ensure email is preserved
       };
 
       await setDoc(userDocRef, updatedProfileData, { merge: true });
@@ -369,30 +370,32 @@ export default function ProfilePage() {
                                     </FormItem>
                                 )}
                             />
-                            <FormField
-                                control={form.control}
-                                name="role"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel htmlFor="role-select">Role</FormLabel>
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <FormControl>
-                                            <SelectTrigger id="role-select">
-                                            <SelectValue placeholder="Select your role" />
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            <SelectItem value="BUYER">Buyer</SelectItem>
-                                            <SelectItem value="SELLER">Seller</SelectItem>
-                                            <SelectItem value="AGENCY">Agency</SelectItem>
-                                            <SelectItem value="PROVIDER">Service Provider</SelectItem>
-                                            <SelectItem value="ADMIN">Admin</SelectItem>
-                                        </SelectContent>
-                                        </Select>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
+                            {userProfile.role === 'ADMIN' && (
+                              <FormField
+                                  control={form.control}
+                                  name="role"
+                                  render={({ field }) => (
+                                      <FormItem>
+                                          <FormLabel htmlFor="role-select">Role</FormLabel>
+                                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                          <FormControl>
+                                              <SelectTrigger id="role-select">
+                                              <SelectValue placeholder="Select your role" />
+                                              </SelectTrigger>
+                                          </FormControl>
+                                          <SelectContent>
+                                              <SelectItem value="BUYER">Buyer</SelectItem>
+                                              <SelectItem value="SELLER">Seller</SelectItem>
+                                              <SelectItem value="AGENCY">Agency</SelectItem>
+                                              <SelectItem value="PROVIDER">Service Provider</SelectItem>
+                                              <SelectItem value="ADMIN">Admin</SelectItem>
+                                          </SelectContent>
+                                          </Select>
+                                          <FormMessage />
+                                      </FormItem>
+                                  )}
+                              />
+                            )}
                             <Separator />
                             <div id="phone-numbers-section">
                                <FormLabel>Phone Numbers</FormLabel>
