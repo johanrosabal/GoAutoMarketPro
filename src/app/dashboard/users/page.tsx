@@ -55,7 +55,7 @@ interface User {
 }
 
 const userFormSchema = z.object({
-  fullName: z.string().min(1, "Full name is required."),
+  fullName: z.string().min(1, "El nombre completo es requerido."),
   nickname: z.string().optional(),
   role: z.enum(["BUYER", "SELLER", "AGENCY", "PROVIDER", "ADMIN"]),
 });
@@ -90,7 +90,7 @@ export default function UsersPage() {
       },
       (error) => {
         console.error("Error fetching users in real-time:", error);
-        toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch user data." });
+        toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de los usuarios." });
         setLoading(false);
       }
     );
@@ -115,15 +115,15 @@ export default function UsersPage() {
     try {
       await updateDoc(userDocRef, { disabled: newDisabledState });
       toast({
-        title: "Success",
-        description: `User has been ${newDisabledState ? 'blocked' : 'unblocked'}.`,
+        title: "Éxito",
+        description: `El usuario ha sido ${newDisabledState ? 'bloqueado' : 'desbloqueado'}.`,
       });
     } catch (error) {
       console.error("Error updating user status:", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Could not update user status.",
+        description: "No se pudo actualizar el estado del usuario.",
       });
     }
   };
@@ -138,12 +138,12 @@ export default function UsersPage() {
     const userDocRef = doc(db, "users", selectedUser.id);
     try {
       await updateDoc(userDocRef, data);
-      toast({ title: "User Updated", description: "User details have been updated." });
+      toast({ title: "Usuario Actualizado", description: "Los detalles del usuario han sido actualizados." });
       setIsEditDialogOpen(false);
       setSelectedUser(null);
     } catch (error) {
       console.error("Error updating user:", error);
-      toast({ variant: "destructive", title: "Update Failed", description: "Could not update user details." });
+      toast({ variant: "destructive", title: "Actualización Fallida", description: "No se pudieron actualizar los detalles del usuario." });
     }
   }
 
@@ -151,10 +151,10 @@ export default function UsersPage() {
     const userDocRef = doc(db, "users", userId);
     try {
       await deleteDoc(userDocRef);
-      toast({ title: "User Deleted", description: "The user has been permanently removed." });
+      toast({ title: "Usuario Eliminado", description: "El usuario ha sido eliminado permanentemente." });
     } catch (error) {
       console.error("Error deleting user:", error);
-      toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the user." });
+      toast({ variant: "destructive", title: "Eliminación Fallida", description: "No se pudo eliminar el usuario." });
     }
   };
   
@@ -167,32 +167,32 @@ export default function UsersPage() {
     <div id="users-page" className="space-y-8">
       <div id="users-header" className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Manage Users</h1>
+          <h1 className="text-3xl font-bold font-headline">Gestionar Usuarios</h1>
           <p className="text-muted-foreground">
-            View and manage user accounts.
+            Ver y gestionar las cuentas de usuario.
           </p>
         </div>
         <Button id="add-user-button">
-          <PlusCircle className="mr-2 h-4 w-4" /> Add User
+          <PlusCircle className="mr-2 h-4 w-4" /> Añadir Usuario
         </Button>
       </div>
 
       <Card id="user-list-card">
         <CardHeader>
-          <CardTitle>User Accounts</CardTitle>
-          <CardDescription>A list of all user accounts in the system.</CardDescription>
+          <CardTitle>Cuentas de Usuario</CardTitle>
+          <CardDescription>Una lista de todas las cuentas de usuario en el sistema.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table id="users-table">
             <TableHeader>
               <TableRow>
-                <TableHead>User</TableHead>
-                <TableHead className="hidden lg:table-cell">Nickname</TableHead>
-                <TableHead className="hidden md:table-cell">Primary Phone</TableHead>
-                <TableHead className="hidden md:table-cell">Role</TableHead>
-                <TableHead className="hidden sm:table-cell">Status</TableHead>
+                <TableHead>Usuario</TableHead>
+                <TableHead className="hidden lg:table-cell">Apodo</TableHead>
+                <TableHead className="hidden md:table-cell">Teléfono Principal</TableHead>
+                <TableHead className="hidden md:table-cell">Rol</TableHead>
+                <TableHead className="hidden sm:table-cell">Estado</TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">Acciones</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -246,7 +246,7 @@ export default function UsersPage() {
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
                       <Badge variant={user.disabled ? 'destructive' : 'default'}>
-                        {user.disabled ? 'Blocked' : 'Active'}
+                        {user.disabled ? 'Bloqueado' : 'Activo'}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -260,39 +260,39 @@ export default function UsersPage() {
                               variant="ghost"
                             >
                               <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Toggle menu</span>
+                              <span className="sr-only">Menú</span>
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                              <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsDetailsDialogOpen(true); }}>
-                                <Eye className="mr-2 h-4 w-4" /> Details
+                                <Eye className="mr-2 h-4 w-4" /> Detalles
                              </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleEditUser(user)}>
-                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                              <Pencil className="mr-2 h-4 w-4" /> Editar
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleBlockUser(user)}>
                               {user.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                              {user.disabled ? 'Unblock' : 'Block'}
+                              {user.disabled ? 'Desbloquear' : 'Bloquear'}
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
                               </DropdownMenuItem>
                             </AlertDialogTrigger>
                           </DropdownMenuContent>
                         </DropdownMenu>
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete the user account for
+                                    Esta acción no se puede deshacer. Esto eliminará permanentemente la cuenta de usuario de
                                     <span className="font-bold"> {user.fullName}</span>.
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => handleDeleteUser(user.id)}>Continue</AlertDialogAction>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => handleDeleteUser(user.id)}>Continuar</AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                        </AlertDialog>
@@ -309,9 +309,9 @@ export default function UsersPage() {
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Edit User</DialogTitle>
+            <DialogTitle>Editar Usuario</DialogTitle>
             <DialogDescription>
-              Update the details for {selectedUser?.fullName}.
+              Actualiza los detalles de {selectedUser?.fullName}.
             </DialogDescription>
           </DialogHeader>
           <Form {...form}>
@@ -321,7 +321,7 @@ export default function UsersPage() {
                 name="fullName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Full Name</FormLabel>
+                    <FormLabel>Nombre Completo</FormLabel>
                     <FormControl><Input {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -332,7 +332,7 @@ export default function UsersPage() {
                 name="nickname"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nickname</FormLabel>
+                    <FormLabel>Apodo</FormLabel>
                     <FormControl><Input {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -343,19 +343,19 @@ export default function UsersPage() {
                 name="role"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Role</FormLabel>
+                    <FormLabel>Rol</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select a role" />
+                          <SelectValue placeholder="Selecciona un rol" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="BUYER">Buyer</SelectItem>
-                        <SelectItem value="SELLER">Seller</SelectItem>
-                        <SelectItem value="AGENCY">Agency</SelectItem>
-                        <SelectItem value="PROVIDER">Service Provider</SelectItem>
-                        <SelectItem value="ADMIN">Admin</SelectItem>
+                        <SelectItem value="BUYER">Comprador</SelectItem>
+                        <SelectItem value="SELLER">Vendedor</SelectItem>
+                        <SelectItem value="AGENCY">Agencia</SelectItem>
+                        <SelectItem value="PROVIDER">Proveedor de Servicios</SelectItem>
+                        <SelectItem value="ADMIN">Administrador</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -364,9 +364,9 @@ export default function UsersPage() {
               />
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)}>
-                  Cancel
+                  Cancelar
                 </Button>
-                <Button type="submit">Save Changes</Button>
+                <Button type="submit">Guardar Cambios</Button>
               </DialogFooter>
             </form>
           </Form>
@@ -376,28 +376,28 @@ export default function UsersPage() {
       <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>User Details</DialogTitle>
+            <DialogTitle>Detalles del Usuario</DialogTitle>
             <DialogDescription>
-              Full details for {selectedUser?.fullName}.
+              Viendo los detalles completos de {selectedUser?.fullName}.
             </DialogDescription>
           </DialogHeader>
           {selectedUser && (
             <div className="space-y-4 text-sm max-h-[60vh] overflow-y-auto pr-4">
                 <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                    <p className="font-medium text-muted-foreground">Full Name</p>
+                    <p className="font-medium text-muted-foreground">Nombre Completo</p>
                     <p>{selectedUser.fullName}</p>
-                    <p className="font-medium text-muted-foreground">Nickname</p>
+                    <p className="font-medium text-muted-foreground">Apodo</p>
                     <p>{selectedUser.nickname || 'N/A'}</p>
-                    <p className="font-medium text-muted-foreground">Email</p>
+                    <p className="font-medium text-muted-foreground">Correo Electrónico</p>
                     <p>{selectedUser.email}</p>
-                    <p className="font-medium text-muted-foreground">Role</p>
+                    <p className="font-medium text-muted-foreground">Rol</p>
                     <p>{capitalize(selectedUser.role)}</p>
-                    <p className="font-medium text-muted-foreground">Status</p>
-                    <p>{selectedUser.disabled ? "Blocked" : "Active"}</p>
+                    <p className="font-medium text-muted-foreground">Estado</p>
+                    <p>{selectedUser.disabled ? "Bloqueado" : "Activo"}</p>
                 </div>
                 <Separator />
                 <div>
-                  <h3 className="font-medium mb-2">Phone Numbers</h3>
+                  <h3 className="font-medium mb-2">Números de Teléfono</h3>
                   {selectedUser.phoneNumbers && selectedUser.phoneNumbers.length > 0 ? (
                     <div className="space-y-3">
                       {selectedUser.phoneNumbers.map((phone, index) => (
@@ -406,7 +406,7 @@ export default function UsersPage() {
                             <div className="flex-1">
                                 <p className="font-medium">{phone.number}</p>
                                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                    {phone.isPrimary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-primary"/> Primary</span>}
+                                    {phone.isPrimary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-primary"/> Principal</span>}
                                     {phone.isWhatsApp && <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3 text-green-500"/> WhatsApp</span>}
                                 </div>
                             </div>
@@ -414,13 +414,13 @@ export default function UsersPage() {
                       ))}
                     </div>
                   ) : (
-                      <p className="text-sm text-muted-foreground">No phone numbers have been added for this user.</p>
+                      <p className="text-sm text-muted-foreground">No se han añadido números de teléfono para este usuario.</p>
                   )}
                 </div>
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Close</Button>
+            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

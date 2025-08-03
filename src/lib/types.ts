@@ -1,11 +1,12 @@
+
 export type Listing = {
   id: string;
-  type: "Vehicle" | "Part" | "Service";
+  type: "Vehículo" | "Repuesto" | "Servicio";
   title: string;
   price: number;
   imageUrl: string;
   imageHint: string;
-  tags: ("New" | "Offer" | "Used")[];
+  tags: ("Nuevo" | "Oferta" | "Usado")[];
   location: string;
   year?: number;
 };

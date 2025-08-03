@@ -32,7 +32,7 @@ import { UploadCloud, Save } from "lucide-react";
 import Image from "next/image";
 
 const settingsFormSchema = z.object({
-  siteName: z.string().min(1, "Site name is required."),
+  siteName: z.string().min(1, "El nombre del sitio es requerido."),
 });
 
 type SettingsFormValues = z.infer<typeof settingsFormSchema>;
@@ -76,7 +76,7 @@ export default function SettingsPage() {
         }
       } catch (error) {
         console.error("Error fetching settings:", error);
-        toast({ variant: "destructive", title: "Error", description: "Could not fetch site settings." });
+        toast({ variant: "destructive", title: "Error", description: "No se pudo obtener la configuración del sitio." });
       } finally {
         setLoading(false);
       }
@@ -113,11 +113,11 @@ export default function SettingsPage() {
       await setDoc(settingsDocRef, updatedSettings);
       setSettings(updatedSettings);
 
-      toast({ title: "Settings Saved", description: "Your site settings have been updated." });
+      toast({ title: "Configuración Guardada", description: "La configuración de tu sitio ha sido actualizada." });
       setLogoFile(null);
     } catch (error) {
       console.error("Error saving settings:", error);
-      toast({ variant: "destructive", title: "Save Failed", description: "Could not save settings." });
+      toast({ variant: "destructive", title: "Guardado Fallido", description: "No se pudo guardar la configuración." });
     }
   }
   
@@ -146,9 +146,9 @@ export default function SettingsPage() {
   return (
     <div id="settings-page" className="space-y-8">
       <div id="settings-header">
-        <h1 className="text-3xl font-bold font-headline">Settings</h1>
+        <h1 className="text-3xl font-bold font-headline">Configuración</h1>
         <p className="text-muted-foreground">
-          Manage your account and application settings.
+          Gestiona la configuración de tu cuenta y aplicación.
         </p>
       </div>
 
@@ -156,9 +156,9 @@ export default function SettingsPage() {
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <Card id="general-settings-card">
             <CardHeader>
-              <CardTitle>General Settings</CardTitle>
+              <CardTitle>Configuración General</CardTitle>
               <CardDescription>
-                Update your site name and logo.
+                Actualiza el nombre y el logo de tu sitio.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -167,21 +167,21 @@ export default function SettingsPage() {
                 name="siteName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel htmlFor="siteName-input">Site Name</FormLabel>
+                    <FormLabel htmlFor="siteName-input">Nombre del Sitio</FormLabel>
                     <FormControl>
-                      <Input id="siteName-input" placeholder="Your awesome site" {...field} />
+                      <Input id="siteName-input" placeholder="Tu sitio increíble" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <FormItem>
-                <FormLabel htmlFor="logo-upload-button">Site Logo</FormLabel>
+                <FormLabel htmlFor="logo-upload-button">Logo del Sitio</FormLabel>
                 <div className="flex items-center gap-6">
                     <div className="shrink-0">
                         <Image
                             src={logoPreviewUrl || "https://placehold.co/128x128.png"}
-                            alt="Site Logo Preview"
+                            alt="Vista previa del logo del sitio"
                             width={128}
                             height={128}
                             className="h-32 w-32 rounded-lg object-contain border"
@@ -204,10 +204,10 @@ export default function SettingsPage() {
                             onClick={() => fileInputRef.current?.click()}
                         >
                             <UploadCloud className="mr-2 h-4 w-4" />
-                            {logoPreviewUrl ? "Change Logo" : "Upload Logo"}
+                            {logoPreviewUrl ? "Cambiar Logo" : "Subir Logo"}
                         </Button>
                         <p className="text-xs text-muted-foreground mt-2">
-                           Recommended size: 256x256px. Max file size: 2MB.
+                           Tamaño recomendado: 256x256px. Tamaño máximo de archivo: 2MB.
                         </p>
                     </div>
                 </div>
@@ -215,7 +215,7 @@ export default function SettingsPage() {
             </CardContent>
             <CardFooter className="border-t pt-6">
               <Button type="submit">
-                <Save className="mr-2 h-4 w-4" /> Save Changes
+                <Save className="mr-2 h-4 w-4" /> Guardar Cambios
               </Button>
             </CardFooter>
           </Card>

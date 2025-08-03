@@ -42,13 +42,13 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 
 const phoneSchema = z.object({
-  number: z.string().min(1, "Number is required."),
+  number: z.string().min(1, "El número es requerido."),
   isPrimary: z.boolean().default(false),
   isWhatsApp: z.boolean().default(false),
 });
 
 const profileFormSchema = z.object({
-  fullName: z.string().min(1, "Full name is required."),
+  fullName: z.string().min(1, "El nombre completo es requerido."),
   nickname: z.string().optional(),
   useNicknamePublicly: z.boolean().default(false),
   role: z.enum(["BUYER", "SELLER", "AGENCY", "PROVIDER", "ADMIN"]),
@@ -174,12 +174,12 @@ export default function ProfilePage() {
 
       setUserProfile(updatedProfileData);
 
-      toast({ title: "Profile Updated", description: "Your profile has been successfully updated." });
+      toast({ title: "Perfil Actualizado", description: "Tu perfil ha sido actualizado exitosamente." });
       setIsEditing(false);
       setProfileImageFile(null);
     } catch (error) {
       console.error("Error updating profile:", error);
-      toast({ variant: "destructive", title: "Update Failed", description: "Could not update your profile. Please try again." });
+      toast({ variant: "destructive", title: "Actualización Fallida", description: "No se pudo actualizar tu perfil. Por favor, inténtalo de nuevo." });
     }
   }
 
@@ -231,9 +231,9 @@ export default function ProfilePage() {
   return (
     <div id="profile-page" className="space-y-8">
       <div id="profile-header">
-        <h1 className="text-3xl font-bold font-headline">My Profile</h1>
+        <h1 className="text-3xl font-bold font-headline">Mi Perfil</h1>
         <p className="text-muted-foreground">
-          View and manage your account details.
+          Ve y gestiona los detalles de tu cuenta.
         </p>
       </div>
 
@@ -277,7 +277,7 @@ export default function ProfilePage() {
                             onClick={() => fileInputRef.current?.click()}
                           >
                             <Camera className="h-5 w-5" />
-                            <span className="sr-only">Change photo</span>
+                            <span className="sr-only">Cambiar foto</span>
                           </Button>
                           <Input
                             id="upload-photo-input"
@@ -300,21 +300,21 @@ export default function ProfilePage() {
                   <div id="profile-main-content" className="md:col-span-2 space-y-6 pt-2">
                     <Card id="account-details-card">
                       <CardHeader>
-                        <CardTitle>Account Details</CardTitle>
-                        <CardDescription>Your personal and role information.</CardDescription>
+                        <CardTitle>Detalles de la Cuenta</CardTitle>
+                        <CardDescription>Tu información personal y de rol.</CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-4">
                           <div className="flex items-center gap-4">
                             <Mail className="w-5 h-5 text-muted-foreground" />
                             <div className="flex-1">
-                                <p className="text-sm text-muted-foreground">Email Address</p>
+                                <p className="text-sm text-muted-foreground">Correo Electrónico</p>
                                 <p id="account-details-email" className="font-medium">{userProfile.email}</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-4">
                             <KeyRound className="w-5 h-5 text-muted-foreground" />
                             <div className="flex-1">
-                                <p className="text-sm text-muted-foreground">User ID</p>
+                                <p className="text-sm text-muted-foreground">ID de Usuario</p>
                                 <p id="account-details-uid" className="font-mono text-sm">{userProfile.uid}</p>
                             </div>
                           </div>
@@ -323,8 +323,8 @@ export default function ProfilePage() {
                      {isEditing ? (
                       <Card id="edit-information-card">
                         <CardHeader>
-                            <CardTitle>Edit Information</CardTitle>
-                            <CardDescription>Update your profile details below.</CardDescription>
+                            <CardTitle>Editar Información</CardTitle>
+                            <CardDescription>Actualiza los detalles de tu perfil a continuación.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <FormField
@@ -332,7 +332,7 @@ export default function ProfilePage() {
                                 name="fullName"
                                 render={({ field }) => (
                                     <FormItem>
-                                    <FormLabel htmlFor="fullName-input">Full Name</FormLabel>
+                                    <FormLabel htmlFor="fullName-input">Nombre Completo</FormLabel>
                                     <FormControl>
                                         <Input id="fullName-input" placeholder="John Doe" {...field} />
                                     </FormControl>
@@ -345,7 +345,7 @@ export default function ProfilePage() {
                                 name="nickname"
                                 render={({ field }) => (
                                     <FormItem>
-                                    <FormLabel htmlFor="nickname-input">Nickname</FormLabel>
+                                    <FormLabel htmlFor="nickname-input">Apodo</FormLabel>
                                     <FormControl>
                                         <Input id="nickname-input" placeholder="Johnny" {...field} />
                                     </FormControl>
@@ -359,9 +359,9 @@ export default function ProfilePage() {
                                 render={({ field }) => (
                                     <FormItem id="use-nickname-switch-item" className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
                                         <div className="space-y-0.5">
-                                            <FormLabel htmlFor="use-nickname-switch">Use Nickname Publicly</FormLabel>
+                                            <FormLabel htmlFor="use-nickname-switch">Usar Apodo Públicamente</FormLabel>
                                             <p className="text-xs text-muted-foreground">
-                                                Display your nickname instead of your full name across the app.
+                                                Muestra tu apodo en lugar de tu nombre completo en la aplicación.
                                             </p>
                                         </div>
                                         <FormControl>
@@ -380,19 +380,19 @@ export default function ProfilePage() {
                                   name="role"
                                   render={({ field }) => (
                                       <FormItem>
-                                          <FormLabel htmlFor="role-select">Role</FormLabel>
+                                          <FormLabel htmlFor="role-select">Rol</FormLabel>
                                           <Select onValueChange={field.onChange} defaultValue={field.value}>
                                           <FormControl>
                                               <SelectTrigger id="role-select">
-                                              <SelectValue placeholder="Select your role" />
+                                              <SelectValue placeholder="Selecciona tu rol" />
                                               </SelectTrigger>
                                           </FormControl>
                                           <SelectContent>
-                                              <SelectItem value="BUYER">Buyer</SelectItem>
-                                              <SelectItem value="SELLER">Seller</SelectItem>
-                                              <SelectItem value="AGENCY">Agency</SelectItem>
-                                              <SelectItem value="PROVIDER">Service Provider</SelectItem>
-                                              <SelectItem value="ADMIN">Admin</SelectItem>
+                                              <SelectItem value="BUYER">Comprador</SelectItem>
+                                              <SelectItem value="SELLER">Vendedor</SelectItem>
+                                              <SelectItem value="AGENCY">Agencia</SelectItem>
+                                              <SelectItem value="PROVIDER">Proveedor de Servicios</SelectItem>
+                                              <SelectItem value="ADMIN">Administrador</SelectItem>
                                           </SelectContent>
                                           </Select>
                                           <FormMessage />
@@ -402,7 +402,7 @@ export default function ProfilePage() {
                             )}
                             <Separator />
                             <div id="phone-numbers-section">
-                               <FormLabel>Phone Numbers</FormLabel>
+                               <FormLabel>Números de Teléfono</FormLabel>
                                <div className="space-y-4 pt-2">
                                {fields.map((field, index) => (
                                     <div key={field.id} id={`phone-number-item-${index}`} className="flex items-end gap-2 p-3 border rounded-lg">
@@ -412,7 +412,7 @@ export default function ProfilePage() {
                                                 name={`phoneNumbers.${index}.number`}
                                                 render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel htmlFor={`phone-number-input-${index}`} className="sr-only">Phone Number</FormLabel>
+                                                    <FormLabel htmlFor={`phone-number-input-${index}`} className="sr-only">Número de Teléfono</FormLabel>
                                                     <FormControl>
                                                         <Input 
                                                             id={`phone-number-input-${index}`}
@@ -434,7 +434,7 @@ export default function ProfilePage() {
                                                         <FormControl>
                                                            <Switch id={`is-primary-switch-${index}`} checked={field.value} onCheckedChange={() => handlePrimaryChange(index)} />
                                                         </FormControl>
-                                                        <FormLabel htmlFor={`is-primary-switch-${index}`} className="text-xs">Primary</FormLabel>
+                                                        <FormLabel htmlFor={`is-primary-switch-${index}`} className="text-xs">Principal</FormLabel>
                                                     </FormItem>
                                                     )}
                                                 />
@@ -465,7 +465,7 @@ export default function ProfilePage() {
                                 onClick={() => append({ number: "", isPrimary: fields.length === 0, isWhatsApp: false })}
                                 >
                                 <PlusCircle className="mr-2 h-4 w-4" />
-                                Add Phone Number
+                                Añadir Teléfono
                                 </Button>
                                </div>
                             </div>
@@ -475,8 +475,8 @@ export default function ProfilePage() {
                     ): (
                          <Card id="contact-information-card">
                             <CardHeader>
-                                <CardTitle>Contact Information</CardTitle>
-                                <CardDescription>Your phone numbers for communication.</CardDescription>
+                                <CardTitle>Información de Contacto</CardTitle>
+                                <CardDescription>Tus números de teléfono para comunicación.</CardDescription>
                             </CardHeader>
                             <CardContent>
                                 {userProfile.phoneNumbers && userProfile.phoneNumbers.length > 0 ? (
@@ -487,7 +487,7 @@ export default function ProfilePage() {
                                                 <div className="flex-1">
                                                     <p className="font-medium">{phone.number}</p>
                                                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                        {phone.isPrimary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-primary"/> Primary</span>}
+                                                        {phone.isPrimary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-primary"/> Principal</span>}
                                                         {phone.isWhatsApp && <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3 text-green-500"/> WhatsApp</span>}
                                                     </div>
                                                 </div>
@@ -495,7 +495,7 @@ export default function ProfilePage() {
                                         ))}
                                     </div>
                                 ) : (
-                                    <p id="no-phone-numbers-message" className="text-sm text-muted-foreground">No phone numbers added yet.</p>
+                                    <p id="no-phone-numbers-message" className="text-sm text-muted-foreground">Aún no se han añadido números de teléfono.</p>
                                 )}
                             </CardContent>
                          </Card>
@@ -506,12 +506,12 @@ export default function ProfilePage() {
               <CardFooter className="border-t justify-end p-6 gap-2">
                  {isEditing ? (
                   <>
-                    <Button id="cancel-edit-button" type="button" variant="outline" onClick={handleCancel}>Cancel</Button>
-                    <Button id="save-changes-button" type="submit">Save Changes</Button>
+                    <Button id="cancel-edit-button" type="button" variant="outline" onClick={handleCancel}>Cancelar</Button>
+                    <Button id="save-changes-button" type="submit">Guardar Cambios</Button>
                   </>
                 ) : (
                   <Button id="edit-profile-button" type="button" onClick={() => setIsEditing(true)}>
-                    <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                    <Edit className="mr-2 h-4 w-4" /> Editar Perfil
                   </Button>
                 )}
               </CardFooter>
@@ -524,12 +524,10 @@ export default function ProfilePage() {
               <CardTitle>Error</CardTitle>
             </CardHeader>
             <CardContent>
-                <p>Could not load user profile. Please try logging in again.</p>
+                <p>No se pudo cargar el perfil de usuario. Por favor, intenta iniciar sesión de nuevo.</p>
             </CardContent>
          </Card>
       )}
     </div>
   );
 }
-
-    

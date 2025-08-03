@@ -1,3 +1,4 @@
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,7 +24,7 @@ const mockVehicles = [
   {
     id: "1",
     name: "2021 Urban Explorer Crossover",
-    status: "Active",
+    status: "Activo",
     price: 28500,
     totalSales: 25,
     createdAt: "2023-10-21",
@@ -33,7 +34,7 @@ const mockVehicles = [
   {
     id: "2",
     name: "2019 Downtown Commuter Sedan",
-    status: "Draft",
+    status: "Borrador",
     price: 17200,
     totalSales: 0,
     createdAt: "2023-11-05",
@@ -43,7 +44,7 @@ const mockVehicles = [
   {
     id: "3",
     name: "2022 Electric Velocity Hatchback",
-    status: "Active",
+    status: "Activo",
     price: 35000,
     totalSales: 52,
     createdAt: "2023-09-01",
@@ -55,7 +56,7 @@ const mockVehicles = [
 
 export default function VehiclesPage() {
   const formatPrice = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("es-CR", {
       style: "currency",
       currency: "USD",
       minimumFractionDigits: 2,
@@ -66,39 +67,39 @@ export default function VehiclesPage() {
     <div id="vehicles-page" className="space-y-8">
        <div id="vehicles-header" className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold font-headline">My Vehicles</h1>
+          <h1 className="text-3xl font-bold font-headline">Mis Vehículos</h1>
           <p className="text-muted-foreground">
-            Manage your vehicle listings.
+            Gestiona tus listados de vehículos.
           </p>
         </div>
         <Button id="add-vehicle-button">
-          <PlusCircle className="mr-2 h-4 w-4" /> Add Vehicle
+          <PlusCircle className="mr-2 h-4 w-4" /> Añadir Vehículo
         </Button>
       </div>
 
       <Card id="vehicle-listings-card">
         <CardHeader>
-          <CardTitle>Vehicle Listings</CardTitle>
-          <CardDescription>A list of your current vehicle listings.</CardDescription>
+          <CardTitle>Listados de Vehículos</CardTitle>
+          <CardDescription>Una lista de tus listados de vehículos actuales.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table id="vehicles-table">
             <TableHeader>
               <TableRow>
                 <TableHead className="hidden w-[100px] sm:table-cell">
-                  <span className="sr-only">Image</span>
+                  <span className="sr-only">Imagen</span>
                 </TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden md:table-cell">Price</TableHead>
+                <TableHead>Nombre</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead className="hidden md:table-cell">Precio</TableHead>
                 <TableHead className="hidden md:table-cell">
-                  Total Sales
+                  Ventas Totales
                 </TableHead>
                 <TableHead className="hidden md:table-cell">
-                  Created at
+                  Creado en
                 </TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">Acciones</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -117,7 +118,7 @@ export default function VehiclesPage() {
                   </TableCell>
                   <TableCell className="font-medium">{vehicle.name}</TableCell>
                   <TableCell>
-                    <Badge variant={vehicle.status === 'Active' ? 'default' : 'outline'}>{vehicle.status}</Badge>
+                    <Badge variant={vehicle.status === 'Activo' ? 'default' : 'outline'}>{vehicle.status}</Badge>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{formatPrice(vehicle.price)}</TableCell>
                   <TableCell className="hidden md:table-cell">
@@ -136,13 +137,13 @@ export default function VehiclesPage() {
                           variant="ghost"
                         >
                           <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
+                          <span className="sr-only">Menú</span>
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
-                        <DropdownMenuItem>Delete</DropdownMenuItem>
+                        <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                        <DropdownMenuItem>Editar</DropdownMenuItem>
+                        <DropdownMenuItem>Eliminar</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

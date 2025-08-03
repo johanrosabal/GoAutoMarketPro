@@ -92,24 +92,24 @@ export function UserNav() {
            <DropdownMenuItem asChild>
             <Link id="user-menu-profile-link" href="/dashboard/profile">
               <User className="mr-2 h-4 w-4" />
-              <span>Profile</span>
+              <span>Perfil</span>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem id="user-menu-billing-link">
             <CreditCardIcon className="mr-2 h-4 w-4" />
-            <span>Billing</span>
+            <span>Facturación</span>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link id="user-menu-settings-link" href="/dashboard/settings">
               <Settings className="mr-2 h-4 w-4" />
-              <span>Settings</span>
+              <span>Configuración</span>
             </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem id="user-menu-logout-button" onClick={handleLogout}>
           <LogOut className="mr-2 h-4 w-4" />
-          <span>Logout</span>
+          <span>Cerrar Sesión</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
