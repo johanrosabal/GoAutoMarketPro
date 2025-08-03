@@ -115,7 +115,7 @@ For administrators, a comprehensive set of management pages are available under 
 -   **Accounts (`/dashboard/accounts`)**: Manage individual bank accounts, linking them to a specific bank and defining currency, balance, and account details.
 -   **Brands (`/dashboard/brands`)**: Manage vehicle brands, including their name, logo (uploaded to Firebase Storage), and country of origin.
 -   **Vehicle Type Categories (`/dashboard/vehicle-type-categories`)**: Manage categories for vehicle types (e.g., "Passenger Cars", "Commercial Vehicles"). Supports nested subcategories.
--   **Vehicle Types (`/dashboard/vehicle-types`)**: Define different classes of vehicles (e.g., Sedan, SUV, Truck) and assign them to a category. Each type has a name, description, and a representative image.
+-   **Vehicle Types (`/dashboard/vehicle-types`)**: Define different classes of vehicles (e.g., Sedan, SUV, Truck) and assign them to one or more categories. Each type has a name, description, and a representative image.
 -   **Models (`/dashboard/models`)**: Link brands with vehicle types to create specific models (e.g., Toyota Corolla, Ford F-150). Includes a start year and an optional end year for the model.
 -   **General Features (`/dashboard/general-features`)**: Create custom dynamic fields for vehicle listings. Define a feature's name, field type (text, select, checkbox, radio), an optional icon, and assign it to applicable vehicle types. Allows for hierarchical option groups for select and radio fields.
 -   **Additional Features (`/dashboard/additional-features`)**: Manage categories of optional features (e.g., Security, Comfort) and the specific features within each category (e.g., ABS Brakes, Sunroof).
@@ -230,13 +230,13 @@ Firebase is at the core of the backend functionality.
   **`vehicleTypes` collection**
   Each document has an auto-generated ID.
 
-| Field       | Type                 | Description                                                                  |
-| :---------- | :------------------- | :--------------------------------------------------------------------------- |
-| `name`      | string               | The name of the vehicle type (e.g., "Sedan").                                |
-| `description` | string             | A short description of the vehicle type.                                     |
-| `imageUrl`  | string               | URL for the type's image stored in Firebase Storage.                         |
-| `categoryId`| string               | ID from the `vehicleTypeCategories` collection.                              |
-| `disabled`  | boolean (optional)   | If `true`, the type is considered inactive in the application.               |
+| Field         | Type                 | Description                                                                  |
+| :------------ | :------------------- | :--------------------------------------------------------------------------- |
+| `name`        | string               | The name of the vehicle type (e.g., "Sedan").                                |
+| `description` | string               | A short description of the vehicle type.                                     |
+| `imageUrl`    | string               | URL for the type's image stored in Firebase Storage.                         |
+| `categoryIds` | array of strings     | An array of IDs from the `vehicleTypeCategories` collection.                 |
+| `disabled`    | boolean (optional)   | If `true`, the type is considered inactive in the application.               |
 
   **`vehicleFeatures` collection**
   Each document has an auto-generated ID.

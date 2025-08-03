@@ -39,7 +39,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -54,12 +53,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace, Ban, CheckCircle, Eye } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 // Types and Schemas
 interface VehicleTypeCategory {
@@ -74,14 +74,16 @@ interface VehicleType {
   name: string;
   description: string;
   imageUrl: string;
-  categoryId: string;
+  categoryIds: string[];
   disabled?: boolean;
 }
 
 const vehicleTypeFormSchema = z.object({
   name: z.string().min(1, "El nombre del tipo es requerido."),
   description: z.string().min(1, "La descripción es requerida."),
-  categoryId: z.string().min(1, "La categoría es requerida."),
+  categoryIds: z.array(z.string()).refine(value => value.length > 0, {
+    message: "Debes seleccionar al menos una categoría.",
+  }),
   image: z.any().optional(),
 });
 
@@ -124,31 +126,72 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
                     <FormMessage />
                 </FormItem>
             )} />
-            <FormField control={form.control} name="categoryId" render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Categoría</FormLabel>
-                     <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
-                        <FormControl>
-                            <SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                            {parentCategories.map(category => {
-                                const subCategories = subCategoriesByParent.get(category.id);
+            <FormField
+                control={form.control}
+                name="categoryIds"
+                render={() => (
+                    <FormItem>
+                        <div className="mb-4">
+                            <FormLabel className="text-base">Categorías</FormLabel>
+                            <p className="text-sm text-muted-foreground">
+                                Selecciona una o más categorías a las que pertenece este tipo de vehículo.
+                            </p>
+                        </div>
+                         <div className="space-y-4 max-h-60 overflow-y-auto p-2 border rounded-md">
+                            {parentCategories.map(pCat => {
+                                const subCats = subCategoriesByParent.get(pCat.id) || [];
                                 return (
-                                    <SelectGroup key={category.id}>
-                                        <SelectLabel>{category.name}</SelectLabel>
-                                        <SelectItem value={category.id}>{category.name} (Principal)</SelectItem>
-                                        {subCategories?.map(sub => (
-                                            <SelectItem key={sub.id} value={sub.id} className="pl-8">{sub.name}</SelectItem>
-                                        ))}
-                                    </SelectGroup>
+                                <div key={pCat.id}>
+                                    <FormField
+                                        key={pCat.id}
+                                        control={form.control}
+                                        name="categoryIds"
+                                        render={({ field }) => (
+                                        <FormItem className="flex flex-row items-start space-x-3 space-y-0 font-semibold">
+                                            <FormControl>
+                                            <Checkbox
+                                                checked={field.value?.includes(pCat.id)}
+                                                onCheckedChange={(checked) => {
+                                                return checked
+                                                    ? field.onChange([...(field.value || []), pCat.id])
+                                                    : field.onChange(field.value?.filter((value) => value !== pCat.id))
+                                                }}
+                                            />
+                                            </FormControl>
+                                            <FormLabel className="font-semibold">{pCat.name}</FormLabel>
+                                        </FormItem>
+                                        )}
+                                    />
+                                    {subCats.map(sCat => (
+                                     <FormField
+                                        key={sCat.id}
+                                        control={form.control}
+                                        name="categoryIds"
+                                        render={({ field }) => (
+                                            <FormItem className="flex flex-row items-start space-x-3 space-y-0 ml-8 mt-2">
+                                                <FormControl>
+                                                    <Checkbox
+                                                        checked={field.value?.includes(sCat.id)}
+                                                        onCheckedChange={(checked) => {
+                                                            return checked
+                                                            ? field.onChange([...(field.value || []), sCat.id])
+                                                            : field.onChange(field.value?.filter((value) => value !== sCat.id))
+                                                        }}
+                                                    />
+                                                </FormControl>
+                                                <FormLabel className="font-normal">{sCat.name}</FormLabel>
+                                            </FormItem>
+                                        )}
+                                    />
+                                    ))}
+                                </div>
                                 );
                             })}
-                        </SelectContent>
-                    </Select>
-                    <FormMessage />
-                </FormItem>
-            )} />
+                         </div>
+                        <FormMessage />
+                    </FormItem>
+                )}
+                />
             <FormField control={form.control} name="description" render={({ field }) => (
                 <FormItem>
                     <FormLabel>Descripción</FormLabel>
@@ -226,7 +269,7 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
         </DialogFooter>
       </form>
     </Form>
-  );
+    );
 });
 VehicleTypeForm.displayName = "VehicleTypeForm";
 
@@ -246,7 +289,7 @@ export default function VehicleTypesPage() {
 
   const form = useForm<VehicleTypeFormValues>({
     resolver: zodResolver(vehicleTypeFormSchema),
-    defaultValues: { name: "", description: "", categoryId: "" },
+    defaultValues: { name: "", description: "", categoryIds: [] },
   });
 
   // Fetch categories
@@ -284,11 +327,11 @@ export default function VehicleTypesPage() {
       form.reset({
         name: selectedType.name,
         description: selectedType.description,
-        categoryId: selectedType.categoryId,
+        categoryIds: selectedType.categoryIds,
       });
       setImagePreview(selectedType.imageUrl);
     } else if (!selectedType) {
-      form.reset({ name: "", description: "", categoryId: "" });
+      form.reset({ name: "", description: "", categoryIds: [] });
       setImagePreview(null);
       setImageFile(null);
     }
@@ -347,7 +390,7 @@ export default function VehicleTypesPage() {
       const typeData = {
         name: data.name,
         description: data.description,
-        categoryId: data.categoryId,
+        categoryIds: data.categoryIds,
         imageUrl: imageUrl,
         disabled: isEditing ? selectedType.disabled : false,
       };
@@ -469,7 +512,7 @@ export default function VehicleTypesPage() {
               <TableRow>
                 <TableHead className="w-[100px]">Imagen</TableHead>
                 <TableHead>Nombre</TableHead>
-                <TableHead>Categoría</TableHead>
+                <TableHead>Categorías</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
@@ -480,7 +523,7 @@ export default function VehicleTypesPage() {
                   <TableRow key={i}>
                     <TableCell><Skeleton className="h-12 w-12 rounded-md" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-[250px]" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                   </TableRow>
@@ -503,7 +546,13 @@ export default function VehicleTypesPage() {
                       />
                     </TableCell>
                     <TableCell className="font-medium">{type.name}</TableCell>
-                    <TableCell>{categoryMap.get(type.categoryId) || 'N/A'}</TableCell>
+                    <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                            {type.categoryIds?.map(catId => (
+                                <Badge key={catId} variant="secondary">{categoryMap.get(catId) || 'Desconocida'}</Badge>
+                            ))}
+                        </div>
+                    </TableCell>
                     <TableCell>
                       <TooltipProvider>
                         <Tooltip>
@@ -594,8 +643,12 @@ export default function VehicleTypesPage() {
                     <p className="font-medium text-muted-foreground col-span-1">Nombre</p>
                     <p className="col-span-2">{selectedType.name}</p>
 
-                    <p className="font-medium text-muted-foreground col-span-1">Categoría</p>
-                    <p className="col-span-2">{categoryMap.get(selectedType.categoryId) || 'N/A'}</p>
+                    <p className="font-medium text-muted-foreground col-span-1">Categorías</p>
+                    <div className="col-span-2 flex flex-wrap gap-1">
+                       {selectedType.categoryIds?.map(catId => (
+                            <Badge key={catId} variant="secondary">{categoryMap.get(catId) || 'Desconocida'}</Badge>
+                        ))}
+                    </div>
                     
                     <p className="font-medium text-muted-foreground col-span-1">Descripción</p>
                     <p className="col-span-2">{selectedType.description}</p>
