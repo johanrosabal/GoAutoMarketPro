@@ -12,16 +12,15 @@ import {
   Package,
   Users,
   Wrench,
-  Search,
   Globe,
   Landmark,
   Wallet,
   Tag,
   Shapes,
   ChevronDown,
+  ListPlus,
 } from "lucide-react";
-import { Input } from "../ui/input";
-import { Logo } from "../icons/logo";
+import { Logo } from "@/components/icons/logo";
 import { cn } from "@/lib/utils";
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
@@ -61,6 +60,7 @@ const managementNavItems = [
   { href: "/dashboard/special-tags", label: "Etiquetas Especiales", icon: Tag, roles: ["ADMIN"] },
   { href: "/dashboard/subscription-plans", label: "Planes de Suscripción", icon: Wallet, roles: ["ADMIN"] },
   { href: "/dashboard/general-features", label: "Características Generales", icon: Shapes, roles: ["ADMIN"] },
+  { href: "/dashboard/additional-features", label: "Características Adicionales", icon: ListPlus, roles: ["ADMIN"] },
 ];
 
 export function DashboardHeader() {
@@ -129,7 +129,7 @@ export function DashboardHeader() {
               <Link
                   key={item.href}
                   href={item.href}
-                  id={`nav-link-${item.label.toLowerCase().replace(/ /g, '-')}`}
+                  id={`nav-link-${item.label.toLowerCase().replace(' ', '-')}`}
                   className={cn(
                       "transition-colors hover:text-foreground",
                       pathname === item.href ? "text-foreground" : "text-muted-foreground"
@@ -149,7 +149,7 @@ export function DashboardHeader() {
               <DropdownMenuContent align="start">
                 {filteredManagementNavItems.map(item => (
                   <DropdownMenuItem key={item.href} asChild>
-                    <Link href={item.href} id={`nav-link-${item.label.toLowerCase().replace(/ /g, '-')}`}>
+                    <Link href={item.href} id={`nav-link-${item.label.toLowerCase().replace(' ', '-')}`}>
                       <item.icon className="mr-2 h-4 w-4" />
                       {item.label}
                     </Link>
