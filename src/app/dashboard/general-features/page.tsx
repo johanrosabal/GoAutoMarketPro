@@ -128,10 +128,19 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
                             <FormMessage />
                         </FormItem>
                     )} />
-                     <FormField control={form.control} name="group" render={({ field }) => (
+                     <FormField control={form.control} name="fieldType" render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Group</FormLabel>
-                            <FormControl><Input {...field} placeholder="e.g., Interior, Engine" /></FormControl>
+                            <FormLabel>Field Type</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Select a field type" /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    <SelectItem value="TEXT">Text Input</SelectItem>
+                                    <SelectItem value="SELECT">Dropdown (Select)</SelectItem>
+                                    <SelectItem value="CHECKBOX">Checkbox</SelectItem>
+                                    <SelectItem value="RADIO">Radio Group</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormDescription>The kind of input field this feature will use.</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -143,22 +152,17 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
                         <FormMessage />
                     </FormItem>
                 )} />
-                 <FormField control={form.control} name="fieldType" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Field Type</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl><SelectTrigger><SelectValue placeholder="Select a field type" /></SelectTrigger></FormControl>
-                            <SelectContent>
-                                <SelectItem value="TEXT">Text Input</SelectItem>
-                                <SelectItem value="SELECT">Dropdown (Select)</SelectItem>
-                                <SelectItem value="CHECKBOX">Checkbox</SelectItem>
-                                <SelectItem value="RADIO">Radio Group</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <FormDescription>The kind of input field this feature will use.</FormDescription>
-                        <FormMessage />
-                    </FormItem>
-                )} />
+
+                {fieldType === 'RADIO' && (
+                    <FormField control={form.control} name="group" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Group</FormLabel>
+                            <FormControl><Input {...field} placeholder="e.g., Interior, Engine" /></FormControl>
+                            <FormDescription>This name groups radio buttons together. All radio buttons with the same group name will be mutually exclusive.</FormDescription>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                )}
                 
                 {(fieldType === 'SELECT' || fieldType === 'RADIO') && (
                     <div>
@@ -287,6 +291,7 @@ export default function GeneralFeaturesPage() {
             form.reset({
                 ...selectedFeature,
                 description: selectedFeature.description || "",
+                group: selectedFeature.group || "",
             });
         } else {
             form.reset({
@@ -303,6 +308,7 @@ export default function GeneralFeaturesPage() {
     const isEditing = !!selectedFeature;
     const featureData: Omit<VehicleFeature, 'id'> = {
       ...data,
+      group: data.fieldType === 'RADIO' ? data.group : '',
       options: (data.fieldType === 'SELECT' || data.fieldType === 'RADIO') ? data.options : [],
       disabled: isEditing ? selectedFeature.disabled : false,
     };
@@ -421,7 +427,7 @@ export default function GeneralFeaturesPage() {
                 features.map(feature => (
                   <TableRow key={feature.id} id={`feature-row-${feature.id}`}>
                     <TableCell className="font-medium">{feature.name}</TableCell>
-                    <TableCell>{feature.group}</TableCell>
+                    <TableCell>{feature.group || 'N/A'}</TableCell>
                     <TableCell><Badge variant="secondary">{feature.fieldType}</Badge></TableCell>
                     <TableCell className="max-w-xs truncate">
                         {feature.applicableVehicleTypeIds.map(id => vehicleTypesMap.get(id)).join(', ')}
@@ -489,3 +495,5 @@ export default function GeneralFeaturesPage() {
     </div>
   );
 }
+
+    
