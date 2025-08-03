@@ -142,8 +142,9 @@ export default function VehicleTypeCategoriesPage() {
     const isEditing = !!selectedCategory;
     try {
       const categoryData = {
-        ...data,
-        parentId: data.parentId === "none" ? null : data.parentId,
+        name: data.name,
+        description: data.description,
+        parentId: !data.parentId || data.parentId === "none" ? null : data.parentId,
         disabled: isEditing ? selectedCategory.disabled : false,
       };
 
