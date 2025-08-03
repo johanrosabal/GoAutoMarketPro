@@ -34,6 +34,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -60,7 +61,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2, Ban, CheckCircle, Eye } from "lucide-react";
 
 
 // Types and Schemas
@@ -290,6 +291,7 @@ export default function AccountsPage() {
   const [countries, setCountries] = useState<Country[]>([]);
   const [loading, setLoading] = useState(true);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const { toast } = useToast();
 
@@ -556,6 +558,9 @@ export default function AccountsPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => { setSelectedAccount(account); setIsDetailsDialogOpen(true); }}>
+                              <Eye className="mr-2 h-4 w-4" /> Detalles
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => { setSelectedAccount(account); setIsEditDialogOpen(true); }}>
                               <Pencil className="mr-2 h-4 w-4" /> Editar
                             </DropdownMenuItem>
@@ -611,8 +616,39 @@ export default function AccountsPage() {
           </div>
         </DialogContent>
       </Dialog>
+      
+      <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Detalles de la Cuenta</DialogTitle>
+            <DialogDescription>
+              Viendo los detalles completos de la cuenta de {selectedAccount?.accountHolderName}.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedAccount && (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm max-h-[60vh] overflow-y-auto pr-4">
+                <p className="font-medium text-muted-foreground">Banco</p>
+                <p>{banksMap.get(selectedAccount.bankId) || 'N/A'}</p>
+                <p className="font-medium text-muted-foreground">Tipo de Cuenta</p>
+                <p>{selectedAccount.accountType}</p>
+                <p className="font-medium text-muted-foreground">IBAN</p>
+                <p>{selectedAccount.iban}</p>
+                <p className="font-medium text-muted-foreground">Pago Móvil</p>
+                <p>{selectedAccount.mobilePayment || 'N/A'}</p>
+                <p className="font-medium text-muted-foreground">Moneda</p>
+                <p>{selectedAccount.currencyName} ({selectedAccount.currencySymbol})</p>
+                <p className="font-medium text-muted-foreground">Saldo</p>
+                <p>{formatCurrency(selectedAccount.balance, selectedAccount.currencySymbol)}</p>
+                <p className="font-medium text-muted-foreground">Estado</p>
+                <p>{selectedAccount.disabled ? "Inactiva" : "Activa"}</p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Cerrar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }
-
-    
