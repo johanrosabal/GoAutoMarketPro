@@ -1,80 +1,63 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
+import { auth } from "@/lib/firebase";
+
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/icons/logo";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu } from "lucide-react";
+import { UserNav } from "@/components/shared/user-nav";
 
 export function PublicHeader() {
-  const navLinks = [
-    { href: "#", label: "Vehicles" },
-    { href: "#", label: "Parts" },
-    { href: "#", label: "Services" },
-  ];
+    const [user, setUser] = useState<FirebaseUser | null>(null);
+    const [loading, setLoading] = useState(true);
+    const router = useRouter();
 
-  return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-16 items-center">
-        <div className="mr-4 hidden md:flex">
-          <Link href="/" className="mr-6 flex items-center space-x-2">
-            <Logo className="h-6 w-6" />
-            <span className="hidden font-bold sm:inline-block font-headline">
-              Go AutoMarket Pro
-            </span>
-          </Link>
-          <nav className="flex items-center space-x-6 text-sm font-medium">
-            {navLinks.map((link) => (
-              <Link
-                key={link.label}
-                href={link.href}
-                className="transition-colors hover:text-primary"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+            setUser(currentUser);
+            setLoading(false);
+        });
+        return () => unsubscribe();
+    }, []);
 
-        <div className="flex flex-1 items-center justify-between space-x-2 md:justify-end">
-          <div className="md:hidden">
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <Menu className="h-5 w-5" />
-                  <span className="sr-only">Toggle Menu</span>
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="pr-0">
-                <Link href="/" className="mr-6 flex items-center space-x-2">
-                  <Logo className="h-6 w-6" />
-                  <span className="font-bold font-headline">
-                    Go AutoMarket Pro
-                  </span>
-                </Link>
-                <div className="my-4 h-px w-full bg-border" />
-                <div className="flex flex-col space-y-4">
-                  {navLinks.map((link) => (
-                    <Link
-                      key={link.label}
-                      href={link.href}
-                      className="transition-colors hover:text-primary"
-                    >
-                      {link.label}
+    return (
+        <header id="public-header" className="sticky top-0 z-30 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <div className="container flex h-16 items-center justify-between">
+                <div id="public-header-left" className="flex items-center gap-6">
+                    <Link href="/" id="public-header-logo-link" className="flex items-center space-x-2">
+                        <Logo className="h-6 w-6" />
+                        <span className="font-bold font-headline">Go AutoMarket Pro</span>
                     </Link>
-                  ))}
+                    <nav id="public-header-nav" className="hidden md:flex gap-6 text-sm">
+                        <Link href="/#listings-grid" id="nav-link-listings" className="text-muted-foreground transition-colors hover:text-foreground">Listings</Link>
+                        <Link href="/documentation" id="nav-link-documentation" className="text-muted-foreground transition-colors hover:text-foreground">Documentation</Link>
+                    </nav>
                 </div>
-              </SheetContent>
-            </Sheet>
-          </div>
-          <nav className="flex items-center gap-2">
-            <Button variant="ghost" asChild>
-              <Link href="/login">Log in</Link>
-            </Button>
-            <Button asChild>
-              <Link href="/register">Register</Link>
-            </Button>
-          </nav>
-        </div>
-      </div>
-    </header>
-  );
+                <div id="public-header-right" className="flex items-center gap-4">
+                     {loading ? (
+                        <div className="h-10 w-20 animate-pulse rounded-md bg-muted"></div>
+                    ) : user ? (
+                       <>
+                        <Button variant="ghost" onClick={() => router.push('/dashboard')}>Dashboard</Button>
+                        <UserNav />
+                       </>
+                    ) : (
+                        <>
+                            <Button id="login-button-header" variant="ghost" asChild>
+                                <Link href="/login">Login</Link>
+                            </Button>
+                            <Button id="signup-button-header" asChild>
+                                <Link href="/register">Sign Up</Link>
+                            </Button>
+                        </>
+                    )}
+                </div>
+            </div>
+        </header>
+    );
 }
+
