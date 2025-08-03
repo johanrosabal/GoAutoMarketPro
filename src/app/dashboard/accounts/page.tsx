@@ -301,7 +301,7 @@ export default function AccountsPage() {
     iban: "",
     mobilePayment: "",
     currency: "",
-    balance: 0.00,
+    balance: 0,
     disabled: false,
   };
 
@@ -357,14 +357,11 @@ export default function AccountsPage() {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     };
-    if(useSymbol) {
-        options.style = 'currency';
-        options.currency = 'USD'; // Dummy currency for formatting, symbol will be prepended
-    }
+    
     const formattedAmount = new Intl.NumberFormat("es-CR", options).format(amount);
     
     if (useSymbol) {
-        return `${currencySymbol} ${formattedAmount.replace('$', '').trim()}`;
+        return `${currencySymbol} ${formattedAmount}`;
     }
 
     return formattedAmount;
