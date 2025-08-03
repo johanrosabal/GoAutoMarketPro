@@ -103,14 +103,13 @@ export default function CountriesPage() {
   const handleExport = () => {
     try {
       const headers = [
-        "id", "commonName", "officialName", "region", 
+        "commonName", "officialName", "region", 
         "isoCodeNumeric", "isoCodeAlpha2", "currencyName", 
         "currencySymbol", "mainLanguage"
       ];
       
       const rows = countries.map(country => 
         [
-          country.id,
           `"${country.commonName.replace(/"/g, '""')}"`,
           `"${country.officialName.replace(/"/g, '""')}"`,
           `"${country.region.replace(/"/g, '""')}"`,
@@ -157,33 +156,44 @@ export default function CountriesPage() {
     reader.onload = async (e) => {
         try {
             const text = e.target?.result as string;
-            const lines = text.split('\n').filter(line => line.trim() !== '');
-            if (lines.length < 2) {
-                 toast({ variant: "destructive", title: "Import Failed", description: "CSV file is empty or has no data." });
+            const lines = text.split('\n').filter(line => line.trim() !== '').slice(1); // Skip header row
+            
+            if (lines.length === 0) {
+                 toast({ variant: "destructive", title: "Import Failed", description: "CSV file has no data rows." });
                  return;
             }
+
+            // Strict mapping from CSV columns to Firestore fields
+            const fieldMapping: (keyof Omit<Country, 'id'>)[] = [
+                'commonName', 'officialName', 'region', 'isoCodeNumeric', 
+                'isoCodeAlpha2', 'currencyName', 'currencySymbol', 'mainLanguage'
+            ];
             
-            const headers = lines[0].split(',').map(h => h.trim());
-            const importedData: Omit<Country, 'id'>[] = lines.slice(1).map((line) => {
-                const values = line.split(',');
-                const countryObject = headers.reduce((obj, header, index) => {
-                    const value = values[index];
-                    if (header !== 'id') { // Don't import the ID from CSV
-                      (obj as any)[header] = value ? value.trim().replace(/"/g, '') : '';
+            const importedData = lines.map((line) => {
+                const values = line.split(',').map(v => v.trim().replace(/"/g, ''));
+                const countryObject = fieldMapping.reduce((obj, fieldName, index) => {
+                    if (values[index] !== undefined) {
+                        (obj as any)[fieldName] = values[index];
                     }
                     return obj;
-                }, {} as any);
-                return countryObject as Omit<Country, 'id'>;
+                }, {} as Omit<Country, 'id'>);
+                return countryObject;
             });
             
             const batch = writeBatch(db);
             importedData.forEach(countryData => {
-              const docRef = doc(countriesCollectionRef);
-              batch.set(docRef, countryData);
+              // Validate data before adding to batch
+              const validation = countryFormSchema.safeParse(countryData);
+              if (validation.success) {
+                  const docRef = doc(countriesCollectionRef);
+                  batch.set(docRef, validation.data);
+              } else {
+                  console.warn("Skipping invalid row:", countryData, validation.error.flatten().fieldErrors);
+              }
             });
             await batch.commit();
             
-            toast({ title: "Import Successful", description: `${importedData.length} countries imported.` });
+            toast({ title: "Import Successful", description: `${importedData.length} countries processed.` });
 
         } catch (error) {
              console.error("Failed to parse or import CSV:", error);
