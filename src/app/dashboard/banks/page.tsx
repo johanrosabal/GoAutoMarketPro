@@ -237,13 +237,25 @@ export default function BanksPage() {
 
   const formatPhoneNumber = (value: string) => {
     if (!value) return value;
-    const phoneNumber = value.replace(/[^\d]/g, "");
-    const phoneNumberLength = phoneNumber.length;
-    if (phoneNumberLength < 4) return phoneNumber;
-    if (phoneNumberLength < 7) {
-      return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3)}`;
+    const phoneNumber = value.replace(/[^\d]/g, '');
+    const countryCode = phoneNumber.slice(0, 3);
+    const middle = phoneNumber.slice(3, 7);
+    const last = phoneNumber.slice(7, 11);
+    const extension = phoneNumber.slice(11, 14);
+
+    if (phoneNumber.length > 11) {
+      return `(${countryCode}) ${middle}-${last}-${extension}`;
     }
-    return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3, 6)}-${phoneNumber.slice(6, 10)}`;
+    if (phoneNumber.length > 7) {
+      return `(${countryCode}) ${middle}-${last}`;
+    }
+    if (phoneNumber.length > 3) {
+      return `(${countryCode}) ${middle}`;
+    }
+    if (phoneNumber.length > 0) {
+      return `(${countryCode}`;
+    }
+    return '';
   };
 
   const BankForm = ({ handleSubmit, onCancel, submitButtonText }: { handleSubmit: any, onCancel: () => void, submitButtonText: string }) => (
@@ -512,5 +524,3 @@ export default function BanksPage() {
     </div>
   );
 }
-
-    
