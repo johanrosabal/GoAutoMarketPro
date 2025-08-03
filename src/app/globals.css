@@ -86,17 +86,3 @@ body {
     @apply bg-background text-foreground;
   }
 }
-
-@layer utilities {
-  @keyframes text-slide {
-    0%, 25% { transform: translateY(0%); }
-    30%, 55% { transform: translateY(-100%); }
-    60%, 85% { transform: translateY(-200%); }
-    90%, 99.9% { transform: translateY(-300%); }
-    100% { transform: translateY(-400%); }
-  }
-
-  .animate-text-slide {
-    animation: text-slide 12s infinite cubic-bezier(0.83, 0, 0.17, 1);
-  }
-}
