@@ -100,7 +100,7 @@ Authenticated users have a dedicated profile page where they can view and manage
 
 ### Dashboard
 
-The dashboard is the central hub for authenticated users. The navigation and content are tailored based on the user's role.
+The dashboard is the central hub for authenticated users. The content and navigation are tailored based on the user's role.
 
 - **Role-Based Access:** Navigation links in the header are dynamically rendered based on the user's role, ensuring they only see relevant sections (e.g., "Vehicles" for sellers, "Manage Users" for agencies).
 - **Core Pages:** Includes a main dashboard overview, vehicles management, settings, and the user profile page.
@@ -137,25 +137,36 @@ Firebase is at the core of the backend functionality.
 
 - **`firebase.ts`:** The `src/lib/firebase.ts` file initializes and exports the necessary Firebase services (Auth, Firestore, Storage). It's configured to be a singleton, ensuring a single Firebase instance across the app.
 - **Firestore Data Model:**
-  - **`users` collection:** Each document is keyed by the user's UID from Firebase Authentication.
-    - `uid`: string
-    - `fullName`: string
-    - `nickname`: string (optional)
-    - `useNicknamePublicly`: boolean
-    - `email`: string
-    - `role`: string (`BUYER`, `SELLER`, etc.)
-    - `photoURL`: string (optional)
-    - `phoneNumbers`: array of objects (`{ number: string, isPrimary: boolean, isWhatsApp: boolean }`)
-    - `disabled`: boolean (optional) - Used to block or unblock user access.
-  - **`countries` collection:** Stores country-specific information managed by administrators. Each document has an auto-generated ID.
-    - `commonName`: string (e.g., "Costa Rica")
-    - `officialName`: string (e.g., "República de Costa Rica")
-    - `region`: string (e.g., "América Central")
-    - `isoCodeNumeric`: string (e.g., "188")
-    - `isoCodeAlpha2`: string (e.g., "CR")
-    - `currencyName`: string (e.g., "Colón Costarricense")
-    - `currencySymbol`: string (e.g., "₡")
-    - `mainLanguage`: string (e.g., "Español")
-    - `disabled`: boolean (optional) - Used to activate or deactivate the country.
+
+  **`users` collection**
+  Each document is keyed by the user's UID from Firebase Authentication.
+
+| Field                 | Type                                                                       | Description                                                                  |
+| :-------------------- | :------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| `uid`                 | string                                                                     | User's unique ID from Firebase Authentication.                               |
+| `fullName`            | string                                                                     | The full name of the user.                                                   |
+| `nickname`            | string (optional)                                                          | A public-facing nickname.                                                    |
+| `useNicknamePublicly` | boolean                                                                    | If `true`, the nickname is displayed publicly instead of the full name.      |
+| `email`               | string                                                                     | The user's email address.                                                    |
+| `role`                | string                                                                     | User role (e.g., `BUYER`, `SELLER`, `ADMIN`).                                |
+| `photoURL`            | string (optional)                                                          | URL for the user's profile picture stored in Firebase Storage.               |
+| `phoneNumbers`        | array of objects                                                           | List of phone numbers: `{ number: string, isPrimary: boolean, isWhatsApp: boolean }`. |
+| `disabled`            | boolean (optional)                                                         | If `true`, the user's access to the platform is blocked.                     |
+
+  **`countries` collection**
+  Each document has an auto-generated ID.
+
+| Field            | Type                 | Description                                                           |
+| :--------------- | :------------------- | :-------------------------------------------------------------------- |
+| `commonName`     | string               | Common name of the country (e.g., "Costa Rica").                      |
+| `officialName`   | string               | Official name of the country (e.g., "República de Costa Rica").       |
+| `region`         | string               | The geographical region (e.g., "América Central").                    |
+| `isoCodeNumeric` | string               | The 3-digit numeric ISO code (e.g., "188").                           |
+| `isoCodeAlpha2`  | string               | The 2-letter alpha ISO code (e.g., "CR").                             |
+| `currencyName`   | string               | The name of the primary currency (e.g., "Colón Costarricense").       |
+| `currencySymbol` | string               | The symbol for the currency (e.g., "₡").                              |
+| `mainLanguage`   | string               | The primary language spoken (e.g., "Español").                        |
+| `disabled`       | boolean (optional)   | If `true`, the country is considered inactive in the application.     |
+
 - **Firebase Storage:**
   - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.
