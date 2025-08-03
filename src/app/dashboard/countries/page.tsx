@@ -471,5 +471,4 @@ export default function CountriesPage() {
       </Card>
     </div>
   );
-
-    
+}
