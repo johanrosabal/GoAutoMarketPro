@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, memo } from "react";
@@ -164,118 +163,125 @@ export default function AdditionalFeaturesPage() {
       <Card>
         <CardHeader><CardTitle>Categorías</CardTitle></CardHeader>
         <CardContent>
-          {loading ? <Skeleton className="h-24 w-full" /> : (
-          <Accordion type="multiple" className="w-full">
-            {categories.map((category) => (
-              <AccordionItem value={category.id} key={category.id}>
-                <div className="flex items-center justify-between pr-4">
-                  <AccordionTrigger className="flex-grow">{category.name}</AccordionTrigger>
-                   <Badge variant={category.disabled ? "outline" : "default"} className="mr-4">{category.disabled ? 'Inactiva' : 'Activa'}</Badge>
-                  <AlertDialog>
-                      <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                              <Button size="icon" variant="ghost"><MoreHorizontal /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent>
-                              <DropdownMenuLabel>Acciones de Categoría</DropdownMenuLabel>
-                              <DropdownMenuItem onClick={() => openCategoryModal(category)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleToggleActive('featureCategories', category)}>
-                                  {category.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                                  {category.disabled ? 'Activar' : 'Desactivar'}
-                              </DropdownMenuItem>
-                              <AlertDialogTrigger asChild>
-                                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
-                              </AlertDialogTrigger>
-                          </DropdownMenuContent>
-                      </DropdownMenu>
-                      <AlertDialogContent>
-                          <AlertDialogHeader>
-                              <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                              <AlertDialogDescription>Esta acción eliminará la categoría <span className="font-bold">{category.name}</span> y todas sus características. No se puede deshacer.</AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleDelete('featureCategories', category.id, category.name)}>Continuar</AlertDialogAction>
-                          </AlertDialogFooter>
-                      </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-                <AccordionContent>
-                    <div className="px-4 py-2 border rounded-md">
-                        <div className="flex justify-between items-center mb-2">
-                            <h4 className="font-semibold">Características en {category.name}</h4>
-                            <Button variant="outline" size="sm" onClick={() => openFeatureModal(null, category)}><PlusCircle className="mr-2 h-4 w-4" />Añadir Característica</Button>
-                        </div>
-                         <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Nombre</TableHead>
-                                <TableHead>Descripción</TableHead>
-                                <TableHead>Estado</TableHead>
-                                <TableHead className="text-right">Acciones</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {features[category.id]?.map(feature => (
-                                    <TableRow key={feature.id}>
-                                        <TableCell>{feature.name}</TableCell>
-                                        <TableCell>{feature.description || 'N/A'}</TableCell>
-                                        <TableCell>
-                                           <TooltipProvider>
-                                                <Tooltip>
-                                                <TooltipTrigger>
-                                                    {feature.disabled ? (
-                                                    <Ban className="h-5 w-5 text-destructive" />
-                                                    ) : (
-                                                    <CheckCircle className="h-5 w-5 text-green-500" />
-                                                    )}
-                                                </TooltipTrigger>
-                                                <TooltipContent><p>{feature.disabled ? 'Inactiva' : 'Activa'}</p></TooltipContent>
-                                                </Tooltip>
-                                            </TooltipProvider>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                           <AlertDialog>
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button size="icon" variant="ghost"><MoreHorizontal /></Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent>
-                                                        <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                                                        <DropdownMenuItem onClick={() => openFeatureModal(feature, category)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => handleToggleActive('additionalFeatures', feature)}>
-                                                            {feature.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                                                            {feature.disabled ? 'Activar' : 'Desactivar'}
-                                                        </DropdownMenuItem>
-                                                        <AlertDialogTrigger asChild>
-                                                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
-                                                        </AlertDialogTrigger>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                        <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                                                        <AlertDialogDescription>Esta acción eliminará la característica <span className="font-bold">{feature.name}</span>.</AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => handleDelete('additionalFeatures', feature.id, feature.name)}>Continuar</AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                         </Table>
-                         {(!features[category.id] || features[category.id].length === 0) && (
-                            <p className="text-sm text-muted-foreground text-center py-4">No hay características en esta categoría.</p>
-                         )}
-                    </div>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+          {loading ? (
+            <Skeleton className="h-24 w-full" />
+          ) : categories.length === 0 ? (
+            <div className="text-center text-muted-foreground py-10">
+              <p>No hay categorías definidas.</p>
+              <p>Añade una para empezar a gestionar características.</p>
+            </div>
+          ) : (
+            <Accordion type="multiple" className="w-full">
+              {categories.map((category) => (
+                <AccordionItem value={category.id} key={category.id}>
+                  <div className="flex items-center justify-between pr-4">
+                    <AccordionTrigger className="flex-grow">{category.name}</AccordionTrigger>
+                    <Badge variant={category.disabled ? "outline" : "default"} className="mr-4">{category.disabled ? 'Inactiva' : 'Activa'}</Badge>
+                    <AlertDialog>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button size="icon" variant="ghost"><MoreHorizontal /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                                <DropdownMenuLabel>Acciones de Categoría</DropdownMenuLabel>
+                                <DropdownMenuItem onClick={() => openCategoryModal(category)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleToggleActive('featureCategories', category)}>
+                                    {category.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
+                                    {category.disabled ? 'Activar' : 'Desactivar'}
+                                </DropdownMenuItem>
+                                <AlertDialogTrigger asChild>
+                                  <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                                </AlertDialogTrigger>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                <AlertDialogDescription>Esta acción eliminará la categoría <span className="font-bold">{category.name}</span> y todas sus características. No se puede deshacer.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDelete('featureCategories', category.id, category.name)}>Continuar</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                  <AccordionContent>
+                      <div className="px-4 py-2 border rounded-md">
+                          <div className="flex justify-between items-center mb-2">
+                              <h4 className="font-semibold">Características en {category.name}</h4>
+                              <Button variant="outline" size="sm" onClick={() => openFeatureModal(null, category)}><PlusCircle className="mr-2 h-4 w-4" />Añadir Característica</Button>
+                          </div>
+                           <Table>
+                              <TableHeader>
+                                <TableRow>
+                                  <TableHead>Nombre</TableHead>
+                                  <TableHead>Descripción</TableHead>
+                                  <TableHead>Estado</TableHead>
+                                  <TableHead className="text-right">Acciones</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                  {features[category.id]?.map(feature => (
+                                      <TableRow key={feature.id}>
+                                          <TableCell>{feature.name}</TableCell>
+                                          <TableCell>{feature.description || 'N/A'}</TableCell>
+                                          <TableCell>
+                                             <TooltipProvider>
+                                                  <Tooltip>
+                                                  <TooltipTrigger>
+                                                      {feature.disabled ? (
+                                                      <Ban className="h-5 w-5 text-destructive" />
+                                                      ) : (
+                                                      <CheckCircle className="h-5 w-5 text-green-500" />
+                                                      )}
+                                                  </TooltipTrigger>
+                                                  <TooltipContent><p>{feature.disabled ? 'Inactiva' : 'Activa'}</p></TooltipContent>
+                                                  </Tooltip>
+                                              </TooltipProvider>
+                                          </TableCell>
+                                          <TableCell className="text-right">
+                                             <AlertDialog>
+                                                  <DropdownMenu>
+                                                      <DropdownMenuTrigger asChild>
+                                                          <Button size="icon" variant="ghost"><MoreHorizontal /></Button>
+                                                      </DropdownMenuTrigger>
+                                                      <DropdownMenuContent>
+                                                          <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                                                          <DropdownMenuItem onClick={() => openFeatureModal(feature, category)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                                                          <DropdownMenuItem onClick={() => handleToggleActive('additionalFeatures', feature)}>
+                                                              {feature.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
+                                                              {feature.disabled ? 'Activar' : 'Desactivar'}
+                                                          </DropdownMenuItem>
+                                                          <AlertDialogTrigger asChild>
+                                                              <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                                                          </AlertDialogTrigger>
+                                                      </DropdownMenuContent>
+                                                  </DropdownMenu>
+                                                  <AlertDialogContent>
+                                                      <AlertDialogHeader>
+                                                          <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                                          <AlertDialogDescription>Esta acción eliminará la característica <span className="font-bold">{feature.name}</span>.</AlertDialogDescription>
+                                                      </AlertDialogHeader>
+                                                      <AlertDialogFooter>
+                                                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                          <AlertDialogAction onClick={() => handleDelete('additionalFeatures', feature.id, feature.name)}>Continuar</AlertDialogAction>
+                                                      </AlertDialogFooter>
+                                                  </AlertDialogContent>
+                                              </AlertDialog>
+                                          </TableCell>
+                                      </TableRow>
+                                  ))}
+                              </TableBody>
+                           </Table>
+                           {(!features[category.id] || features[category.id].length === 0) && (
+                              <p className="text-sm text-muted-foreground text-center py-4">No hay características en esta categoría.</p>
+                           )}
+                      </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
           )}
         </CardContent>
       </Card>
