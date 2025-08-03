@@ -34,10 +34,12 @@ export function AnimatedBadge({ baseText, animatedMessages, bgColor, textColor }
     }, 3000); // display duration
 
     return () => clearInterval(interval);
-  }, [messages.length, baseText]);
+  }, [messages, baseText]);
 
   useEffect(() => {
-    setCurrentText(messages[currentIndex]);
+    if (messages.length > 0) {
+      setCurrentText(messages[currentIndex]);
+    }
   }, [currentIndex, messages]);
 
   return (
