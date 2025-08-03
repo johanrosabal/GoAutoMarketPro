@@ -17,7 +17,7 @@ interface FeatureFieldPreviewProps {
 
 export function FeatureFieldPreview({ name, fieldType, options = [], icon }: FeatureFieldPreviewProps) {
   const fieldId = `preview-${name.replace(/\s+/g, '-').toLowerCase()}`;
-  const validOptions = options.filter(opt => opt.value.trim() !== "");
+  const validOptions = options.filter(opt => opt && opt.value && opt.value.trim() !== "");
   const Icon = icon ? (icons[icon as keyof typeof icons] as LucideIcon) : null;
 
   switch (fieldType) {

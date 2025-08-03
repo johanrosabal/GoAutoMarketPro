@@ -150,7 +150,7 @@ const iconList: { name: keyof typeof lucideIcons, icon: LucideIcon }[] = [
 const IconSelector = ({ value, onChange }: { value?: string, onChange: (value: string) => void }) => {
     const SelectedIcon = value ? (lucideIcons[value as keyof typeof lucideIcons] || null) : null;
     return (
-        <Select onValueChange={onChange} defaultValue={value}>
+        <Select onValueChange={onChange} defaultValue={value} value={value}>
             <SelectTrigger>
                 <SelectValue placeholder="Select an icon">
                     <div className="flex items-center gap-2">
@@ -241,13 +241,13 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
                         </FormItem>
                     )}
                 />
-
+                
                 {watchedValues.fieldType === 'RADIO' && (
                     <FormField control={form.control} name="group" render={({ field }) => (
                         <FormItem>
                             <FormLabel>Group</FormLabel>
                             <FormControl><Input {...field} placeholder="e.g., Interior, Engine" /></FormControl>
-                            <FormDescription>This name groups radio buttons together. All radio buttons with the same group name will be mutually exclusive.</FormDescription>
+                            <FormDescription>Este campo esta directamente relacionado cuando el campo es un Radio Button, nada mas</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -396,6 +396,7 @@ export default function GeneralFeaturesPage() {
                 ...selectedFeature,
                 description: selectedFeature.description || "",
                 group: selectedFeature.group || "",
+                icon: selectedFeature.icon || undefined,
             });
         } else {
             form.reset({
