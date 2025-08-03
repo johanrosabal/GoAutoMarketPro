@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   CreditCardIcon,
+  LayoutDashboard,
   LogOut,
   Settings,
   User,
@@ -90,6 +91,12 @@ export function UserNav() {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
            <DropdownMenuItem asChild>
+            <Link id="user-menu-dashboard-link" href="/dashboard">
+              <LayoutDashboard className="mr-2 h-4 w-4" />
+              <span>Dashboard</span>
+            </Link>
+          </DropdownMenuItem>
+           <DropdownMenuItem asChild>
             <Link id="user-menu-profile-link" href="/dashboard/profile">
               <User className="mr-2 h-4 w-4" />
               <span>Perfil</span>
@@ -115,5 +122,3 @@ export function UserNav() {
     </DropdownMenu>
   );
 }
-
-    
