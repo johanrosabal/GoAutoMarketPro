@@ -43,6 +43,7 @@ interface UserProfile {
   fullName: string;
   email: string;
   role: string;
+  photoURL?: string;
 }
 
 const navItems = [
@@ -76,7 +77,7 @@ export function DashboardHeader() {
       }
     });
     return () => unsubscribe();
-  }, [router]);
+  }, [router, pathname]); // Rerun on pathname change to update profile photo
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -124,7 +125,7 @@ export function DashboardHeader() {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-8 w-8 rounded-full">
               <Avatar className="h-9 w-9">
-                <AvatarImage src={`https://placehold.co/100x100.png`} alt={userProfile?.fullName} data-ai-hint="person avatar"/>
+                <AvatarImage src={userProfile?.photoURL || `https://placehold.co/100x100.png`} alt={userProfile?.fullName} data-ai-hint="person avatar"/>
                 <AvatarFallback>{initials}</AvatarFallback>
               </Avatar>
             </Button>

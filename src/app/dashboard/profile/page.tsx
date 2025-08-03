@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -33,9 +33,11 @@ import {
 } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { auth, db } from "@/lib/firebase";
+import { auth, db, storage } from "@/lib/firebase";
 import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { Camera } from "lucide-react";
 
 const profileFormSchema = z.object({
   fullName: z.string().min(1, "Full name is required."),
@@ -49,6 +51,7 @@ interface UserProfile {
   fullName: string;
   email: string;
   role: string;
+  photoURL?: string;
 }
 
 export default function ProfilePage() {
@@ -56,6 +59,9 @@ export default function ProfilePage() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
+  const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const form = useForm<ProfileFormValues>({
@@ -80,6 +86,9 @@ export default function ProfilePage() {
             fullName: fullProfile.fullName,
             role: fullProfile.role as ProfileFormValues["role"],
           });
+          if(fullProfile.photoURL) {
+            setImagePreviewUrl(fullProfile.photoURL);
+          }
         }
       } else {
         setUser(null);
@@ -92,23 +101,51 @@ export default function ProfilePage() {
 
   const initials = userProfile?.fullName.split(' ').map(n => n[0]).join('') || "";
 
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setProfileImageFile(file);
+      setImagePreviewUrl(URL.createObjectURL(file));
+    }
+  };
+
   async function onSubmit(data: ProfileFormValues) {
     if (!user) return;
+    
+    let photoURL = userProfile?.photoURL;
 
     try {
+       if (profileImageFile) {
+        const storageRef = ref(storage, `profile-pictures/${user.uid}`);
+        await uploadBytes(storageRef, profileImageFile);
+        photoURL = await getDownloadURL(storageRef);
+      }
+
       const userDocRef = doc(db, "users", user.uid);
-      await setDoc(userDocRef, { 
-        ...userProfile, // keep existing data
+      const updatedProfileData = {
         fullName: data.fullName,
         role: data.role,
-      }, { merge: true });
+        photoURL,
+      };
 
-      setUserProfile(prev => prev ? { ...prev, ...data } : null);
+      await setDoc(userDocRef, updatedProfileData, { merge: true });
+      
+      setUserProfile(prev => prev ? { ...prev, ...updatedProfileData } : null);
       toast({ title: "Profile Updated", description: "Your profile has been successfully updated." });
       setIsEditing(false);
+      setProfileImageFile(null);
     } catch (error) {
       toast({ variant: "destructive", title: "Update Failed", description: "Could not update your profile." });
     }
+  }
+
+  const handleCancel = () => {
+    setIsEditing(false);
+    if(userProfile){
+        form.reset({ fullName: userProfile.fullName, role: userProfile.role as ProfileFormValues["role"]});
+        setImagePreviewUrl(userProfile.photoURL || null);
+    }
+    setProfileImageFile(null);
   }
 
   return (
@@ -146,10 +183,32 @@ export default function ProfilePage() {
               ) : userProfile ? (
                 <>
                   <div className="flex items-center gap-4">
-                    <Avatar className="h-24 w-24">
-                      <AvatarImage src={`https://placehold.co/100x100.png`} data-ai-hint="person avatar" />
-                      <AvatarFallback>{initials}</AvatarFallback>
-                    </Avatar>
+                     <div className="relative">
+                        <Avatar className="h-24 w-24">
+                            <AvatarImage src={imagePreviewUrl || `https://placehold.co/100x100.png`} data-ai-hint="person avatar" />
+                            <AvatarFallback>{initials}</AvatarFallback>
+                        </Avatar>
+                        {isEditing && (
+                            <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="absolute bottom-0 right-0 rounded-full"
+                            onClick={() => fileInputRef.current?.click()}
+                            >
+                            <Camera className="h-4 w-4" />
+                            <span className="sr-only">Change photo</span>
+                            </Button>
+                        )}
+                        <Input
+                            type="file"
+                            ref={fileInputRef}
+                            className="hidden"
+                            accept="image/*"
+                            onChange={handleImageChange}
+                        />
+                    </div>
+
                     <div>
                       <h2 className="text-2xl font-semibold">{userProfile.fullName}</h2>
                       <p className="text-muted-foreground">{userProfile.email}</p>
@@ -211,10 +270,7 @@ export default function ProfilePage() {
               <CardFooter className="border-t px-6 py-4">
                 {isEditing ? (
                   <div className="flex justify-end gap-2 w-full">
-                    <Button type="button" variant="outline" onClick={() => {
-                        setIsEditing(false);
-                        form.reset({ fullName: userProfile.fullName, role: userProfile.role as ProfileFormValues["role"]});
-                    }}>Cancel</Button>
+                    <Button type="button" variant="outline" onClick={handleCancel}>Cancel</Button>
                     <Button type="submit">Save Changes</Button>
                   </div>
                 ) : (
