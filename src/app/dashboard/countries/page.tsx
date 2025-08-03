@@ -1,10 +1,12 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { collection, getDocs, addDoc, doc, deleteDoc, writeBatch } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,12 +23,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MoreHorizontal, PlusCircle, Upload, Download } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Upload, Download, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 
 interface Country {
@@ -41,9 +45,8 @@ interface Country {
     mainLanguage: string;
 }
 
-const initialCountries: Country[] = [
+const initialCountries: Omit<Country, 'id'>[] = [
     {
-        id: "1",
         commonName: "Costa Rica",
         officialName: "República de Costa Rica",
         region: "América Central",
@@ -54,7 +57,6 @@ const initialCountries: Country[] = [
         mainLanguage: "Español",
     },
     {
-        id: "2",
         commonName: "Estados Unidos",
         officialName: "Estados Unidos de América",
         region: "América del Norte",
@@ -65,7 +67,6 @@ const initialCountries: Country[] = [
         mainLanguage: "Inglés",
     },
     {
-        id: "3",
         commonName: "España",
         officialName: "Reino de España",
         region: "Europa",
@@ -76,7 +77,6 @@ const initialCountries: Country[] = [
         mainLanguage: "Español",
     },
      {
-        id: "4",
         commonName: "Japón",
         officialName: "Estado de Japón",
         region: "Asia Oriental",
@@ -103,10 +103,12 @@ type CountryFormValues = z.infer<typeof countryFormSchema>;
 
 
 export default function CountriesPage() {
-  const [countries, setCountries] = useState<Country[]>(initialCountries);
+  const [countries, setCountries] = useState<Country[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const countriesCollectionRef = collection(db, "countries");
 
   const form = useForm<CountryFormValues>({
     resolver: zodResolver(countryFormSchema),
@@ -121,6 +123,38 @@ export default function CountriesPage() {
       mainLanguage: "",
     },
   });
+
+  const fetchCountries = async () => {
+    setLoading(true);
+    try {
+      const querySnapshot = await getDocs(countriesCollectionRef);
+      if (querySnapshot.empty) {
+        // Seed initial data if the collection is empty
+        const batch = writeBatch(db);
+        initialCountries.forEach(countryData => {
+            const docRef = doc(countriesCollectionRef);
+            batch.set(docRef, countryData);
+        });
+        await batch.commit();
+        // Refetch after seeding
+        const seededSnapshot = await getDocs(countriesCollectionRef);
+        const countriesList = seededSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
+        setCountries(countriesList);
+      } else {
+        const countriesList = querySnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
+        setCountries(countriesList);
+      }
+    } catch (error) {
+      console.error("Error fetching countries:", error);
+      toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch country data." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCountries();
+  }, []);
 
   const handleExport = () => {
     try {
@@ -176,7 +210,7 @@ export default function CountriesPage() {
     }
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
         try {
             const text = e.target?.result as string;
             const lines = text.split('\n').filter(line => line.trim() !== '');
@@ -186,24 +220,31 @@ export default function CountriesPage() {
             }
             
             const headers = lines[0].split(',').map(h => h.trim());
-            const importedData: Country[] = lines.slice(1).map((line, index) => {
+            const importedData: Omit<Country, 'id'>[] = lines.slice(1).map((line) => {
                 const values = line.split(',');
                 const countryObject = headers.reduce((obj, header, index) => {
                     const value = values[index];
-                    (obj as any)[header] = value ? value.trim().replace(/"/g, '') : '';
+                    if (header !== 'id') { // Don't import the ID from CSV
+                      (obj as any)[header] = value ? value.trim().replace(/"/g, '') : '';
+                    }
                     return obj;
                 }, {} as any);
-                countryObject.id = `imported-${Date.now()}-${index}`;
-                return countryObject as Country;
+                return countryObject as Omit<Country, 'id'>;
             });
-
-            setCountries(prev => [...prev, ...importedData]);
+            
+            const batch = writeBatch(db);
+            importedData.forEach(countryData => {
+              const docRef = doc(countriesCollectionRef);
+              batch.set(docRef, countryData);
+            });
+            await batch.commit();
             
             toast({ title: "Import Successful", description: `${importedData.length} countries imported.` });
+            fetchCountries(); // Refresh list
 
         } catch (error) {
-             console.error("Failed to parse CSV:", error);
-             toast({ variant: "destructive", title: "Import Failed", description: "Could not parse the CSV file." });
+             console.error("Failed to parse or import CSV:", error);
+             toast({ variant: "destructive", title: "Import Failed", description: "Could not import the CSV file." });
         } finally {
             if(fileInputRef.current) {
                 fileInputRef.current.value = "";
@@ -213,15 +254,29 @@ export default function CountriesPage() {
     reader.readAsText(file);
   };
 
-  function onAddCountrySubmit(data: CountryFormValues) {
-    const newCountry: Country = {
-        id: `manual-${Date.now()}`,
-        ...data,
-    };
-    setCountries(prev => [...prev, newCountry]);
-    toast({ title: "Country Added", description: `${data.commonName} has been added.` });
-    setIsAddDialogOpen(false);
-    form.reset();
+  async function onAddCountrySubmit(data: CountryFormValues) {
+    try {
+      await addDoc(countriesCollectionRef, data);
+      toast({ title: "Country Added", description: `${data.commonName} has been added.` });
+      setIsAddDialogOpen(false);
+      form.reset();
+      fetchCountries();
+    } catch(error) {
+      console.error("Error adding country: ", error);
+      toast({ variant: "destructive", title: "Add Failed", description: "Could not add the country." });
+    }
+  }
+
+  async function handleDeleteCountry(countryId: string) {
+    try {
+        const countryDocRef = doc(db, "countries", countryId);
+        await deleteDoc(countryDocRef);
+        toast({ title: "Country Deleted", description: "The country has been removed." });
+        fetchCountries();
+    } catch (error) {
+        console.error("Error deleting country: ", error);
+        toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the country." });
+    }
   }
 
 
@@ -344,7 +399,18 @@ export default function CountriesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-                {countries.map(country => (
+                {loading ? (
+                  Array.from({ length: 4 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-[80px]" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
+                      <TableCell><Skeleton className="h-8 w-8" /></TableCell>
+                    </TableRow>
+                  ))
+                ) : countries.map(country => (
                   <TableRow key={country.id} id={`country-row-${country.id}`}>
                     <TableCell>
                         <p className="font-medium">{country.commonName}</p>
@@ -365,24 +431,43 @@ export default function CountriesPage() {
                     </TableCell>
                     <TableCell>{country.mainLanguage}</TableCell>
                     <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            id={`country-actions-button-${country.id}`}
-                            aria-haspopup="true"
-                            size="icon"
-                            variant="ghost"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem>Edit</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <AlertDialog>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              id={`country-actions-button-${country.id}`}
+                              aria-haspopup="true"
+                              size="icon"
+                              variant="ghost"
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Toggle menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem>Edit</DropdownMenuItem>
+                             <AlertDialogTrigger asChild>
+                               <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                   <Trash2 className="mr-2 h-4 w-4" /> Delete
+                               </DropdownMenuItem>
+                            </AlertDialogTrigger>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete the country
+                                    <span className="font-bold"> {country.commonName}</span>.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDeleteCountry(country.id)}>Continue</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -392,4 +477,5 @@ export default function CountriesPage() {
       </Card>
     </div>
   );
-}
+
+    
