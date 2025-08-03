@@ -2,6 +2,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
 import { collection, onSnapshot, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
@@ -27,6 +30,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 interface PhoneNumber {
@@ -46,10 +53,25 @@ interface User {
   disabled?: boolean;
 }
 
+const userFormSchema = z.object({
+  fullName: z.string().min(1, "Full name is required."),
+  nickname: z.string().optional(),
+  role: z.enum(["BUYER", "SELLER", "AGENCY", "PROVIDER", "ADMIN"]),
+});
+
+type UserFormValues = z.infer<typeof userFormSchema>;
+
+
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const { toast } = useToast();
+
+  const form = useForm<UserFormValues>({
+    resolver: zodResolver(userFormSchema),
+  });
 
   useEffect(() => {
     const usersCollectionRef = collection(db, "users");
@@ -73,6 +95,17 @@ export default function UsersPage() {
 
     return () => unsubscribe();
   }, [toast]);
+  
+  useEffect(() => {
+    if (selectedUser) {
+      form.reset({
+        fullName: selectedUser.fullName,
+        nickname: selectedUser.nickname || '',
+        role: selectedUser.role as UserFormValues['role'],
+      });
+    }
+  }, [selectedUser, form]);
+
 
   const handleToggleBlockUser = async (user: User) => {
     const userDocRef = doc(db, "users", user.id);
@@ -93,13 +126,25 @@ export default function UsersPage() {
     }
   };
   
-  const handleEditUser = (userId: string) => {
-    // Placeholder for edit functionality. For now, it just logs to the console.
-    // In a real implementation, this would open a dialog or navigate to an edit page.
-    console.log(`Editing user ${userId}`);
-    toast({ title: "Edit Action", description: "Edit functionality is not yet implemented." });
+  const handleEditUser = (user: User) => {
+    setSelectedUser(user);
+    setIsEditDialogOpen(true);
   };
   
+  const handleUpdateUser = async (data: UserFormValues) => {
+    if (!selectedUser) return;
+    const userDocRef = doc(db, "users", selectedUser.id);
+    try {
+      await updateDoc(userDocRef, data);
+      toast({ title: "User Updated", description: "User details have been updated." });
+      setIsEditDialogOpen(false);
+      setSelectedUser(null);
+    } catch (error) {
+      console.error("Error updating user:", error);
+      toast({ variant: "destructive", title: "Update Failed", description: "Could not update user details." });
+    }
+  }
+
   const handleDeleteUser = async (userId: string) => {
     const userDocRef = doc(db, "users", userId);
     try {
@@ -219,7 +264,7 @@ export default function UsersPage() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                              <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => handleEditUser(user.id)}>
+                            <DropdownMenuItem onClick={() => handleEditUser(user)}>
                               <Pencil className="mr-2 h-4 w-4" /> Edit
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleBlockUser(user)}>
@@ -256,6 +301,73 @@ export default function UsersPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit User</DialogTitle>
+            <DialogDescription>
+              Update the details for {selectedUser?.fullName}.
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleUpdateUser)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="fullName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Full Name</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="nickname"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nickname</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Role</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a role" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="BUYER">Buyer</SelectItem>
+                        <SelectItem value="SELLER">Seller</SelectItem>
+                        <SelectItem value="AGENCY">Agency</SelectItem>
+                        <SelectItem value="PROVIDER">Service Provider</SelectItem>
+                        <SelectItem value="ADMIN">Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit">Save Changes</Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
