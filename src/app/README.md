@@ -234,6 +234,17 @@ Firebase is at the core of the backend functionality.
 | `vehicleTypeId` | string           | The ID of the vehicle type this model belongs to (from `vehicleTypes` collection). | `z.string().min(1)`                     |
 | `disabled`    | boolean (optional) | If `true`, the model is considered inactive in the application.                | `z.boolean().optional().default(false)` |
 
+  **`specialTags` collection**
+  Each document has an auto-generated ID.
+
+| Field             | Type                  | Description                                                                 | Validation Rules (Zod)                                                |
+| :---------------- | :-------------------- | :-------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| `name`            | string                | The name of the tag (e.g., "Urgente").                                      | `z.string().min(1)`                                                   |
+| `price`           | number                | The cost associated with using this tag on a listing.                       | `z.number().nonnegative()`                                            |
+| `bgColor`         | string                | A Tailwind CSS class for the background color (e.g., "bg-red-500").         | `z.string().min(1)`                                                   |
+| `textColor`       | string                | A Tailwind CSS class for the text color (e.g., "text-white").               | `z.string().min(1)`                                                   |
+| `animatedMessages`| array of strings      | An array of up to 3 strings for animated text effects.                      | `z.tuple([z.string().optional(), z.string().optional(), z.string().optional()])` |
+| `disabled`        | boolean (optional)    | If `true`, the tag is considered inactive in the application.               | `z.boolean().optional().default(false)`                               |
 
   **`settings` collection**
   A single document `site_config` holds site-wide settings.
