@@ -68,6 +68,7 @@ import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle } from "lu
 interface Country {
   id: string;
   commonName: string;
+  disabled?: boolean;
 }
 
 interface Bank {
@@ -234,6 +235,17 @@ export default function BanksPage() {
     }
   }
 
+  const formatPhoneNumber = (value: string) => {
+    if (!value) return value;
+    const phoneNumber = value.replace(/[^\d]/g, "");
+    const phoneNumberLength = phoneNumber.length;
+    if (phoneNumberLength < 4) return phoneNumber;
+    if (phoneNumberLength < 7) {
+      return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3)}`;
+    }
+    return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3, 6)}-${phoneNumber.slice(6, 10)}`;
+  };
+
   const BankForm = ({ handleSubmit, onCancel, submitButtonText }: { handleSubmit: any, onCancel: () => void, submitButtonText: string }) => (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 max-h-[70vh] overflow-y-auto pr-4">
@@ -285,7 +297,15 @@ export default function BanksPage() {
           <FormField control={form.control} name="phone" render={({ field }) => (
             <FormItem>
               <FormLabel>Bank Phone</FormLabel>
-              <FormControl><Input {...field} /></FormControl>
+              <FormControl>
+                <Input
+                  {...field}
+                  onChange={(e) => {
+                    const formatted = formatPhoneNumber(e.target.value);
+                    field.onChange(formatted);
+                  }}
+                />
+              </FormControl>
               <FormMessage />
             </FormItem>
           )} />
@@ -492,3 +512,5 @@ export default function BanksPage() {
     </div>
   );
 }
+
+    
