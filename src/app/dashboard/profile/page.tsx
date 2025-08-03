@@ -37,7 +37,7 @@ import { auth, db, storage } from "@/lib/firebase";
 import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { Camera } from "lucide-react";
+import { Camera, Edit, User, Mail, Shield, KeyRound } from "lucide-react";
 
 const profileFormSchema = z.object({
   fullName: z.string().min(1, "Full name is required."),
@@ -148,6 +148,8 @@ export default function ProfilePage() {
     setProfileImageFile(null);
   }
 
+  const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace('_', ' ');
+
   return (
     <div className="space-y-8">
       <div>
@@ -156,131 +158,202 @@ export default function ProfilePage() {
           View and manage your account details.
         </p>
       </div>
-      <Card className="max-w-2xl">
+
+      {loading ? (
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-4">
+              <Skeleton className="h-24 w-24 rounded-full" />
+              <div className="space-y-2">
+                <Skeleton className="h-6 w-[250px]" />
+                <Skeleton className="h-4 w-[200px]" />
+              </div>
+            </div>
+            <div className="mt-6 space-y-4">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          </CardContent>
+        </Card>
+      ) : userProfile ? (
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
-            <CardHeader>
-              <CardTitle>Account Information</CardTitle>
-              <CardDescription>
-                This is your public display name and other account information.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {loading ? (
-                <div className="space-y-4">
-                  <div className="flex items-center space-x-4">
-                    <Skeleton className="h-24 w-24 rounded-full" />
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-[250px]" />
-                      <Skeleton className="h-4 w-[200px]" />
-                    </div>
-                  </div>
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
-                </div>
-              ) : userProfile ? (
-                <>
-                  <div className="flex items-center gap-4">
-                     <div className="relative">
-                        <Avatar className="h-24 w-24">
-                            <AvatarImage src={imagePreviewUrl || `https://placehold.co/100x100.png`} data-ai-hint="person avatar" />
-                            <AvatarFallback>{initials}</AvatarFallback>
-                        </Avatar>
-                        {isEditing && (
-                            <Button
+            <Card>
+              <CardContent className="p-6">
+                <div className="grid md:grid-cols-3 gap-8">
+                  <div className="md:col-span-1 flex flex-col items-center text-center">
+                    <div className="relative">
+                      <Avatar className="h-32 w-32 mb-4">
+                        <AvatarImage src={imagePreviewUrl || `https://placehold.co/128x128.png`} data-ai-hint="person avatar" />
+                        <AvatarFallback className="text-4xl">{initials}</AvatarFallback>
+                      </Avatar>
+                      {isEditing && (
+                        <>
+                          <Button
                             type="button"
                             variant="outline"
                             size="icon"
-                            className="absolute bottom-0 right-0 rounded-full"
+                            className="absolute bottom-2 right-2 rounded-full bg-background"
                             onClick={() => fileInputRef.current?.click()}
-                            >
-                            <Camera className="h-4 w-4" />
+                          >
+                            <Camera className="h-5 w-5" />
                             <span className="sr-only">Change photo</span>
-                            </Button>
-                        )}
-                        <Input
+                          </Button>
+                          <Input
                             type="file"
                             ref={fileInputRef}
                             className="hidden"
                             accept="image/*"
                             onChange={handleImageChange}
+                          />
+                        </>
+                      )}
+                    </div>
+                    {isEditing ? (
+                       <FormField
+                          control={form.control}
+                          name="fullName"
+                          render={({ field }) => (
+                            <FormItem className="w-full">
+                              <FormControl>
+                                <Input placeholder="John Doe" {...field} className="text-2xl font-bold text-center h-12" />
+                              </FormControl>
+                              <FormMessage className="text-center"/>
+                            </FormItem>
+                          )}
                         />
-                    </div>
-
-                    <div>
-                      <h2 className="text-2xl font-semibold">{userProfile.fullName}</h2>
-                      <p className="text-muted-foreground">{userProfile.email}</p>
-                    </div>
+                    ) : (
+                       <h1 className="text-2xl font-bold">{userProfile.fullName}</h1>
+                    )}
+                   
+                    <p className="text-muted-foreground">{userProfile.email}</p>
+                    
+                     {isEditing ? (
+                        <FormField
+                            control={form.control}
+                            name="role"
+                            render={({ field }) => (
+                            <FormItem className="mt-2 w-full">
+                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditing}>
+                                <FormControl>
+                                    <SelectTrigger className="justify-center">
+                                    <SelectValue placeholder="Select your role" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    <SelectItem value="buyer">Buyer</SelectItem>
+                                    <SelectItem value="seller">Seller</SelectItem>
+                                    <SelectItem value="agency">Agency</SelectItem>
+                                    <SelectItem value="service_provider">Service Provider</SelectItem>
+                                </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                     ) : (
+                        <div className="mt-2 text-sm text-muted-foreground capitalize bg-accent px-3 py-1 rounded-full">{capitalize(userProfile.role)}</div>
+                     )}
                   </div>
 
-                  <FormItem>
-                    <FormLabel>User ID</FormLabel>
-                    <Input readOnly disabled value={userProfile.uid} />
-                  </FormItem>
-
-                   <FormItem>
-                    <FormLabel>Email Address</FormLabel>
-                    <Input readOnly disabled value={userProfile.email} />
-                  </FormItem>
-
-                  <FormField
-                    control={form.control}
-                    name="fullName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Full Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="John Doe" {...field} readOnly={!isEditing} disabled={!isEditing} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                  <div className="md:col-span-2 space-y-6 pt-2">
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Account Details</CardTitle>
+                        <CardDescription>Your personal and role information.</CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                          <div className="flex items-center gap-4">
+                            <Mail className="w-5 h-5 text-muted-foreground" />
+                            <div className="flex-1">
+                                <p className="text-sm text-muted-foreground">Email Address</p>
+                                <p className="font-medium">{userProfile.email}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <KeyRound className="w-5 h-5 text-muted-foreground" />
+                            <div className="flex-1">
+                                <p className="text-sm text-muted-foreground">User ID</p>
+                                <p className="font-mono text-sm">{userProfile.uid}</p>
+                            </div>
+                          </div>
+                      </CardContent>
+                    </Card>
+                     {isEditing && (
+                      <Card>
+                        <CardHeader>
+                            <CardTitle>Edit Information</CardTitle>
+                            <CardDescription>Update your name and role below.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <FormField
+                                control={form.control}
+                                name="fullName"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Full Name</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="John Doe" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                            <FormField
+                                control={form.control}
+                                name="role"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Role</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl>
+                                            <SelectTrigger>
+                                            <SelectValue placeholder="Select your role" />
+                                            </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="buyer">Buyer</SelectItem>
+                                            <SelectItem value="seller">Seller</SelectItem>
+                                            <SelectItem value="agency">Agency</SelectItem>
+                                            <SelectItem value="service_provider">Service Provider</SelectItem>
+                                        </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </CardContent>
+                      </Card>
                     )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="role"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Role</FormLabel>
-                         <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditing}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select your role" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                             <SelectItem value="buyer">Buyer</SelectItem>
-                             <SelectItem value="seller">Seller</SelectItem>
-                             <SelectItem value="agency">Agency</SelectItem>
-                             <SelectItem value="service_provider">Service Provider</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </>
-              ) : (
-                <p>Could not load user profile.</p>
-              )}
-            </CardContent>
-            {userProfile && (
-              <CardFooter className="border-t px-6 py-4">
-                {isEditing ? (
-                  <div className="flex justify-end gap-2 w-full">
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter className="border-t justify-end p-6 gap-2">
+                 {isEditing ? (
+                  <>
                     <Button type="button" variant="outline" onClick={handleCancel}>Cancel</Button>
                     <Button type="submit">Save Changes</Button>
-                  </div>
+                  </>
                 ) : (
-                  <Button type="button" onClick={() => setIsEditing(true)}>Edit Profile</Button>
+                  <Button type="button" onClick={() => setIsEditing(true)}>
+                    <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                  </Button>
                 )}
               </CardFooter>
-            )}
+            </Card>
           </form>
         </Form>
-      </Card>
+      ) : (
+         <Card>
+            <CardHeader>
+              <CardTitle>Error</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p>Could not load user profile. Please try logging in again.</p>
+            </CardContent>
+         </Card>
+      )}
     </div>
   );
 }
