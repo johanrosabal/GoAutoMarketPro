@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, getDocs, addDoc, doc, deleteDoc, writeBatch, onSnapshot } from "firebase/firestore";
+import { collection, getDocs, addDoc, doc, deleteDoc, writeBatch, onSnapshot, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MoreHorizontal, PlusCircle, Upload, Download, Trash2 } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Upload, Download, Trash2, Pencil } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -63,6 +63,8 @@ export default function CountriesPage() {
   const [countries, setCountries] = useState<Country[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const countriesCollectionRef = collection(db, "countries");
@@ -98,7 +100,24 @@ export default function CountriesPage() {
   
     // Cleanup subscription on component unmount
     return () => unsubscribe();
-  }, []);
+  }, [toast]);
+  
+  useEffect(() => {
+      if (selectedCountry) {
+          form.reset(selectedCountry);
+      } else {
+          form.reset({
+              commonName: "",
+              officialName: "",
+              region: "",
+              isoCodeNumeric: "",
+              isoCodeAlpha2: "",
+              currencyName: "",
+              currencySymbol: "",
+              mainLanguage: "",
+          });
+      }
+  }, [selectedCountry, form]);
 
   const handleExport = () => {
     try {
@@ -219,6 +238,26 @@ export default function CountriesPage() {
     }
   }
 
+  const handleEditCountryClick = (country: Country) => {
+    setSelectedCountry(country);
+    setIsEditDialogOpen(true);
+  };
+
+  async function onEditCountrySubmit(data: CountryFormValues) {
+    if (!selectedCountry) return;
+    try {
+      const countryDocRef = doc(db, "countries", selectedCountry.id);
+      await updateDoc(countryDocRef, data);
+      toast({ title: "Country Updated", description: `${data.commonName} has been updated.` });
+      setIsEditDialogOpen(false);
+      setSelectedCountry(null);
+    } catch (error) {
+      console.error("Error updating country:", error);
+      toast({ variant: "destructive", title: "Update Failed", description: "Could not update country." });
+    }
+  }
+
+
   async function handleDeleteCountry(countryId: string) {
     try {
         const countryDocRef = doc(db, "countries", countryId);
@@ -252,6 +291,75 @@ export default function CountriesPage() {
     }
   }
 
+
+  const CountryForm = ({ handleSubmit, onCancel, submitButtonText }: { handleSubmit: any, onCancel: () => void, submitButtonText: string }) => (
+      <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField control={form.control} name="commonName" render={({ field }) => (
+                      <FormItem>
+                          <FormLabel>Common Name</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                      </FormItem>
+                  )} />
+                  <FormField control={form.control} name="officialName" render={({ field }) => (
+                      <FormItem>
+                          <FormLabel>Official Name</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                      </FormItem>
+                  )} />
+                  <FormField control={form.control} name="region" render={({ field }) => (
+                      <FormItem>
+                          <FormLabel>Region</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                      </FormItem>
+                  )} />
+                  <FormField control={form.control} name="mainLanguage" render={({ field }) => (
+                      <FormItem>
+                          <FormLabel>Main Language</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                      </FormItem>
+                  )} />
+                  <FormField control={form.control} name="isoCodeAlpha2" render={({ field }) => (
+                      <FormItem>
+                          <FormLabel>ISO Alpha-2</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                      </FormItem>
+                  )} />
+                  <FormField control={form.control} name="isoCodeNumeric" render={({ field }) => (
+                      <FormItem>
+                          <FormLabel>ISO Numeric</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                      </FormItem>
+                  )} />
+                  <FormField control={form.control} name="currencyName" render={({ field }) => (
+                      <FormItem>
+                          <FormLabel>Currency Name</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                      </FormItem>
+                  )} />
+                  <FormField control={form.control} name="currencySymbol" render={({ field }) => (
+                      <FormItem>
+                          <FormLabel>Currency Symbol</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                      </FormItem>
+                  )} />
+              </div>
+              <DialogFooter>
+                  <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+                  <Button type="submit">{submitButtonText}</Button>
+              </DialogFooter>
+          </form>
+      </Form>
+  );
 
   return (
     <div id="countries-page" className="space-y-8">
@@ -295,9 +403,9 @@ export default function CountriesPage() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
-            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+            <Dialog open={isAddDialogOpen} onOpenChange={(isOpen) => { setIsAddDialogOpen(isOpen); if (!isOpen) setSelectedCountry(null); }}>
               <DialogTrigger asChild>
-                <Button id="add-country-button">
+                <Button id="add-country-button" onClick={() => setSelectedCountry(null)}>
                   <PlusCircle className="mr-2 h-4 w-4" /> Add Country
                 </Button>
               </DialogTrigger>
@@ -306,72 +414,7 @@ export default function CountriesPage() {
                   <DialogTitle>Add New Country</DialogTitle>
                   <DialogDescription>Enter the details for the new country.</DialogDescription>
                 </DialogHeader>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onAddCountrySubmit)} className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField control={form.control} name="commonName" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Common Name</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}/>
-                      <FormField control={form.control} name="officialName" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Official Name</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}/>
-                      <FormField control={form.control} name="region" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Region</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}/>
-                       <FormField control={form.control} name="mainLanguage" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Main Language</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}/>
-                      <FormField control={form.control} name="isoCodeAlpha2" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>ISO Alpha-2</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}/>
-                      <FormField control={form.control} name="isoCodeNumeric" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>ISO Numeric</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}/>
-                      <FormField control={form.control} name="currencyName" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Currency Name</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}/>
-                      <FormField control={form.control} name="currencySymbol" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Currency Symbol</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}/>
-                    </div>
-                    <DialogFooter>
-                      <Button type="button" variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
-                      <Button type="submit">Save Country</Button>
-                    </DialogFooter>
-                  </form>
-                </Form>
+                <CountryForm handleSubmit={onAddCountrySubmit} onCancel={() => setIsAddDialogOpen(false)} submitButtonText="Save Country" />
               </DialogContent>
             </Dialog>
         </div>
@@ -450,7 +493,9 @@ export default function CountriesPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem>Edit</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleEditCountryClick(country)}>
+                                <Pencil className="mr-2 h-4 w-4" /> Edit
+                            </DropdownMenuItem>
                              <AlertDialogTrigger asChild>
                                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
                                    <Trash2 className="mr-2 h-4 w-4" /> Delete
@@ -479,6 +524,18 @@ export default function CountriesPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={isEditDialogOpen} onOpenChange={(isOpen) => { setIsEditDialogOpen(isOpen); if (!isOpen) setSelectedCountry(null); }}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Edit Country</DialogTitle>
+            <DialogDescription>Update the details for {selectedCountry?.commonName}.</DialogDescription>
+          </DialogHeader>
+          <CountryForm handleSubmit={onEditCountrySubmit} onCancel={() => setIsEditDialogOpen(false)} submitButtonText="Save Changes" />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+    
