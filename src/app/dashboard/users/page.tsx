@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, getDocs, doc, updateDoc } from "firebase/firestore";
+import { collection, onSnapshot, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,11 +21,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, PlusCircle } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+
 
 interface PhoneNumber {
   number: string;
@@ -49,27 +51,28 @@ export default function UsersPage() {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  const fetchUsers = async () => {
-    setLoading(true);
-    try {
-      const usersCollection = collection(db, "users");
-      const usersSnapshot = await getDocs(usersCollection);
-      const usersList = usersSnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as User[];
-      setUsers(usersList);
-    } catch (error) {
-      console.error("Error fetching users:", error);
-      toast({ variant: "destructive", title: "Error", description: "Could not fetch users." });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    const usersCollectionRef = collection(db, "users");
+    setLoading(true);
+
+    const unsubscribe = onSnapshot(usersCollectionRef, 
+      (snapshot) => {
+        const usersList = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as User[];
+        setUsers(usersList);
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching users in real-time:", error);
+        toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch user data." });
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [toast]);
 
   const handleToggleBlockUser = async (user: User) => {
     const userDocRef = doc(db, "users", user.id);
@@ -80,8 +83,6 @@ export default function UsersPage() {
         title: "Success",
         description: `User has been ${newDisabledState ? 'blocked' : 'unblocked'}.`,
       });
-      // Refresh user list to show the change
-      fetchUsers();
     } catch (error) {
       console.error("Error updating user status:", error);
       toast({
@@ -89,6 +90,24 @@ export default function UsersPage() {
         title: "Error",
         description: "Could not update user status.",
       });
+    }
+  };
+  
+  const handleEditUser = (userId: string) => {
+    // Placeholder for edit functionality. For now, it just logs to the console.
+    // In a real implementation, this would open a dialog or navigate to an edit page.
+    console.log(`Editing user ${userId}`);
+    toast({ title: "Edit Action", description: "Edit functionality is not yet implemented." });
+  };
+  
+  const handleDeleteUser = async (userId: string) => {
+    const userDocRef = doc(db, "users", userId);
+    try {
+      await deleteDoc(userDocRef);
+      toast({ title: "User Deleted", description: "The user has been permanently removed." });
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the user." });
     }
   };
   
@@ -184,29 +203,50 @@ export default function UsersPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            id={`user-actions-button-${user.id}`}
-                            aria-haspopup="true"
-                            size="icon"
-                            variant="ghost"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem>Edit</DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => handleToggleBlockUser(user)}
-                          >
-                            {user.disabled ? 'Unblock' : 'Block'}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                       <AlertDialog>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              id={`user-actions-button-${user.id}`}
+                              aria-haspopup="true"
+                              size="icon"
+                              variant="ghost"
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Toggle menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                             <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => handleEditUser(user.id)}>
+                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleToggleBlockUser(user)}>
+                              {user.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
+                              {user.disabled ? 'Unblock' : 'Block'}
+                            </DropdownMenuItem>
+                            <AlertDialogTrigger asChild>
+                              <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                              </DropdownMenuItem>
+                            </AlertDialogTrigger>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete the user account for
+                                    <span className="font-bold"> {user.fullName}</span>.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => handleDeleteUser(user.id)}>Continue</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                       </AlertDialog>
                     </TableCell>
                   </TableRow>
                   );
