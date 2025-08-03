@@ -96,9 +96,9 @@ export function DashboardHeader() {
       <div id="header-left-section" className="flex items-center gap-4">
         <Link href="/dashboard" id="header-logo-link" className="flex items-center gap-2 font-semibold whitespace-nowrap">
            {logoUrl ? (
-             <Image src={logoUrl} alt="Site Logo" width={24} height={24} className="h-6 w-6 object-contain" data-ai-hint="site logo"/>
+             <Image src={logoUrl} alt="Site Logo" width={32} height={32} className="h-8 w-8 object-contain" data-ai-hint="site logo"/>
            ) : (
-             <Logo className="h-6 w-6" />
+             <Logo className="h-8 w-8" />
            )}
           <span className="font-headline hidden sm:inline-block">{siteName}</span>
         </Link>
