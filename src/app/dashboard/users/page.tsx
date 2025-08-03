@@ -24,7 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye, Smartphone, Star, MessageSquare } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -34,6 +34,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 
 
 interface PhoneNumber {
@@ -66,6 +67,7 @@ export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const { toast } = useToast();
 
@@ -97,14 +99,14 @@ export default function UsersPage() {
   }, [toast]);
   
   useEffect(() => {
-    if (selectedUser) {
+    if (selectedUser && isEditDialogOpen) {
       form.reset({
         fullName: selectedUser.fullName,
         nickname: selectedUser.nickname || '',
         role: selectedUser.role as UserFormValues['role'],
       });
     }
-  }, [selectedUser, form]);
+  }, [selectedUser, isEditDialogOpen, form]);
 
 
   const handleToggleBlockUser = async (user: User) => {
@@ -263,7 +265,9 @@ export default function UsersPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                             <DropdownMenuSeparator />
+                             <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsDetailsDialogOpen(true); }}>
+                                <Eye className="mr-2 h-4 w-4" /> Details
+                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleEditUser(user)}>
                               <Pencil className="mr-2 h-4 w-4" /> Edit
                             </DropdownMenuItem>
@@ -366,6 +370,58 @@ export default function UsersPage() {
               </DialogFooter>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>User Details</DialogTitle>
+            <DialogDescription>
+              Full details for {selectedUser?.fullName}.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedUser && (
+            <div className="space-y-4 text-sm max-h-[60vh] overflow-y-auto pr-4">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                    <p className="font-medium text-muted-foreground">Full Name</p>
+                    <p>{selectedUser.fullName}</p>
+                    <p className="font-medium text-muted-foreground">Nickname</p>
+                    <p>{selectedUser.nickname || 'N/A'}</p>
+                    <p className="font-medium text-muted-foreground">Email</p>
+                    <p>{selectedUser.email}</p>
+                    <p className="font-medium text-muted-foreground">Role</p>
+                    <p>{capitalize(selectedUser.role)}</p>
+                    <p className="font-medium text-muted-foreground">Status</p>
+                    <p>{selectedUser.disabled ? "Blocked" : "Active"}</p>
+                </div>
+                <Separator />
+                <div>
+                  <h3 className="font-medium mb-2">Phone Numbers</h3>
+                  {selectedUser.phoneNumbers && selectedUser.phoneNumbers.length > 0 ? (
+                    <div className="space-y-3">
+                      {selectedUser.phoneNumbers.map((phone, index) => (
+                        <div key={index} id={`phone-display-item-${index}`} className="flex items-center gap-4 p-2 border rounded-md">
+                            <Smartphone className="w-5 h-5 text-muted-foreground" />
+                            <div className="flex-1">
+                                <p className="font-medium">{phone.number}</p>
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                    {phone.isPrimary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-primary"/> Primary</span>}
+                                    {phone.isWhatsApp && <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3 text-green-500"/> WhatsApp</span>}
+                                </div>
+                            </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                      <p className="text-sm text-muted-foreground">No phone numbers have been added for this user.</p>
+                  )}
+                </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Close</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
