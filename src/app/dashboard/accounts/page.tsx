@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, memo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -62,6 +62,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
+import type { UseFormReturn } from "react-hook-form";
 
 // Types and Schemas
 interface Bank {
@@ -111,6 +112,175 @@ const accountFormSchema = z.object({
 });
 
 type AccountFormValues = z.infer<typeof accountFormSchema>;
+
+interface AccountFormProps {
+    handleSubmit: (data: AccountFormValues) => void;
+    onCancel?: () => void;
+    submitButtonText: string;
+    showCancel?: boolean;
+    form: UseFormReturn<AccountFormValues>;
+    banks: Bank[];
+    uniqueCurrencies: Currency[];
+}
+
+const formatCurrencyInput = (value: string): string => {
+    let num = value.replace(/[^\d.]/g, '');
+    const parts = num.split('.');
+    let integerPart = parts[0];
+    let decimalPart = parts.length > 1 ? '.' + parts[1].slice(0, 2) : '';
+
+    if (integerPart.length > 12) {
+      integerPart = integerPart.slice(0, 12);
+    }
+
+    integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    
+    return integerPart + decimalPart;
+};
+
+const formatPhoneNumber = (value: string) => {
+    if (!value) return value;
+    const phoneNumber = value.replace(/[^\d]/g, "");
+    const countryCode = phoneNumber.slice(0, 3);
+    const middle = phoneNumber.slice(3, 7);
+    const last = phoneNumber.slice(7, 11);
+    const extension = phoneNumber.slice(11, 14);
+
+    if (phoneNumber.length > 11) {
+      return `(${countryCode}) ${middle}-${last}-${extension}`;
+    }
+    if (phoneNumber.length > 7) {
+      return `(${countryCode}) ${middle}-${last}`;
+    }
+    if (phoneNumber.length > 3) {
+      return `(${countryCode}) ${middle}`;
+    }
+    if (phoneNumber.length > 0) {
+      return `(${countryCode}`;
+    }
+    return "";
+};
+
+const AccountForm = memo(({ handleSubmit, onCancel, submitButtonText, showCancel = false, form, banks, uniqueCurrencies }: AccountFormProps) => {
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <FormField control={form.control} name="bankId" render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Banco</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                        <FormControl>
+                        <SelectTrigger><SelectValue placeholder="Selecciona un banco" /></SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                        {banks.map(bank => (
+                            <SelectItem key={bank.id} value={bank.id}>{bank.bankName}</SelectItem>
+                        ))}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="accountHolderName" render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Nombre del Titular</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="accountType" render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Tipo de Cuenta</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="accountNumber" render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Número de Cuenta</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="iban" render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>IBAN</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField
+                    control={form.control}
+                    name="mobilePayment"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Pago Móvil</FormLabel>
+                        <FormControl>
+                        <Input
+                            {...field}
+                            onChange={(e) => {
+                            const formatted = formatPhoneNumber(e.target.value);
+                            field.onChange(formatted);
+                            }}
+                        />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <FormField control={form.control} name="currency" render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Moneda</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                        <FormControl>
+                        <SelectTrigger><SelectValue placeholder="Selecciona una moneda" /></SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                        {uniqueCurrencies.map(currency => (
+                            <SelectItem key={currency.symbol} value={currency.symbol}>{currency.name} ({currency.symbol})</SelectItem>
+                        ))}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField
+                    control={form.control}
+                    name="balance"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Saldo</FormLabel>
+                            <FormControl>
+                                <Input
+                                    {...field}
+                                    type="text"
+                                    onChange={(e) => {
+                                        const formattedValue = formatCurrencyInput(e.target.value);
+                                        field.onChange(formattedValue);
+                                    }}
+                                    onKeyDown={(e) => {
+                                        if (e.key === '-') {
+                                            e.preventDefault();
+                                        }
+                                    }}
+                                />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                </div>
+                <div className="flex justify-end gap-2">
+                {showCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
+                <Button type="submit">{submitButtonText}</Button>
+                </div>
+            </form>
+        </Form>
+    );
+});
+AccountForm.displayName = "AccountForm";
+
 
 export default function AccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -177,6 +347,24 @@ export default function AccountsPage() {
     return () => unsubscribe();
   }, [toast]);
   
+  const formatCurrency = (amount: number, currencySymbol: string, useSymbol = true) => {
+    const options: Intl.NumberFormatOptions = {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    };
+    if(useSymbol) {
+        options.style = 'currency';
+        options.currency = 'USD'; // Dummy currency for formatting, symbol will be prepended
+    }
+    const formattedAmount = new Intl.NumberFormat("es-CR", options).format(amount);
+    
+    if (useSymbol) {
+        return `${currencySymbol} ${formattedAmount.replace('$', '').trim()}`;
+    }
+
+    return formattedAmount;
+  };
+  
   // Reset form when opening/closing dialogs or on form submission
   useEffect(() => {
     if (isEditDialogOpen && selectedAccount) {
@@ -205,63 +393,6 @@ export default function AccountsPage() {
     });
     return Array.from(currencySet.values());
   }, [countries]);
-
-  const formatCurrency = (amount: number, currencySymbol: string, useSymbol = true) => {
-    const options: Intl.NumberFormatOptions = {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    };
-    if(useSymbol) {
-        options.style = 'currency';
-        options.currency = 'USD'; // Dummy currency for formatting, symbol will be prepended
-    }
-    const formattedAmount = new Intl.NumberFormat("es-CR", options).format(amount);
-    
-    if (useSymbol) {
-        return `${currencySymbol} ${formattedAmount.replace('$', '').trim()}`;
-    }
-
-    return formattedAmount;
-  };
-  
-  const formatCurrencyInput = (value: string): string => {
-    let num = value.replace(/[^\d.]/g, '');
-    const parts = num.split('.');
-    let integerPart = parts[0];
-    let decimalPart = parts.length > 1 ? '.' + parts[1].slice(0, 2) : '';
-
-    if (integerPart.length > 12) {
-      integerPart = integerPart.slice(0, 12);
-    }
-
-    integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    
-    return integerPart + decimalPart;
-  };
-
-  const formatPhoneNumber = (value: string) => {
-    if (!value) return value;
-    const phoneNumber = value.replace(/[^\d]/g, "");
-    const countryCode = phoneNumber.slice(0, 3);
-    const middle = phoneNumber.slice(3, 7);
-    const last = phoneNumber.slice(7, 11);
-    const extension = phoneNumber.slice(11, 14);
-
-    if (phoneNumber.length > 11) {
-      return `(${countryCode}) ${middle}-${last}-${extension}`;
-    }
-    if (phoneNumber.length > 7) {
-      return `(${countryCode}) ${middle}-${last}`;
-    }
-    if (phoneNumber.length > 3) {
-      return `(${countryCode}) ${middle}`;
-    }
-    if (phoneNumber.length > 0) {
-      return `(${countryCode}`;
-    }
-    return "";
-  };
-
 
   async function onAddAccountSubmit(data: AccountFormValues) {
     try {
@@ -317,123 +448,6 @@ export default function AccountsPage() {
     }
   }
 
-  const AccountForm = ({ handleSubmit, onCancel, submitButtonText, showCancel = false }: { handleSubmit: any, onCancel?: () => void, submitButtonText: string, showCancel?: boolean }) => (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <FormField control={form.control} name="bankId" render={({ field }) => (
-            <FormItem>
-              <FormLabel>Banco</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                <FormControl>
-                  <SelectTrigger><SelectValue placeholder="Selecciona un banco" /></SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {banks.map(bank => (
-                    <SelectItem key={bank.id} value={bank.id}>{bank.bankName}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )} />
-          <FormField control={form.control} name="accountHolderName" render={({ field }) => (
-            <FormItem>
-              <FormLabel>Nombre del Titular</FormLabel>
-              <FormControl><Input {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-          <FormField control={form.control} name="accountType" render={({ field }) => (
-            <FormItem>
-              <FormLabel>Tipo de Cuenta</FormLabel>
-              <FormControl><Input {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-          <FormField control={form.control} name="accountNumber" render={({ field }) => (
-            <FormItem>
-              <FormLabel>Número de Cuenta</FormLabel>
-              <FormControl><Input {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-          <FormField control={form.control} name="iban" render={({ field }) => (
-            <FormItem>
-              <FormLabel>IBAN</FormLabel>
-              <FormControl><Input {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-          <FormField
-            control={form.control}
-            name="mobilePayment"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Pago Móvil</FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    onChange={(e) => {
-                      const formatted = formatPhoneNumber(e.target.value);
-                      field.onChange(formatted);
-                    }}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-           <FormField control={form.control} name="currency" render={({ field }) => (
-            <FormItem>
-              <FormLabel>Moneda</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                <FormControl>
-                  <SelectTrigger><SelectValue placeholder="Selecciona una moneda" /></SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {uniqueCurrencies.map(currency => (
-                    <SelectItem key={currency.symbol} value={currency.symbol}>{currency.name} ({currency.symbol})</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )} />
-          <FormField
-            control={form.control}
-            name="balance"
-            render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Saldo</FormLabel>
-                    <FormControl>
-                        <Input
-                            {...field}
-                            type="text"
-                            onChange={(e) => {
-                                const formattedValue = formatCurrencyInput(e.target.value);
-                                field.onChange(formattedValue);
-                            }}
-                            onKeyDown={(e) => {
-                                if (e.key === '-') {
-                                    e.preventDefault();
-                                }
-                            }}
-                        />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-            )}
-            />
-        </div>
-        <div className="flex justify-end gap-2">
-          {showCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
-          <Button type="submit">{submitButtonText}</Button>
-        </div>
-      </form>
-    </Form>
-  );
-
   return (
     <div id="accounts-page" className="space-y-8">
       <div>
@@ -452,6 +466,9 @@ export default function AccountsPage() {
             submitButtonText="Añadir Cuenta" 
             onCancel={resetForm}
             showCancel={true}
+            form={form}
+            banks={banks}
+            uniqueCurrencies={uniqueCurrencies}
             />
         </CardContent>
       </Card>
@@ -566,10 +583,19 @@ export default function AccountsPage() {
             <DialogDescription>Actualiza los detalles de la cuenta de {selectedAccount?.accountHolderName}.</DialogDescription>
           </DialogHeader>
           <div className="p-4">
-             <AccountForm handleSubmit={onEditAccountSubmit} onCancel={() => setIsEditDialogOpen(false)} submitButtonText="Guardar Cambios" showCancel={true} />
+             <AccountForm 
+                handleSubmit={onEditAccountSubmit} 
+                onCancel={() => setIsEditDialogOpen(false)} 
+                submitButtonText="Guardar Cambios" 
+                showCancel={true} 
+                form={form}
+                banks={banks}
+                uniqueCurrencies={uniqueCurrencies}
+              />
           </div>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
+
