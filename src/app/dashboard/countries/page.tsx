@@ -154,7 +154,8 @@ export default function CountriesPage() {
             const data = lines.slice(1).map(line => {
                 const values = line.split(',');
                 return headers.reduce((obj, header, index) => {
-                    (obj as any)[header] = values[index].trim().replace(/"/g, ''); // Basic parsing
+                    const value = values[index];
+                    (obj as any)[header] = value ? value.trim().replace(/"/g, '') : '';
                     return obj;
                 }, {});
             });
