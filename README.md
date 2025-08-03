@@ -1,5 +1,122 @@
-# Firebase Studio
+# Go AutoMarket Pro
 
-This is a NextJS starter in Firebase Studio.
+Welcome to Go AutoMarket Pro, the ultimate marketplace for vehicles, parts, and services. This project is a robust web application built with modern technologies to provide a seamless experience for buyers, sellers, agencies, and service providers in the automotive industry.
 
-To get started, take a look at src/app/page.tsx.
+## Table of Contents
+
+- [Project Overview](#project-overview)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Key Features](#key-features)
+  - [Authentication](#authentication)
+  - [User Profiles](#user-profiles)
+  - [Dashboard](#dashboard)
+- [Firebase Integration](#firebase-integration)
+
+## Project Overview
+
+Go AutoMarket Pro is a Next.js application designed to serve as a central hub for all things automotive. It features a public-facing marketplace for browsing listings and a secure, role-based dashboard for users to manage their activities.
+
+## Tech Stack
+
+This project is built on a modern, powerful tech stack:
+
+- **Framework:** [Next.js](https://nextjs.org/) (with App Router)
+- **Language:** [TypeScript](https://www.typescriptlang.org/)
+- **Styling:** [Tailwind CSS](https://tailwindcss.com/)
+- **UI Components:** [ShadCN UI](https://ui.shadcn.com/)
+- **Backend & Database:** [Firebase](https://firebase.google.com/) (Authentication, Firestore, Storage)
+- **Form Management:** [React Hook Form](https://react-hook-form.com/) & [Zod](https://zod.dev/) for validation
+- **Icons:** [Lucide React](https://lucide.dev/guide/packages/lucide-react)
+
+## Project Structure
+
+The project follows a standard Next.js App Router structure.
+
+```
+/
+├── public/                 # Static assets
+├── src/
+│   ├── app/                # Application routes
+│   │   ├── (public)/       # Routes accessible to everyone (e.g., home, login)
+│   │   ├── dashboard/      # Protected routes for authenticated users
+│   │   ├── globals.css     # Global styles
+│   │   └── layout.tsx      # Root layout
+│   ├── components/         # Reusable components
+│   │   ├── auth/           # Authentication-related components
+│   │   ├── dashboard/      # Dashboard-specific components
+│   │   ├── public/         # Components for public pages
+│   │   └── ui/             # ShadCN UI components
+│   ├── hooks/              # Custom React hooks (e.g., useToast)
+│   ├── lib/                # Libraries and utility functions
+│   │   ├── firebase.ts     # Firebase configuration and initialization
+│   │   ├── types.ts        # TypeScript type definitions
+│   │   └── utils.ts        # Utility functions (e.g., cn for classnames)
+├── ...                     # Configuration files (tailwind.config.ts, next.config.ts, etc.)
+└── README.md
+```
+
+## Getting Started
+
+To get the project up and running locally, follow these steps:
+
+1.  **Clone the repository:**
+    ```bash
+    git clone <repository-url>
+    ```
+2.  **Install dependencies:**
+    ```bash
+    npm install
+    ```
+3.  **Set up Firebase:**
+    - Create a Firebase project in the [Firebase Console](https://console.firebase.google.com/).
+    - Enable Authentication (Email/Password), Firestore, and Storage.
+    - Get your Firebase project configuration and add it to `src/lib/firebase.ts`.
+4.  **Run the development server:**
+    ```bash
+    npm run dev
+    ```
+    The application will be available at `http://localhost:3000`.
+
+## Key Features
+
+### Authentication
+
+User authentication is handled by Firebase Authentication. Users can register and log in with their email and password.
+
+- **Registration:** New users provide their full name, nickname, email, password, and select a role (`buyer`, `seller`, `agency`, `service_provider`).
+- **Data Storage:** Upon successful registration, a new user document is created in the `users` collection in Firestore, storing their `fullName`, `nickname`, `email`, and `role`.
+
+### User Profiles
+
+Authenticated users have a dedicated profile page where they can view and manage their information.
+
+- **View Information:** Displays the user's photo, name (or nickname), email, role, and unique user ID (UID).
+- **Edit Information:** Users can update their profile picture, full name, nickname, and role. They can also manage a list of phone numbers, specifying which is primary and which is linked to WhatsApp.
+- **Display Name Preference:** A switch allows users to decide whether to display their nickname publicly instead of their full name.
+
+### Dashboard
+
+The dashboard is the central hub for authenticated users. The navigation and content are tailored based on the user's role.
+
+- **Role-Based Access:** Navigation links in the header are dynamically rendered based on the user's role, ensuring they only see relevant sections (e.g., "Vehicles" for sellers, "Manage Users" for agencies).
+- **Core Pages:** Includes a main dashboard overview, vehicles management, settings, and the user profile page.
+
+## Firebase Integration
+
+Firebase is at the core of the backend functionality.
+
+- **`firebase.ts`:** The `src/lib/firebase.ts` file initializes and exports the necessary Firebase services (Auth, Firestore, Storage). It's configured to be a singleton, ensuring a single Firebase instance across the app.
+- **Firestore Data Model:**
+  - **`users` collection:** Each document is keyed by the user's UID from Firebase Authentication.
+    - `uid`: string
+    - `fullName`: string
+    - `nickname`: string (optional)
+    - `useNicknamePublicly`: boolean
+    - `email`: string
+    - `role`: string (`buyer`, `seller`, etc.)
+    - `photoURL`: string (optional)
+    - `phoneNumbers`: array of objects (`{ number: string, isPrimary: boolean, isWhatsApp: boolean }`)
+- **Firebase Storage:**
+  - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.

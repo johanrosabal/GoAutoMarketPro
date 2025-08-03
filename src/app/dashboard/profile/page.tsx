@@ -198,13 +198,17 @@ export default function ProfilePage() {
 
   const formatPhoneNumber = (value: string) => {
     if (!value) return value;
-    const phoneNumber = value.replace(/[^\d]/g, '');
-    const phoneNumberLength = phoneNumber.length;
-    if (phoneNumberLength < 4) return phoneNumber;
-    if (phoneNumberLength < 7) {
+    const phoneNumber = value.replace(/[^\d]/g, "");
+    if (phoneNumber.length <= 3) {
+      return `(${phoneNumber}`;
+    }
+    if (phoneNumber.length <= 7) {
       return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3)}`;
     }
-    return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3, 6)}-${phoneNumber.slice(6, 10)}`;
+    return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(
+      3,
+      7
+    )}-${phoneNumber.slice(7, 11)}`;
   };
 
 
@@ -393,7 +397,7 @@ export default function ProfilePage() {
                                                     <FormControl>
                                                         <Input 
                                                             id={`phone-number-input-${index}`}
-                                                            placeholder="(555) 123-4567" 
+                                                            placeholder="(506) 8888-8888" 
                                                             {...field}
                                                             onChange={(e) => field.onChange(formatPhoneNumber(e.target.value))}
                                                         />
@@ -508,6 +512,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-
-    
