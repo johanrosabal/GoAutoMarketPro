@@ -55,8 +55,9 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { ColorSelector, tailwindColors } from "@/components/ui/color-selector";
 
 // Types and Schemas
 interface SpecialTag {
@@ -114,6 +115,9 @@ const SpecialTagForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Spe
         name: "animatedMessages",
     });
 
+    const selectedBgColor = form.watch('bgColor');
+    const selectedTextColor = form.watch('textColor');
+
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -142,21 +146,46 @@ const SpecialTagForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Spe
                             <FormMessage />
                         </FormItem>
                     )} />
-                    <FormField control={form.control} name="bgColor" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Background Color Class</FormLabel>
-                            <FormControl><Input {...field} placeholder="e.g., bg-red-500" /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                    <FormField control={form.control} name="textColor" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Text Color Class</FormLabel>
-                            <FormControl><Input {...field} placeholder="e.g., text-white" /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
+                    <FormField
+                        control={form.control}
+                        name="bgColor"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Background Color</FormLabel>
+                                <ColorSelector
+                                    colorType="bg"
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                    <FormField
+                        control={form.control}
+                        name="textColor"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Text Color</FormLabel>
+                                <ColorSelector
+                                    colorType="text"
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                    
                 </div>
+
+                <div>
+                  <FormLabel>Tag Preview</FormLabel>
+                  <div className="flex items-center justify-center p-4 rounded-md border border-dashed mt-2">
+                     <Badge className={`${selectedBgColor} ${selectedTextColor}`}>{form.watch('name') || "Preview"}</Badge>
+                  </div>
+                </div>
+
                 <div>
                   <FormLabel>Animated Messages</FormLabel>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
@@ -191,7 +220,7 @@ export default function SpecialTagsPage() {
 
   const form = useForm<SpecialTagFormValues>({
     resolver: zodResolver(specialTagFormSchema),
-    defaultValues: { name: "", price: 0, bgColor: "bg-gray-500", textColor: "text-white", animatedMessages: ["", "", ""] },
+    defaultValues: { name: "", price: 0, bgColor: "bg-primary", textColor: "text-primary-foreground", animatedMessages: ["", "", ""] },
   });
 
   useEffect(() => {
@@ -217,7 +246,7 @@ export default function SpecialTagsPage() {
                 price: formatCurrencyInput(String(selectedTag.price)),
             });
         } else {
-            form.reset({ name: "", price: "0", bgColor: "bg-gray-500", textColor: "text-white", animatedMessages: ["", "", ""] });
+            form.reset({ name: "", price: "0", bgColor: "bg-primary", textColor: "text-primary-foreground", animatedMessages: ["", "", ""] });
         }
     }
   }, [isFormDialogOpen, selectedTag, form]);
@@ -366,7 +395,7 @@ export default function SpecialTagsPage() {
                 filteredTags.map(tag => (
                   <TableRow key={tag.id} id={`tag-row-${tag.id}`}>
                     <TableCell>
-                        <Badge className={`${tag.bgColor} ${tag.textColor}`}>{tag.name}</Badge>
+                        <Badge className={`${tag.bgColor} ${tag.textColor} hover:${tag.bgColor} hover:${tag.textColor}`}>{tag.name}</Badge>
                     </TableCell>
                     <TableCell className="font-medium">{tag.name}</TableCell>
                     <TableCell>{formatCurrency(tag.price)}</TableCell>
