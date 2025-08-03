@@ -58,6 +58,7 @@ import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ColorSelector, tailwindColors } from "@/components/ui/color-selector";
+import { AnimatedBadge } from "@/components/ui/animated-badge";
 
 // Types and Schemas
 interface SpecialTag {
@@ -115,8 +116,11 @@ const SpecialTagForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Spe
         name: "animatedMessages",
     });
 
-    const selectedBgColor = form.watch('bgColor');
-    const selectedTextColor = form.watch('textColor');
+    const watchedName = form.watch('name');
+    const watchedBgColor = form.watch('bgColor');
+    const watchedTextColor = form.watch('textColor');
+    const watchedAnimatedMessages = form.watch('animatedMessages');
+
 
     return (
         <Form {...form}>
@@ -182,8 +186,13 @@ const SpecialTagForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Spe
 
                 <div>
                   <FormLabel>Tag Preview</FormLabel>
-                  <div className="flex items-center justify-center p-4 rounded-md border border-dashed mt-2">
-                     <Badge className={`${selectedBgColor} ${selectedTextColor}`}>{form.watch('name') || "Preview"}</Badge>
+                  <div className="flex items-center justify-center p-4 rounded-md border border-dashed mt-2 min-h-[40px]">
+                     <AnimatedBadge 
+                        baseText={watchedName || "Preview"} 
+                        animatedMessages={watchedAnimatedMessages} 
+                        bgColor={watchedBgColor} 
+                        textColor={watchedTextColor} 
+                      />
                   </div>
                 </div>
 
@@ -396,7 +405,12 @@ export default function SpecialTagsPage() {
                 filteredTags.map(tag => (
                   <TableRow key={tag.id} id={`tag-row-${tag.id}`}>
                     <TableCell>
-                        <Badge className={`${tag.bgColor} ${tag.textColor} hover:${tag.bgColor} hover:${tag.textColor}`}>{tag.name}</Badge>
+                        <AnimatedBadge 
+                           baseText={tag.name}
+                           animatedMessages={tag.animatedMessages}
+                           bgColor={tag.bgColor}
+                           textColor={tag.textColor}
+                        />
                     </TableCell>
                     <TableCell className="font-medium">{tag.name}</TableCell>
                     <TableCell>{formatCurrency(tag.price)}</TableCell>
@@ -465,4 +479,3 @@ export default function SpecialTagsPage() {
     </div>
   );
 }
-
