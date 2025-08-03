@@ -225,6 +225,19 @@ Firebase is at the core of the backend functionality.
 | `imageUrl`  | string               | URL for the type's image stored in Firebase Storage.                         | `z.string().url()`                    |
 | `disabled`  | boolean (optional)   | If `true`, the type is considered inactive in the application.               | `z.boolean().optional().default(false)`|
 
+  **`vehicleFeatures` collection**
+  Each document has an auto-generated ID.
+
+| Field                     | Type                | Description                                                                 | Validation Rules (Zod)                                                              |
+| :------------------------ | :------------------ | :-------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `name`                    | string              | The name of the feature (e.g., "Color", "Transmission").                    | `z.string().min(1)`                                                                 |
+| `description`             | string (optional)   | A short description of the feature.                                         | `z.string().optional()`                                                             |
+| `group`                   | string              | The group this feature belongs to (e.g., "Interior", "Engine").             | `z.string().min(1)`                                                                 |
+| `fieldType`               | string              | The type of form field: `TEXT`, `SELECT`, `CHECKBOX`, `RADIO`.              | `z.enum(['TEXT', 'SELECT', 'CHECKBOX', 'RADIO'])`                                   |
+| `options`                 | array of strings    | An array of string options for `SELECT` and `RADIO` field types.            | `z.array(z.string()).optional()`                                                    |
+| `applicableVehicleTypeIds`| array of strings    | An array of IDs from the `vehicleTypes` collection to which this feature applies. | `z.array(z.string()).min(1)`                                                       |
+| `disabled`                | boolean (optional)  | If `true`, the feature is considered inactive in the application.           | `z.boolean().optional().default(false)`                                             |
+
   **`models` collection**
   Each document has an auto-generated ID.
 

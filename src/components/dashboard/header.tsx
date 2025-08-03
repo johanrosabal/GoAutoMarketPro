@@ -60,6 +60,7 @@ const managementNavItems = [
   { href: "/dashboard/models", label: "Modelos", icon: Car, roles: ["ADMIN"] },
   { href: "/dashboard/special-tags", label: "Special Tags", icon: Tag, roles: ["ADMIN"] },
   { href: "/dashboard/subscription-plans", label: "Subscription Plans", icon: Wallet, roles: ["ADMIN"] },
+  { href: "/dashboard/general-features", label: "General Features", icon: Shapes, roles: ["ADMIN"] },
 ];
 
 export function DashboardHeader() {

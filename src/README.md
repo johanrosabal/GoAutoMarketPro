@@ -214,6 +214,19 @@ Firebase is at the core of the backend functionality.
 | `countryId` | string               | The ID of the country of origin (from `countries` collection).                 |
 | `disabled`  | boolean (optional)   | If `true`, the brand is considered inactive in the application.              |
 
+  **`vehicleFeatures` collection**
+  Each document has an auto-generated ID.
+
+| Field                     | Type                | Description                                                                 |
+| :------------------------ | :------------------ | :-------------------------------------------------------------------------- |
+| `name`                    | string              | The name of the feature (e.g., "Color", "Transmission").                    |
+| `description`             | string (optional)   | A short description of the feature.                                         |
+| `group`                   | string              | The group this feature belongs to (e.g., "Interior", "Engine").             |
+| `fieldType`               | string              | The type of form field: `TEXT`, `SELECT`, `CHECKBOX`, `RADIO`.              |
+| `options`                 | array of strings    | An array of string options for `SELECT` and `RADIO` field types.            |
+| `applicableVehicleTypeIds`| array of strings    | An array of IDs from the `vehicleTypes` collection to which this feature applies. |
+| `disabled`                | boolean (optional)  | If `true`, the feature is considered inactive in the application.           |
+
   **`settings` collection**
   A single document `site_config` holds site-wide settings.
 
