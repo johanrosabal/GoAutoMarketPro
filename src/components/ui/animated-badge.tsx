@@ -31,7 +31,6 @@ export function AnimatedBadge({ baseText, animatedMessages, bgColor, textColor }
     );
   }
 
-  // Calculate animation duration based on the number of messages
   const animationDuration = `${messages.length * 3}s`;
 
   return (

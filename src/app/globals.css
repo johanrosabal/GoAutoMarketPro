@@ -92,7 +92,8 @@ body {
     0%, 25% { transform: translateY(0%); }
     30%, 55% { transform: translateY(-100%); }
     60%, 85% { transform: translateY(-200%); }
-    90%, 100% { transform: translateY(-300%); }
+    90%, 99.9% { transform: translateY(-300%); }
+    100% { transform: translateY(-400%); }
   }
 
   .animate-text-slide {
