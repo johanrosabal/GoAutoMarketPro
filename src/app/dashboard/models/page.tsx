@@ -104,13 +104,6 @@ const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submit
     <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <div className="space-y-4">
-                <FormField control={form.control} name="name" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Model Name</FormLabel>
-                        <FormControl><Input {...field} placeholder="e.g., Corolla, F-150" /></FormControl>
-                        <FormMessage />
-                    </FormItem>
-                )} />
                 <FormField control={form.control} name="brandId" render={({ field }) => (
                     <FormItem>
                         <FormLabel>Brand</FormLabel>
@@ -140,6 +133,13 @@ const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submit
                                 ))}
                             </SelectContent>
                         </Select>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="name" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Model Name</FormLabel>
+                        <FormControl><Input {...field} placeholder="e.g., Corolla, F-150" /></FormControl>
                         <FormMessage />
                     </FormItem>
                 )} />
@@ -435,7 +435,7 @@ export default function ModelsPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={isDetailsDialogOpen} onOpenChange={(isOpen) => { setIsDetailsDialogOpen(isOpen); if(!isOpen) setSelectedModel(null); }}>
+      <Dialog open={isDetailsDialogOpen} onOpenChange={(isOpen) => { if(!isOpen) setSelectedModel(null); setIsDetailsDialogOpen(isOpen); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Model Details</DialogTitle>
@@ -461,3 +461,5 @@ export default function ModelsPage() {
     </div>
   );
 }
+
+    
