@@ -50,6 +50,7 @@ const phoneSchema = z.object({
 const profileFormSchema = z.object({
   fullName: z.string().min(1, "Full name is required."),
   nickname: z.string().optional(),
+  useNicknamePublicly: z.boolean().default(false),
   role: z.enum(["seller", "agency", "service_provider", "buyer"]),
   phoneNumbers: z.array(phoneSchema).optional(),
 });
@@ -61,6 +62,7 @@ interface UserProfile {
   uid: string;
   fullName: string;
   nickname?: string;
+  useNicknamePublicly?: boolean;
   email: string;
   role: string;
   photoURL?: string;
@@ -82,12 +84,13 @@ export default function ProfilePage() {
     defaultValues: {
       fullName: "",
       nickname: "",
+      useNicknamePublicly: false,
       role: "buyer",
       phoneNumbers: [],
     },
   });
 
-  const { fields, append, remove, update } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "phoneNumbers",
   });
@@ -105,6 +108,7 @@ export default function ProfilePage() {
           form.reset({
             fullName: fullProfile.fullName,
             nickname: fullProfile.nickname || "",
+            useNicknamePublicly: fullProfile.useNicknamePublicly || false,
             role: fullProfile.role as ProfileFormValues["role"],
             phoneNumbers: fullProfile.phoneNumbers || [],
           });
@@ -120,8 +124,10 @@ export default function ProfilePage() {
     });
     return () => unsubscribe();
   }, [form]);
+  
+  const displayName = userProfile?.useNicknamePublicly ? userProfile.nickname : userProfile?.fullName;
+  const initials = displayName?.split(' ').map(n => n[0]).join('') || "";
 
-  const initials = userProfile?.fullName.split(' ').map(n => n[0]).join('') || "";
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -156,6 +162,7 @@ export default function ProfilePage() {
       const updatedProfileData = {
         fullName: data.fullName,
         nickname: data.nickname,
+        useNicknamePublicly: data.useNicknamePublicly,
         role: data.role,
         phoneNumbers: data.phoneNumbers,
         photoURL,
@@ -178,6 +185,7 @@ export default function ProfilePage() {
         form.reset({ 
             fullName: userProfile.fullName, 
             nickname: userProfile.nickname || "",
+            useNicknamePublicly: userProfile.useNicknamePublicly || false,
             role: userProfile.role as ProfileFormValues["role"],
             phoneNumbers: userProfile.phoneNumbers || [],
         });
@@ -263,8 +271,8 @@ export default function ProfilePage() {
                       )}
                     </div>
                     
-                    <h1 id="profile-full-name-display" className="text-2xl font-bold">{userProfile.fullName}</h1>
-                    {userProfile.nickname && <p id="profile-nickname-display" className="text-lg text-muted-foreground">@{userProfile.nickname}</p>}
+                    <h1 id="profile-full-name-display" className="text-2xl font-bold">{displayName}</h1>
+                    {userProfile.useNicknamePublicly ? <p id="profile-full-name-private-display" className="text-sm text-muted-foreground">{userProfile.fullName}</p> : userProfile.nickname && <p id="profile-nickname-display" className="text-lg text-muted-foreground">@{userProfile.nickname}</p>}
                     <p id="profile-email-display-static" className="text-sm text-muted-foreground">{userProfile.email}</p>
                     <div id="profile-role-display-badge" className="mt-2 text-sm text-muted-foreground capitalize bg-accent px-3 py-1 rounded-full">{capitalize(userProfile.role)}</div>
                   </div>
@@ -322,6 +330,27 @@ export default function ProfilePage() {
                                         <Input id="nickname-input" placeholder="Johnny" {...field} />
                                     </FormControl>
                                     <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="useNicknamePublicly"
+                                render={({ field }) => (
+                                    <FormItem id="use-nickname-switch-item" className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                        <div className="space-y-0.5">
+                                            <FormLabel htmlFor="use-nickname-switch">Use Nickname Publicly</FormLabel>
+                                            <p className="text-xs text-muted-foreground">
+                                                Display your nickname instead of your full name across the app.
+                                            </p>
+                                        </div>
+                                        <FormControl>
+                                            <Switch
+                                            id="use-nickname-switch"
+                                            checked={field.value}
+                                            onCheckedChange={field.onChange}
+                                            />
+                                        </FormControl>
                                     </FormItem>
                                 )}
                             />
@@ -479,3 +508,6 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+
+    

@@ -52,6 +52,7 @@ export function RegisterForm() {
       nickname: "",
       email: "",
       password: "",
+      role: "buyer",
     },
   });
 
@@ -67,6 +68,7 @@ export function RegisterForm() {
         role: values.role,
         createdAt: new Date(),
         phoneNumbers: [],
+        useNicknamePublicly: false,
       });
 
       toast({
@@ -186,3 +188,5 @@ export function RegisterForm() {
     </Form>
   );
 }
+
+    
