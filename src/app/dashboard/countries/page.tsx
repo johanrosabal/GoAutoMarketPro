@@ -278,6 +278,29 @@ export default function CountriesPage() {
         toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the country." });
     }
   }
+  
+  async function handleDeleteAllCountries() {
+    try {
+      const querySnapshot = await getDocs(countriesCollectionRef);
+      if (querySnapshot.empty) {
+        toast({ title: "No Countries Found", description: "There are no countries to delete." });
+        return;
+      }
+      
+      const batch = writeBatch(db);
+      querySnapshot.docs.forEach(doc => {
+        batch.delete(doc.ref);
+      });
+      
+      await batch.commit();
+      
+      toast({ title: "All Countries Deleted", description: "All country data has been removed." });
+      fetchCountries(); // Refresh the list
+    } catch (error) {
+      console.error("Error deleting all countries:", error);
+      toast({ variant: "destructive", title: "Delete All Failed", description: "Could not delete all countries." });
+    }
+  }
 
 
   return (
@@ -297,6 +320,31 @@ export default function CountriesPage() {
             <Button id="export-countries-button" variant="outline" onClick={handleExport}>
                 <Download className="mr-2 h-4 w-4" /> Export
             </Button>
+             <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button id="delete-all-countries-button" variant="destructive">
+                  <Trash2 className="mr-2 h-4 w-4" /> Delete All
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete all
+                    country data from the database.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive hover:bg-destructive/90"
+                    onClick={handleDeleteAllCountries}
+                  >
+                    Continue
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
                 <Button id="add-country-button">
@@ -478,4 +526,4 @@ export default function CountriesPage() {
     </div>
   );
 
-    
+      
