@@ -72,13 +72,13 @@ interface SpecialTag {
 }
 
 const specialTagFormSchema = z.object({
-  name: z.string().min(1, "Tag name is required."),
+  name: z.string().min(1, "El nombre de la etiqueta es requerido."),
   price: z.preprocess(
     (val) => String(val).replace(/,/g, ''),
-    z.coerce.number({invalid_type_error: "Price must be a number."}).nonnegative("Price cannot be negative.")
+    z.coerce.number({invalid_type_error: "El precio debe ser un número."}).nonnegative("El precio no puede ser negativo.")
   ),
-  bgColor: z.string().min(1, "Background color class is required."),
-  textColor: z.string().min(1, "Text color class is required."),
+  bgColor: z.string().min(1, "La clase de color de fondo es requerida."),
+  textColor: z.string().min(1, "La clase de color de texto es requerida."),
   animatedMessages: z.tuple([
       z.string().optional(),
       z.string().optional(),
@@ -128,14 +128,14 @@ const SpecialTagForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Spe
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="name" render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Tag Name</FormLabel>
-                            <FormControl><Input {...field} placeholder="e.g., Urgent" /></FormControl>
+                            <FormLabel>Nombre de la Etiqueta</FormLabel>
+                            <FormControl><Input {...field} placeholder="Ej: Urgente" /></FormControl>
                             <FormMessage />
                         </FormItem>
                     )} />
                     <FormField control={form.control} name="price" render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Price</FormLabel>
+                            <FormLabel>Precio</FormLabel>
                             <FormControl>
                                 <Input
                                     {...field}
@@ -147,7 +147,7 @@ const SpecialTagForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Spe
                                     }}
                                 />
                             </FormControl>
-                            <FormDescription>Base price in USD.</FormDescription>
+                            <FormDescription>Precio base en USD.</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -156,7 +156,7 @@ const SpecialTagForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Spe
                         name="bgColor"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Background Color</FormLabel>
+                                <FormLabel>Color de Fondo</FormLabel>
                                 <ColorSelector
                                     colorType="bg"
                                     value={field.value}
@@ -171,7 +171,7 @@ const SpecialTagForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Spe
                         name="textColor"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Text Color</FormLabel>
+                                <FormLabel>Color del Texto</FormLabel>
                                 <ColorSelector
                                     colorType="text"
                                     value={field.value}
@@ -185,10 +185,10 @@ const SpecialTagForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Spe
                 </div>
 
                 <div>
-                  <FormLabel>Tag Preview</FormLabel>
+                  <FormLabel>Vista Previa de la Etiqueta</FormLabel>
                   <div className="flex items-center justify-center p-4 border border-dashed mt-2 h-[30px]">
                      <AnimatedBadge 
-                        baseText={watchedName || "Preview"} 
+                        baseText={watchedName || "Vista Previa"} 
                         animatedMessages={watchedAnimatedMessages} 
                         bgColor={watchedBgColor} 
                         textColor={watchedTextColor} 
@@ -197,21 +197,21 @@ const SpecialTagForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Spe
                 </div>
 
                 <div>
-                  <FormLabel>Animated Messages</FormLabel>
+                  <FormLabel>Mensajes Animados</FormLabel>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
                       <FormField control={form.control} name="animatedMessages.0" render={({ field }) => (
-                          <FormItem><FormControl><Input {...field} placeholder="Text 1" /></FormControl><FormMessage /></FormItem>
+                          <FormItem><FormControl><Input {...field} placeholder="Texto 1" /></FormControl><FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name="animatedMessages.1" render={({ field }) => (
-                          <FormItem><FormControl><Input {...field} placeholder="Text 2" /></FormControl><FormMessage /></FormItem>
+                          <FormItem><FormControl><Input {...field} placeholder="Texto 2" /></FormControl><FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name="animatedMessages.2" render={({ field }) => (
-                          <FormItem><FormControl><Input {...field} placeholder="Text 3" /></FormControl><FormMessage /></FormItem>
+                          <FormItem><FormControl><Input {...field} placeholder="Texto 3" /></FormControl><FormMessage /></FormItem>
                       )} />
                   </div>
                 </div>
                 <DialogFooter>
-                    <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+                    <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
                     <Button type="submit">{submitButtonText}</Button>
                 </DialogFooter>
             </form>
@@ -241,8 +241,8 @@ export default function SpecialTagsPage() {
       setTags(tagsList);
       setLoading(false);
     }, (error) => {
-      console.error("Error fetching special tags:", error);
-      toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch special tags data." });
+      console.error("Error al obtener etiquetas especiales:", error);
+      toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de las etiquetas especiales." });
       setLoading(false);
     });
     return () => unsubscribe();
@@ -270,7 +270,7 @@ export default function SpecialTagsPage() {
   const formatCurrency = (amount: number) => {
     const options: Intl.NumberFormatOptions = {
         style: "currency",
-        currency: "USD", // Adjust currency as needed
+        currency: "USD", // Ajustar la moneda según sea necesario
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     };
@@ -288,26 +288,26 @@ export default function SpecialTagsPage() {
       if (isEditing) {
         const tagDocRef = doc(db, "specialTags", selectedTag.id);
         await updateDoc(tagDocRef, tagData);
-        toast({ title: "Tag Updated", description: `${data.name} has been updated.` });
+        toast({ title: "Etiqueta Actualizada", description: `${data.name} ha sido actualizada.` });
       } else {
         await addDoc(collection(db, "specialTags"), tagData);
-        toast({ title: "Tag Added", description: `${data.name} has been added.` });
+        toast({ title: "Etiqueta Añadida", description: `${data.name} ha sido añadida.` });
       }
       setIsFormDialogOpen(false);
       setSelectedTag(null);
     } catch (error) {
-      console.error("Error saving tag:", error);
-      toast({ variant: "destructive", title: "Save Failed", description: "Could not save the special tag." });
+      console.error("Error al guardar la etiqueta:", error);
+      toast({ variant: "destructive", title: "Error al Guardar", description: "No se pudo guardar la etiqueta especial." });
     }
   }
 
   async function handleDeleteTag(tagId: string) {
     try {
       await deleteDoc(doc(db, "specialTags", tagId));
-      toast({ title: "Tag Deleted", description: "The special tag has been removed." });
+      toast({ title: "Etiqueta Eliminada", description: "La etiqueta especial ha sido eliminada." });
     } catch (error) {
-      console.error("Error deleting tag:", error);
-      toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the special tag." });
+      console.error("Error al eliminar la etiqueta:", error);
+      toast({ variant: "destructive", title: "Error al Eliminar", description: "No se pudo eliminar la etiqueta especial." });
     }
   }
 
@@ -317,15 +317,15 @@ export default function SpecialTagsPage() {
     try {
       await updateDoc(tagDocRef, { disabled: newDisabledState });
       toast({
-        title: "Success",
-        description: `Tag has been ${newDisabledState ? 'deactivated' : 'activated'}.`
+        title: "Éxito",
+        description: `La etiqueta ha sido ${newDisabledState ? 'desactivada' : 'activada'}.`
       });
     } catch (error) {
-      console.error("Error updating status:", error);
+      console.error("Error al actualizar el estado:", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Could not update tag status."
+        description: "No se pudo actualizar el estado de la etiqueta."
       });
     }
   }
@@ -334,27 +334,27 @@ export default function SpecialTagsPage() {
     <div id="special-tags-page" className="space-y-8">
       <div id="tags-header" className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Manage Special Tags</h1>
-          <p className="text-muted-foreground">Create and manage special tags for listings.</p>
+          <h1 className="text-3xl font-bold font-headline">Gestionar Etiquetas Especiales</h1>
+          <p className="text-muted-foreground">Crea y gestiona etiquetas especiales para los listados.</p>
         </div>
         <Dialog open={isFormDialogOpen} onOpenChange={(isOpen) => { setIsFormDialogOpen(isOpen); if(!isOpen) setSelectedTag(null); }}>
             <DialogTrigger asChild>
                 <Button id="add-tag-button" onClick={() => setSelectedTag(null)}>
-                  <PlusCircle /> Add Tag
+                  <PlusCircle /> Añadir Etiqueta
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>{selectedTag ? 'Edit Special Tag' : 'Add New Special Tag'}</DialogTitle>
+                    <DialogTitle>{selectedTag ? 'Editar Etiqueta Especial' : 'Añadir Nueva Etiqueta Especial'}</DialogTitle>
                     <DialogDescription>
-                       {selectedTag ? 'Update the details for this special tag.' : 'Enter the details for the new special tag.'}
+                       {selectedTag ? 'Actualiza los detalles de esta etiqueta especial.' : 'Introduce los detalles para la nueva etiqueta especial.'}
                     </DialogDescription>
                 </DialogHeader>
                 <SpecialTagForm 
                     form={form} 
                     onSubmit={onSubmit} 
                     onCancel={() => setIsFormDialogOpen(false)}
-                    submitButtonText={selectedTag ? 'Save Changes' : 'Add Tag'}
+                    submitButtonText={selectedTag ? 'Guardar Cambios' : 'Añadir Etiqueta'}
                 />
             </DialogContent>
         </Dialog>
@@ -364,11 +364,11 @@ export default function SpecialTagsPage() {
         <CardHeader>
           <div className="flex justify-between items-center">
             <div>
-              <CardTitle>Special Tag List</CardTitle>
-              <CardDescription>A list of all special tags available.</CardDescription>
+              <CardTitle>Lista de Etiquetas Especiales</CardTitle>
+              <CardDescription>Una lista de todas las etiquetas especiales disponibles.</CardDescription>
             </div>
             <Input
-              placeholder="Filter by Name..."
+              placeholder="Filtrar por Nombre..."
               value={nameFilter}
               onChange={(e) => setNameFilter(e.target.value)}
               className="max-w-sm"
@@ -379,11 +379,11 @@ export default function SpecialTagsPage() {
           <Table id="tags-table">
             <TableHeader>
               <TableRow>
-                <TableHead>Preview</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead><span className="sr-only">Actions</span></TableHead>
+                <TableHead>Vista Previa</TableHead>
+                <TableHead>Nombre</TableHead>
+                <TableHead>Precio</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -399,7 +399,7 @@ export default function SpecialTagsPage() {
                 ))
               ) : filteredTags.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">No special tags found.</TableCell>
+                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron etiquetas especiales.</TableCell>
                 </TableRow>
               ) : (
                 filteredTags.map(tag => (
@@ -425,7 +425,7 @@ export default function SpecialTagsPage() {
                             )}
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{tag.disabled ? 'Inactive' : 'Active'}</p>
+                            <p>{tag.disabled ? 'Inactiva' : 'Activa'}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
@@ -436,35 +436,35 @@ export default function SpecialTagsPage() {
                           <DropdownMenuTrigger asChild>
                             <Button id={`tag-actions-button-${tag.id}`} aria-haspopup="true" size="icon" variant="ghost">
                               <MoreHorizontal />
-                              <span className="sr-only">Toggle menu</span>
+                              <span className="sr-only">Menú</span>
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => { setSelectedTag(tag); setIsFormDialogOpen(true); }}>
-                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                              <Pencil className="mr-2 h-4 w-4" /> Editar
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleActive(tag)}>
                               {tag.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                              {tag.disabled ? 'Activate' : 'Deactivate'}
+                              {tag.disabled ? 'Activar' : 'Desactivar'}
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
                               </DropdownMenuItem>
                             </AlertDialogTrigger>
                           </DropdownMenuContent>
                         </DropdownMenu>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the tag <span className="font-bold">{tag.name}</span>.
+                              Esta acción no se puede deshacer. Esto eliminará permanentemente la etiqueta <span className="font-bold">{tag.name}</span>.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteTag(tag.id)}>Continue</AlertDialogAction>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteTag(tag.id)}>Continuar</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>

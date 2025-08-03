@@ -71,10 +71,10 @@ interface VehicleType {
   disabled?: boolean;
 }
 
-const optionSchema = z.object({ value: z.string().min(1, "Option cannot be empty.") });
+const optionSchema = z.object({ value: z.string().min(1, "La opción no puede estar vacía.") });
 
 const featureFormSchema = z.object({
-  name: z.string().min(1, "Feature name is required."),
+  name: z.string().min(1, "El nombre de la característica es requerido."),
   description: z.string().optional(),
   group: z.string().optional(),
   fieldType: z.enum(['TEXT', 'SELECT', 'CHECKBOX', 'RADIO']),
@@ -82,7 +82,7 @@ const featureFormSchema = z.object({
   options: z.array(optionSchema).optional(),
   useInputMask: z.boolean().default(false).optional(),
   applicableVehicleTypeIds: z.array(z.string()).refine(value => value.length > 0, {
-    message: "You must select at least one vehicle type.",
+    message: "Debes seleccionar al menos un tipo de vehículo.",
   }),
 }).refine(data => {
     if ((data.fieldType === 'SELECT' || data.fieldType === 'RADIO') && (!data.options || data.options.length < 2)) {
@@ -90,7 +90,7 @@ const featureFormSchema = z.object({
     }
     return true;
 }, {
-    message: "Select and Radio field types must have at least two options.",
+    message: "Los tipos de campo 'Select' y 'Radio' deben tener al menos dos opciones.",
     path: ["options"],
 });
 
@@ -153,10 +153,10 @@ const IconSelector = ({ value, onChange }: { value?: string, onChange: (value: s
     return (
         <Select onValueChange={onChange} defaultValue={value} value={value}>
             <SelectTrigger>
-                <SelectValue placeholder="Select an icon">
+                <SelectValue placeholder="Selecciona un icono">
                     <div className="flex items-center gap-2">
                         {SelectedIcon && <SelectedIcon className="h-4 w-4" />}
-                        {value || 'Select an icon'}
+                        {value || 'Selecciona un icono'}
                     </div>
                 </SelectValue>
             </SelectTrigger>
@@ -199,32 +199,32 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <FormField control={form.control} name="fieldType" render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Field Type</FormLabel>
+                            <FormLabel>Tipo de Campo</FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Select a field type" /></SelectTrigger></FormControl>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un tipo de campo" /></SelectTrigger></FormControl>
                                 <SelectContent>
-                                    <SelectItem value="TEXT">Text Input</SelectItem>
-                                    <SelectItem value="SELECT">Dropdown (Select)</SelectItem>
-                                    <SelectItem value="CHECKBOX">Checkbox</SelectItem>
-                                    <SelectItem value="RADIO">Radio Group</SelectItem>
+                                    <SelectItem value="TEXT">Entrada de Texto</SelectItem>
+                                    <SelectItem value="SELECT">Menú Desplegable (Select)</SelectItem>
+                                    <SelectItem value="CHECKBOX">Casilla de Verificación</SelectItem>
+                                    <SelectItem value="RADIO">Grupo de Opciones (Radio)</SelectItem>
                                 </SelectContent>
                             </Select>
-                            <FormDescription>The kind of input field this feature will use.</FormDescription>
+                            <FormDescription>El tipo de campo que esta característica usará.</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )} />
                     <FormField control={form.control} name="name" render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Feature Name</FormLabel>
-                            <FormControl><Input {...field} placeholder="e.g., Color, Transmission" /></FormControl>
+                            <FormLabel>Nombre de la Característica</FormLabel>
+                            <FormControl><Input {...field} placeholder="Ej: Color, Transmisión" /></FormControl>
                             <FormMessage />
                         </FormItem>
                     )} />
                 </div>
                  <FormField control={form.control} name="description" render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Description</FormLabel>
-                        <FormControl><Textarea {...field} placeholder="A short explanation of the feature." /></FormControl>
+                        <FormLabel>Descripción</FormLabel>
+                        <FormControl><Textarea {...field} placeholder="Una breve explicación de la característica." /></FormControl>
                         <FormMessage />
                     </FormItem>
                 )} />
@@ -234,7 +234,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                     name="icon"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Icon (Optional)</FormLabel>
+                            <FormLabel>Icono (Opcional)</FormLabel>
                             <FormControl>
                                 <IconSelector value={field.value} onChange={field.onChange} />
                             </FormControl>
@@ -269,9 +269,9 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                 {watchedValues.fieldType === 'RADIO' && (
                     <FormField control={form.control} name="group" render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Group</FormLabel>
-                            <FormControl><Input {...field} placeholder="e.g., Interior, Engine" /></FormControl>
-                            <FormDescription>This field is only relevant for Radio Buttons, to group them.</FormDescription>
+                            <FormLabel>Grupo</FormLabel>
+                            <FormControl><Input {...field} placeholder="Ej: Interior, Motor" /></FormControl>
+                            <FormDescription>Este campo solo es relevante para los botones de opción, para agruparlos.</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -280,7 +280,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                 {(watchedValues.fieldType === 'SELECT' || watchedValues.fieldType === 'RADIO') && (
                     <div>
                          <Separator className="my-4"/>
-                        <h3 className="text-lg font-medium mb-2">Options for {watchedValues.fieldType.toLowerCase()}</h3>
+                        <h3 className="text-lg font-medium mb-2">Opciones para {watchedValues.fieldType.toLowerCase()}</h3>
                         <div className="space-y-3">
                             {fields.map((field, index) => (
                                 <div key={field.id} className="flex items-center gap-2">
@@ -289,7 +289,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                                         name={`options.${index}.value`}
                                         render={({ field }) => (
                                             <FormItem className="flex-grow">
-                                                <FormControl><Input {...field} placeholder={`Option ${index + 1}`} /></FormControl>
+                                                <FormControl><Input {...field} placeholder={`Opción ${index + 1}`} /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
@@ -300,7 +300,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                                 </div>
                             ))}
                              <Button type="button" variant="outline" size="sm" onClick={() => append({ value: '' })}>
-                                <PlusCircle className="mr-2 h-4 w-4" /> Add Option
+                                <PlusCircle className="mr-2 h-4 w-4" /> Añadir Opción
                             </Button>
                         </div>
                         <FormMessage>{form.formState.errors.options?.message}</FormMessage>
@@ -309,10 +309,10 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                  <Separator className="my-4"/>
 
                 <div>
-                    <h3 className="text-lg font-medium">Field Preview</h3>
+                    <h3 className="text-lg font-medium">Vista Previa del Campo</h3>
                      <div className="mt-2 p-4 border rounded-md bg-muted/50 min-h-[100px] flex items-center justify-center">
                         <FeatureFieldPreview
-                            name={watchedValues.name || "Field Name"}
+                            name={watchedValues.name || "Nombre del Campo"}
                             fieldType={watchedValues.fieldType}
                             options={watchedValues.options}
                             icon={watchedValues.icon}
@@ -322,7 +322,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
 
                  <Separator className="my-4"/>
                  <div>
-                    <h3 className="text-lg font-medium">Applicable Vehicle Types</h3>
+                    <h3 className="text-lg font-medium">Tipos de Vehículo Aplicables</h3>
                      <FormField
                         control={form.control}
                         name="applicableVehicleTypeIds"
@@ -361,7 +361,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                 </div>
 
                 <DialogFooter>
-                    <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+                    <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
                     <Button type="submit">{submitButtonText}</Button>
                 </DialogFooter>
             </form>
@@ -403,8 +403,8 @@ export default function GeneralFeaturesPage() {
         setFeatures(featuresList);
         setLoading(false);
     }, (error) => {
-        console.error("Error fetching features:", error);
-        toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch features data." });
+        console.error("Error al obtener características:", error);
+        toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de las características." });
         setLoading(false);
     });
 
@@ -449,26 +449,26 @@ export default function GeneralFeaturesPage() {
       if (isEditing) {
         const featureDocRef = doc(db, "vehicleFeatures", selectedFeature.id);
         await updateDoc(featureDocRef, featureData as any);
-        toast({ title: "Feature Updated", description: `${data.name} has been updated.` });
+        toast({ title: "Característica Actualizada", description: `${data.name} ha sido actualizada.` });
       } else {
         await addDoc(collection(db, "vehicleFeatures"), featureData);
-        toast({ title: "Feature Added", description: `${data.name} has been added.` });
+        toast({ title: "Característica Añadida", description: `${data.name} ha sido añadida.` });
       }
       setIsFormDialogOpen(false);
       setSelectedFeature(null);
     } catch (error) {
-      console.error("Error saving feature:", error);
-      toast({ variant: "destructive", title: "Save Failed", description: "Could not save the feature." });
+      console.error("Error al guardar la característica:", error);
+      toast({ variant: "destructive", title: "Error al Guardar", description: "No se pudo guardar la característica." });
     }
   }
 
   async function handleDeleteFeature(featureId: string) {
     try {
       await deleteDoc(doc(db, "vehicleFeatures", featureId));
-      toast({ title: "Feature Deleted", description: "The feature has been removed." });
+      toast({ title: "Característica Eliminada", description: "La característica ha sido eliminada." });
     } catch (error) {
-      console.error("Error deleting feature:", error);
-      toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the feature." });
+      console.error("Error al eliminar la característica:", error);
+      toast({ variant: "destructive", title: "Error al Eliminar", description: "No se pudo eliminar la característica." });
     }
   }
 
@@ -478,15 +478,15 @@ export default function GeneralFeaturesPage() {
     try {
       await updateDoc(featureDocRef, { disabled: newDisabledState });
       toast({
-        title: "Success",
-        description: `Feature has been ${newDisabledState ? 'deactivated' : 'activated'}.`
+        title: "Éxito",
+        description: `La característica ha sido ${newDisabledState ? 'desactivada' : 'activada'}.`
       });
     } catch (error) {
-      console.error("Error updating status:", error);
+      console.error("Error al actualizar el estado:", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Could not update feature status."
+        description: "No se pudo actualizar el estado de la característica."
       });
     }
   }
@@ -495,20 +495,20 @@ export default function GeneralFeaturesPage() {
     <div id="general-features-page" className="space-y-8">
       <div id="features-header" className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Manage General Features</h1>
-          <p className="text-muted-foreground">Define custom features for different vehicle types.</p>
+          <h1 className="text-3xl font-bold font-headline">Gestionar Características Generales</h1>
+          <p className="text-muted-foreground">Define características personalizadas para los diferentes tipos de vehículo.</p>
         </div>
         <Dialog open={isFormDialogOpen} onOpenChange={(isOpen) => { setIsFormDialogOpen(isOpen); if(!isOpen) setSelectedFeature(null); }}>
             <DialogTrigger asChild>
                 <Button id="add-feature-button" onClick={() => setSelectedFeature(null)}>
-                  <PlusCircle /> Add Feature
+                  <PlusCircle /> Añadir Característica
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-3xl">
                 <DialogHeader>
-                    <DialogTitle>{selectedFeature ? 'Edit Feature' : 'Add New Feature'}</DialogTitle>
+                    <DialogTitle>{selectedFeature ? 'Editar Característica' : 'Añadir Nueva Característica'}</DialogTitle>
                     <DialogDescription>
-                       {selectedFeature ? 'Update the details for this feature.' : 'Enter the details for the new feature.'}
+                       {selectedFeature ? 'Actualiza los detalles de esta característica.' : 'Introduce los detalles para la nueva característica.'}
                     </DialogDescription>
                 </DialogHeader>
                 <FeatureForm 
@@ -516,7 +516,7 @@ export default function GeneralFeaturesPage() {
                     onSubmit={onSubmit} 
                     onCancel={() => setIsFormDialogOpen(false)}
                     vehicleTypes={vehicleTypes}
-                    submitButtonText={selectedFeature ? 'Save Changes' : 'Add Feature'}
+                    submitButtonText={selectedFeature ? 'Guardar Cambios' : 'Añadir Característica'}
                 />
             </DialogContent>
         </Dialog>
@@ -524,19 +524,19 @@ export default function GeneralFeaturesPage() {
 
       <Card id="feature-list-card" className="w-full">
         <CardHeader>
-          <CardTitle>Feature List</CardTitle>
-          <CardDescription>A list of all defined vehicle features.</CardDescription>
+          <CardTitle>Lista de Características</CardTitle>
+          <CardDescription>Una lista de todas las características de vehículo definidas.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table id="features-table">
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Group</TableHead>
-                <TableHead>Field Type</TableHead>
-                <TableHead>Applies To</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead><span className="sr-only">Actions</span></TableHead>
+                <TableHead>Nombre</TableHead>
+                <TableHead>Grupo</TableHead>
+                <TableHead>Tipo de Campo</TableHead>
+                <TableHead>Aplica A</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -553,7 +553,7 @@ export default function GeneralFeaturesPage() {
                 ))
               ) : features.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">No features found.</TableCell>
+                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron características.</TableCell>
                 </TableRow>
               ) : (
                 features.map(feature => (
@@ -574,7 +574,7 @@ export default function GeneralFeaturesPage() {
                               <CheckCircle className="h-5 w-5 text-green-500" />
                             )}
                           </TooltipTrigger>
-                          <TooltipContent><p>{feature.disabled ? 'Inactive' : 'Active'}</p></TooltipContent>
+                          <TooltipContent><p>{feature.disabled ? 'Inactiva' : 'Activa'}</p></TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
                     </TableCell>
@@ -584,35 +584,35 @@ export default function GeneralFeaturesPage() {
                           <DropdownMenuTrigger asChild>
                             <Button id={`feature-actions-button-${feature.id}`} aria-haspopup="true" size="icon" variant="ghost">
                               <MoreHorizontal />
-                              <span className="sr-only">Toggle menu</span>
+                              <span className="sr-only">Menú</span>
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => { setSelectedFeature(feature); setIsFormDialogOpen(true); }}>
-                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                              <Pencil className="mr-2 h-4 w-4" /> Editar
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleActive(feature)}>
                               {feature.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                              {feature.disabled ? 'Activate' : 'Deactivate'}
+                              {feature.disabled ? 'Activar' : 'Desactivar'}
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
                               </DropdownMenuItem>
                             </AlertDialogTrigger>
                           </DropdownMenuContent>
                         </DropdownMenu>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the feature <span className="font-bold">{feature.name}</span>.
+                              Esta acción no se puede deshacer. Esto eliminará permanentemente la característica <span className="font-bold">{feature.name}</span>.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteFeature(feature.id)}>Continue</AlertDialogAction>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteFeature(feature.id)}>Continuar</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>

@@ -89,26 +89,26 @@ interface SubscriptionPlan {
 }
 
 const featureSchema = z.object({
-    name: z.string().min(1, "Feature name is required."),
+    name: z.string().min(1, "El nombre de la característica es requerido."),
     price: z.preprocess(
       (val) => String(val).replace(/,/g, ''),
-      z.coerce.number({invalid_type_error: "Price must be a number."}).nonnegative("Price cannot be negative.")
+      z.coerce.number({invalid_type_error: "El precio debe ser un número."}).nonnegative("El precio no puede ser negativo.")
     ),
 });
 
 const planFormSchema = z.object({
-  name: z.string().min(1, "Plan name is required."),
+  name: z.string().min(1, "El nombre del plan es requerido."),
   price: z.preprocess(
     (val) => String(val).replace(/,/g, ''),
-    z.coerce.number({invalid_type_error: "Price must be a number."}).nonnegative("Price cannot be negative.")
+    z.coerce.number({invalid_type_error: "El precio debe ser un número."}).nonnegative("El precio no puede ser negativo.")
   ),
-  period: z.enum(['DIA', 'SEMANA', 'MES'], { required_error: "Period is required." }),
-  duration: z.coerce.number().int().min(1, "Duration must be at least 1."),
+  period: z.enum(['DIA', 'SEMANA', 'MES'], { required_error: "El período es requerido." }),
+  duration: z.coerce.number().int().min(1, "La duración debe ser de al menos 1."),
   isDefault: z.boolean().default(false),
-  description: z.string().min(1, "Description is required."),
+  description: z.string().min(1, "La descripción es requerida."),
   features: z.array(featureSchema),
   applicableVehicleTypeIds: z.array(z.string()).refine(value => value.some(item => item), {
-    message: "You have to select at least one vehicle type.",
+    message: "Debes seleccionar al menos un tipo de vehículo.",
   }),
 });
 
@@ -145,28 +145,28 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <FormField control={form.control} name="name" render={({ field }) => (
                         <FormItem className="lg:col-span-3">
-                            <FormLabel>Plan Name</FormLabel>
+                            <FormLabel>Nombre del Plan</FormLabel>
                             <FormControl><Input {...field} /></FormControl>
                             <FormMessage />
                         </FormItem>
                     )} />
                     <FormField control={form.control} name="price" render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Base Price</FormLabel>
+                            <FormLabel>Precio Base</FormLabel>
                              <FormControl><Input {...field} type="text" className="text-right" onChange={(e) => field.onChange(formatCurrencyInput(e.target.value))} /></FormControl>
-                            <FormDescription>Base price in USD.</FormDescription>
+                            <FormDescription>Precio base en USD.</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )} />
                      <FormField control={form.control} name="period" render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Period</FormLabel>
+                            <FormLabel>Período</FormLabel>
                              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Select a period" /></SelectTrigger></FormControl>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un período" /></SelectTrigger></FormControl>
                                 <SelectContent>
-                                    <SelectItem value="DIA">Day</SelectItem>
-                                    <SelectItem value="SEMANA">Week</SelectItem>
-                                    <SelectItem value="MES">Month</SelectItem>
+                                    <SelectItem value="DIA">Día</SelectItem>
+                                    <SelectItem value="SEMANA">Semana</SelectItem>
+                                    <SelectItem value="MES">Mes</SelectItem>
                                 </SelectContent>
                             </Select>
                             <FormMessage />
@@ -174,14 +174,14 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
                     )} />
                      <FormField control={form.control} name="duration" render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Duration</FormLabel>
+                            <FormLabel>Duración</FormLabel>
                             <FormControl><Input type="number" min="1" {...field} onChange={e => field.onChange(Math.abs(parseInt(e.target.value, 10)) || 1)} /></FormControl>
                             <FormMessage />
                         </FormItem>
                     )} />
                     <FormField control={form.control} name="description" render={({ field }) => (
                         <FormItem className="lg:col-span-3">
-                            <FormLabel>Description</FormLabel>
+                            <FormLabel>Descripción</FormLabel>
                             <FormControl><Textarea {...field} /></FormControl>
                             <FormMessage />
                         </FormItem>
@@ -189,8 +189,8 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
                      <FormField control={form.control} name="isDefault" render={({ field }) => (
                         <FormItem className="lg:col-span-3 flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
                            <div className="space-y-0.5">
-                            <FormLabel>Default Plan</FormLabel>
-                            <FormDescription>Set this plan as the default option.</FormDescription>
+                            <FormLabel>Plan por Defecto</FormLabel>
+                            <FormDescription>Establecer este plan como la opción por defecto.</FormDescription>
                            </div>
                            <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                         </FormItem>
@@ -200,21 +200,21 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
                 <Separator />
 
                 <div>
-                    <h3 className="text-lg font-medium">Features</h3>
+                    <h3 className="text-lg font-medium">Características</h3>
                     <div className="space-y-4 pt-2">
                         {fields.map((field, index) => (
                            <div key={field.id} className="flex items-start gap-4 p-3 border rounded-lg">
                                 <div className="grid grid-cols-2 gap-4 flex-grow">
                                      <FormField control={form.control} name={`features.${index}.name`} render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Feature Name</FormLabel>
+                                            <FormLabel>Nombre de la Característica</FormLabel>
                                             <FormControl><Input {...field} /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )} />
                                      <FormField control={form.control} name={`features.${index}.price`} render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Price</FormLabel>
+                                            <FormLabel>Precio</FormLabel>
                                             <FormControl><Input {...field} type="text" className="text-right" onChange={(e) => field.onChange(formatCurrencyInput(String(e.target.value)))} /></FormControl>
                                             <FormMessage />
                                         </FormItem>
@@ -226,7 +226,7 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
                            </div>
                         ))}
                         <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: 0 })}>
-                            <PlusCircle className="mr-2 h-4 w-4" /> Add Feature
+                            <PlusCircle className="mr-2 h-4 w-4" /> Añadir Característica
                         </Button>
                          <FormMessage>{form.formState.errors.features?.message}</FormMessage>
                     </div>
@@ -235,7 +235,7 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
                 <Separator />
                 
                 <div>
-                    <h3 className="text-lg font-medium">Applicable Vehicle Types</h3>
+                    <h3 className="text-lg font-medium">Tipos de Vehículo Aplicables</h3>
                      <FormField
                         control={form.control}
                         name="applicableVehicleTypeIds"
@@ -284,7 +284,7 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
 
 
                 <DialogFooter>
-                    <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+                    <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
                     <Button type="submit">{submitButtonText}</Button>
                 </DialogFooter>
             </form>
@@ -332,8 +332,8 @@ export default function SubscriptionPlansPage() {
       setPlans(plansList);
       setLoading(false);
     }, (error) => {
-      console.error("Error fetching plans:", error);
-      toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch subscription plans." });
+      console.error("Error al obtener planes:", error);
+      toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los planes de suscripción." });
       setLoading(false);
     });
     return () => plansUnsub();
@@ -369,10 +369,10 @@ export default function SubscriptionPlansPage() {
   const handleClonePlan = (plan: SubscriptionPlan) => {
     const clonedData = {
         ...plan,
-        name: `${plan.name} (Copy)`,
-        isDefault: false, // Cloned plan shouldn't be default
+        name: `${plan.name} (Copia)`,
+        isDefault: false, // El plan clonado no debe ser el predeterminado
     };
-    setSelectedPlan(clonedData as SubscriptionPlan); // Cast as it doesn't have an ID yet
+    setSelectedPlan(clonedData as SubscriptionPlan); // Se convierte ya que aún no tiene ID
     setIsFormDialogOpen(true);
   };
 
@@ -387,7 +387,7 @@ export default function SubscriptionPlansPage() {
     try {
         const batch = writeBatch(db);
 
-        // If setting this plan as default, unset any other default plan
+        // Si se establece este plan como predeterminado, desmarcar cualquier otro plan predeterminado
         if (data.isDefault) {
             const q = query(collection(db, "subscriptionPlans"), where("isDefault", "==", true));
             const querySnapshot = await getDocs(q);
@@ -401,29 +401,29 @@ export default function SubscriptionPlansPage() {
       if (isEditing) {
         const planDocRef = doc(db, "subscriptionPlans", selectedPlan.id);
         batch.update(planDocRef, planData);
-        toast({ title: "Plan Updated", description: `${data.name} has been updated.` });
+        toast({ title: "Plan Actualizado", description: `${data.name} ha sido actualizado.` });
       } else {
         const newPlanRef = doc(collection(db, "subscriptionPlans"));
         batch.set(newPlanRef, planData);
-        toast({ title: "Plan Added", description: `${data.name} has been added.` });
+        toast({ title: "Plan Añadido", description: `${data.name} ha sido añadido.` });
       }
       
       await batch.commit();
       setIsFormDialogOpen(false);
       setSelectedPlan(null);
     } catch (error) {
-      console.error("Error saving plan:", error);
-      toast({ variant: "destructive", title: "Save Failed", description: "Could not save the subscription plan." });
+      console.error("Error al guardar el plan:", error);
+      toast({ variant: "destructive", title: "Error al Guardar", description: "No se pudo guardar el plan de suscripción." });
     }
   }
 
   async function handleDeletePlan(planId: string) {
     try {
       await deleteDoc(doc(db, "subscriptionPlans", planId));
-      toast({ title: "Plan Deleted", description: "The plan has been removed." });
+      toast({ title: "Plan Eliminado", description: "El plan ha sido eliminado." });
     } catch (error) {
-      console.error("Error deleting plan:", error);
-      toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the plan." });
+      console.error("Error al eliminar el plan:", error);
+      toast({ variant: "destructive", title: "Error al Eliminar", description: "No se pudo eliminar el plan." });
     }
   }
 
@@ -433,15 +433,15 @@ export default function SubscriptionPlansPage() {
     try {
       await updateDoc(planDocRef, { disabled: newDisabledState });
       toast({
-        title: "Success",
-        description: `Plan has been ${newDisabledState ? 'deactivated' : 'activated'}.`
+        title: "Éxito",
+        description: `El plan ha sido ${newDisabledState ? 'desactivado' : 'activado'}.`
       });
     } catch (error) {
-      console.error("Error updating status:", error);
+      console.error("Error al actualizar el estado:", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Could not update plan status."
+        description: "No se pudo actualizar el estado del plan."
       });
     }
   }
@@ -450,20 +450,20 @@ export default function SubscriptionPlansPage() {
     <div id="subscription-plans-page" className="space-y-8">
       <div id="plans-header" className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Manage Subscription Plans</h1>
-          <p className="text-muted-foreground">Create and manage subscription plans for listings.</p>
+          <h1 className="text-3xl font-bold font-headline">Gestionar Planes de Suscripción</h1>
+          <p className="text-muted-foreground">Crea y gestiona los planes de suscripción para los listados.</p>
         </div>
         <Dialog open={isFormDialogOpen} onOpenChange={(isOpen) => { setIsFormDialogOpen(isOpen); if(!isOpen) setSelectedPlan(null); }}>
             <DialogTrigger asChild>
                 <Button id="add-plan-button" onClick={() => setSelectedPlan(null)}>
-                  <PlusCircle /> Add Plan
+                  <PlusCircle /> Añadir Plan
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-4xl">
                 <DialogHeader>
-                    <DialogTitle>{selectedPlan?.id ? 'Edit Plan' : 'Add New Plan'}</DialogTitle>
+                    <DialogTitle>{selectedPlan?.id ? 'Editar Plan' : 'Añadir Nuevo Plan'}</DialogTitle>
                     <DialogDescription>
-                       {selectedPlan?.id ? 'Update the details for this subscription plan.' : 'Enter the details for the new subscription plan.'}
+                       {selectedPlan?.id ? 'Actualiza los detalles de este plan de suscripción.' : 'Introduce los detalles para el nuevo plan de suscripción.'}
                     </DialogDescription>
                 </DialogHeader>
                 <PlanForm 
@@ -471,7 +471,7 @@ export default function SubscriptionPlansPage() {
                     onSubmit={onSubmit} 
                     onCancel={() => setIsFormDialogOpen(false)}
                     vehicleTypes={vehicleTypes}
-                    submitButtonText={selectedPlan?.id ? 'Save Changes' : 'Add Plan'}
+                    submitButtonText={selectedPlan?.id ? 'Guardar Cambios' : 'Añadir Plan'}
                 />
             </DialogContent>
         </Dialog>
@@ -481,11 +481,11 @@ export default function SubscriptionPlansPage() {
         <CardHeader>
           <div className="flex justify-between items-center">
             <div>
-              <CardTitle>Subscription Plan List</CardTitle>
-              <CardDescription>A list of all available subscription plans.</CardDescription>
+              <CardTitle>Lista de Planes de Suscripción</CardTitle>
+              <CardDescription>Una lista de todos los planes de suscripción disponibles.</CardDescription>
             </div>
             <Input
-              placeholder="Filter by Name..."
+              placeholder="Filtrar por Nombre..."
               value={nameFilter}
               onChange={(e) => setNameFilter(e.target.value)}
               className="max-w-sm"
@@ -496,12 +496,12 @@ export default function SubscriptionPlansPage() {
           <Table id="plans-table">
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Duration</TableHead>
-                <TableHead>Default</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead><span className="sr-only">Actions</span></TableHead>
+                <TableHead>Nombre</TableHead>
+                <TableHead>Precio</TableHead>
+                <TableHead>Duración</TableHead>
+                <TableHead>Por Defecto</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -518,7 +518,7 @@ export default function SubscriptionPlansPage() {
                 ))
               ) : filteredPlans.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">No plans found.</TableCell>
+                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron planes.</TableCell>
                 </TableRow>
               ) : (
                 filteredPlans.map(plan => (
@@ -533,7 +533,7 @@ export default function SubscriptionPlansPage() {
                                     <TooltipTrigger>
                                         <CheckCircle className="h-5 w-5 text-primary" />
                                     </TooltipTrigger>
-                                    <TooltipContent><p>Default Plan</p></TooltipContent>
+                                    <TooltipContent><p>Plan por Defecto</p></TooltipContent>
                                 </Tooltip>
                              </TooltipProvider>
                         )}
@@ -549,7 +549,7 @@ export default function SubscriptionPlansPage() {
                             )}
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{plan.disabled ? 'Inactive' : 'Active'}</p>
+                            <p>{plan.disabled ? 'Inactivo' : 'Activo'}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
@@ -560,41 +560,41 @@ export default function SubscriptionPlansPage() {
                           <DropdownMenuTrigger asChild>
                             <Button id={`plan-actions-button-${plan.id}`} aria-haspopup="true" size="icon" variant="ghost">
                               <MoreHorizontal />
-                              <span className="sr-only">Toggle menu</span>
+                              <span className="sr-only">Menú</span>
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                              <DropdownMenuItem onClick={() => { setSelectedPlan(plan); setIsDetailsDialogOpen(true); }}>
-                              <Eye className="mr-2 h-4 w-4" /> Details
+                              <Eye className="mr-2 h-4 w-4" /> Detalles
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => { setSelectedPlan(plan); setIsFormDialogOpen(true); }}>
-                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                              <Pencil className="mr-2 h-4 w-4" /> Editar
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleClonePlan(plan)}>
-                              <Copy className="mr-2 h-4 w-4" /> Clone
+                              <Copy className="mr-2 h-4 w-4" /> Clonar
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleActive(plan)}>
                               {plan.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                              {plan.disabled ? 'Activate' : 'Deactivate'}
+                              {plan.disabled ? 'Activar' : 'Desactivar'}
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
                               </DropdownMenuItem>
                             </AlertDialogTrigger>
                           </DropdownMenuContent>
                         </DropdownMenu>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the plan <span className="font-bold">{plan.name}</span>.
+                              Esta acción no se puede deshacer. Esto eliminará permanentemente el plan <span className="font-bold">{plan.name}</span>.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeletePlan(plan.id)}>Continue</AlertDialogAction>
+                            <AlertDialogAction onClick={() => handleDeletePlan(plan.id)}>Continuar</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -610,34 +610,34 @@ export default function SubscriptionPlansPage() {
       <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Plan Details: {selectedPlan?.name}</DialogTitle>
+            <DialogTitle>Detalles del Plan: {selectedPlan?.name}</DialogTitle>
              <DialogDescription>{selectedPlan?.description}</DialogDescription>
           </DialogHeader>
           {selectedPlan && (
              <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-4">
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
                     <div>
-                        <p className="font-medium text-muted-foreground">Price</p>
+                        <p className="font-medium text-muted-foreground">Precio</p>
                         <p className="text-lg font-semibold">{formatCurrency(selectedPlan.price)}</p>
                     </div>
                      <div>
-                        <p className="font-medium text-muted-foreground">Duration</p>
+                        <p className="font-medium text-muted-foreground">Duración</p>
                         <p>{selectedPlan.duration} {selectedPlan.period.toLowerCase()}{selectedPlan.duration > 1 && 's'}</p>
                     </div>
                      <div>
-                        <p className="font-medium text-muted-foreground">Status</p>
-                        <Badge variant={selectedPlan.disabled ? "outline" : "default"}>{selectedPlan.disabled ? "Inactive" : "Active"}</Badge>
+                        <p className="font-medium text-muted-foreground">Estado</p>
+                        <Badge variant={selectedPlan.disabled ? "outline" : "default"}>{selectedPlan.disabled ? "Inactivo" : "Activo"}</Badge>
                     </div>
                     {selectedPlan.isDefault && (
                         <div>
-                            <p className="font-medium text-muted-foreground">Default Plan</p>
-                            <Badge variant="secondary">Yes</Badge>
+                            <p className="font-medium text-muted-foreground">Plan por Defecto</p>
+                            <Badge variant="secondary">Sí</Badge>
                         </div>
                     )}
                 </div>
                 <Separator />
                 <div>
-                    <h4 className="font-medium mb-2">Features Included</h4>
+                    <h4 className="font-medium mb-2">Características Incluidas</h4>
                     <ul className="space-y-2 text-sm">
                         {selectedPlan.features.map((feature, index) => (
                             <li key={index} className="flex justify-between items-center">
@@ -649,21 +649,20 @@ export default function SubscriptionPlansPage() {
                 </div>
                 <Separator />
                  <div>
-                    <h4 className="font-medium mb-2">Applicable Vehicle Types</h4>
+                    <h4 className="font-medium mb-2">Tipos de Vehículo Aplicables</h4>
                     <div className="flex flex-wrap gap-2">
                         {selectedPlan.applicableVehicleTypeIds.map(typeId => (
-                            <Badge key={typeId} variant="outline">{vehicleTypesMap.get(typeId) || "Unknown Type"}</Badge>
+                            <Badge key={typeId} variant="outline">{vehicleTypesMap.get(typeId) || "Tipo Desconocido"}</Badge>
                         ))}
                     </div>
                 </div>
              </div>
           )}
            <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Close</Button>
+            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
-

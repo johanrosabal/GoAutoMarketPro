@@ -84,9 +84,9 @@ interface Model {
 }
 
 const modelFormSchema = z.object({
-  name: z.string().min(1, "Model name is required."),
-  brandId: z.string().min(1, "Brand is required."),
-  vehicleTypeId: z.string().min(1, "Vehicle type is required."),
+  name: z.string().min(1, "El nombre del modelo es requerido."),
+  brandId: z.string().min(1, "La marca es requerida."),
+  vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
 });
 
 type ModelFormValues = z.infer<typeof modelFormSchema>;
@@ -106,10 +106,10 @@ const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submit
             <div className="space-y-4">
                 <FormField control={form.control} name="brandId" render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Brand</FormLabel>
+                        <FormLabel>Marca</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
                             <FormControl>
-                                <SelectTrigger><SelectValue placeholder="Select a brand" /></SelectTrigger>
+                                <SelectTrigger><SelectValue placeholder="Selecciona una marca" /></SelectTrigger>
                             </FormControl>
                             <SelectContent>
                                 {brands.map(brand => (
@@ -122,10 +122,10 @@ const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submit
                 )} />
                 <FormField control={form.control} name="vehicleTypeId" render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Vehicle Type</FormLabel>
+                        <FormLabel>Tipo de Vehículo</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
                             <FormControl>
-                                <SelectTrigger><SelectValue placeholder="Select a vehicle type" /></SelectTrigger>
+                                <SelectTrigger><SelectValue placeholder="Selecciona un tipo de vehículo" /></SelectTrigger>
                             </FormControl>
                             <SelectContent>
                                 {vehicleTypes.map(type => (
@@ -138,14 +138,14 @@ const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submit
                 )} />
                 <FormField control={form.control} name="name" render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Model Name</FormLabel>
-                        <FormControl><Input {...field} placeholder="e.g., Corolla, F-150" /></FormControl>
+                        <FormLabel>Nombre del Modelo</FormLabel>
+                        <FormControl><Input {...field} placeholder="Ej: Corolla, F-150" /></FormControl>
                         <FormMessage />
                     </FormItem>
                 )} />
             </div>
             <DialogFooter>
-                <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+                <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
                 <Button type="submit">{submitButtonText}</Button>
             </DialogFooter>
         </form>
@@ -193,8 +193,8 @@ export default function ModelsPage() {
       setModels(list);
       setLoading(false);
     }, (error) => {
-      console.error("Error fetching models:", error);
-      toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch model data." });
+      console.error("Error al obtener modelos:", error);
+      toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de los modelos." });
       setLoading(false);
     });
     return () => modelsUnsub();
@@ -240,26 +240,26 @@ export default function ModelsPage() {
       if (isEditing) {
         const modelDocRef = doc(db, "models", selectedModel.id);
         await updateDoc(modelDocRef, modelData);
-        toast({ title: "Model Updated", description: `${data.name} has been updated.` });
+        toast({ title: "Modelo Actualizado", description: `${data.name} ha sido actualizado.` });
       } else {
         await addDoc(collection(db, "models"), modelData);
-        toast({ title: "Model Added", description: `${data.name} has been added.` });
+        toast({ title: "Modelo Añadido", description: `${data.name} ha sido añadido.` });
       }
       setIsFormDialogOpen(false);
       setSelectedModel(null);
     } catch (error) {
-      console.error("Error saving model:", error);
-      toast({ variant: "destructive", title: "Save Failed", description: "Could not save the model." });
+      console.error("Error al guardar el modelo:", error);
+      toast({ variant: "destructive", title: "Error al Guardar", description: "No se pudo guardar el modelo." });
     }
   }
 
   async function handleDeleteModel(modelId: string) {
     try {
       await deleteDoc(doc(db, "models", modelId));
-      toast({ title: "Model Deleted", description: "The model has been removed." });
+      toast({ title: "Modelo Eliminado", description: "El modelo ha sido eliminado." });
     } catch (error) {
-      console.error("Error deleting model:", error);
-      toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the model." });
+      console.error("Error al eliminar el modelo:", error);
+      toast({ variant: "destructive", title: "Error al Eliminar", description: "No se pudo eliminar el modelo." });
     }
   }
 
@@ -269,15 +269,15 @@ export default function ModelsPage() {
     try {
       await updateDoc(modelDocRef, { disabled: newDisabledState });
       toast({
-        title: "Success",
-        description: `Model has been ${newDisabledState ? 'deactivated' : 'activated'}.`
+        title: "Éxito",
+        description: `El modelo ha sido ${newDisabledState ? 'desactivado' : 'activado'}.`
       });
     } catch (error) {
-      console.error("Error updating status:", error);
+      console.error("Error al actualizar el estado:", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Could not update model status."
+        description: "No se pudo actualizar el estado del modelo."
       });
     }
   }
@@ -292,20 +292,20 @@ export default function ModelsPage() {
     <div id="models-page" className="space-y-8">
       <div id="models-header" className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Manage Models</h1>
-          <p className="text-muted-foreground">Add, edit, and manage vehicle models.</p>
+          <h1 className="text-3xl font-bold font-headline">Gestionar Modelos</h1>
+          <p className="text-muted-foreground">Añade, edita y gestiona los modelos de vehículos.</p>
         </div>
         <Dialog open={isFormDialogOpen} onOpenChange={(isOpen) => { setIsFormDialogOpen(isOpen); if(!isOpen) setSelectedModel(null); }}>
             <DialogTrigger asChild>
                 <Button id="add-model-button" onClick={() => handleOpenDialog(null, 'form')}>
-                  <PlusCircle /> Add Model
+                  <PlusCircle /> Añadir Modelo
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>{selectedModel ? 'Edit Model' : 'Add New Model'}</DialogTitle>
+                    <DialogTitle>{selectedModel ? 'Editar Modelo' : 'Añadir Nuevo Modelo'}</DialogTitle>
                     <DialogDescription>
-                       {selectedModel ? 'Update the details for this model.' : 'Enter the details for the new model.'}
+                       {selectedModel ? 'Actualiza los detalles de este modelo.' : 'Introduce los detalles para el nuevo modelo.'}
                     </DialogDescription>
                 </DialogHeader>
                 <ModelForm 
@@ -314,7 +314,7 @@ export default function ModelsPage() {
                     onCancel={() => setIsFormDialogOpen(false)}
                     brands={brands}
                     vehicleTypes={vehicleTypes}
-                    submitButtonText={selectedModel ? 'Save Changes' : 'Add Model'}
+                    submitButtonText={selectedModel ? 'Guardar Cambios' : 'Añadir Modelo'}
                 />
             </DialogContent>
         </Dialog>
@@ -324,12 +324,12 @@ export default function ModelsPage() {
         <CardHeader>
           <div className="flex justify-between items-center">
             <div>
-              <CardTitle>Model List</CardTitle>
-              <CardDescription>A list of all registered vehicle models.</CardDescription>
+              <CardTitle>Lista de Modelos</CardTitle>
+              <CardDescription>Una lista de todos los modelos de vehículos registrados.</CardDescription>
             </div>
             <div className="flex gap-2">
               <Input
-                placeholder="Filter by Name..."
+                placeholder="Filtrar por Nombre..."
                 value={nameFilter}
                 onChange={(e) => setNameFilter(e.target.value)}
                 className="max-w-sm"
@@ -341,11 +341,11 @@ export default function ModelsPage() {
           <Table id="models-table">
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Brand</TableHead>
-                <TableHead>Vehicle Type</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead><span className="sr-only">Actions</span></TableHead>
+                <TableHead>Nombre</TableHead>
+                <TableHead>Marca</TableHead>
+                <TableHead>Tipo de Vehículo</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -361,7 +361,7 @@ export default function ModelsPage() {
                 ))
               ) : filteredModels.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">No models found.</TableCell>
+                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron modelos.</TableCell>
                 </TableRow>
               ) : (
                 filteredModels.map(model => (
@@ -380,7 +380,7 @@ export default function ModelsPage() {
                             )}
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{model.disabled ? 'Inactive' : 'Active'}</p>
+                            <p>{model.disabled ? 'Inactivo' : 'Activo'}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
@@ -391,38 +391,38 @@ export default function ModelsPage() {
                           <DropdownMenuTrigger asChild>
                             <Button id={`model-actions-button-${model.id}`} aria-haspopup="true" size="icon" variant="ghost">
                               <MoreHorizontal />
-                              <span className="sr-only">Toggle menu</span>
+                              <span className="sr-only">Menú</span>
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => handleOpenDialog(model, 'details')}>
-                              <Eye className="mr-2 h-4 w-4" /> Details
+                              <Eye className="mr-2 h-4 w-4" /> Detalles
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleOpenDialog(model, 'form')}>
-                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                              <Pencil className="mr-2 h-4 w-4" /> Editar
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleActive(model)}>
                               {model.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                              {model.disabled ? 'Activate' : 'Deactivate'}
+                              {model.disabled ? 'Activar' : 'Desactivar'}
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
                               </DropdownMenuItem>
                             </AlertDialogTrigger>
                           </DropdownMenuContent>
                         </DropdownMenu>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the model <span className="font-bold">{model.name}</span>.
+                              Esta acción no se puede deshacer. Esto eliminará permanentemente el modelo <span className="font-bold">{model.name}</span>.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteModel(model.id)}>Continue</AlertDialogAction>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteModel(model.id)}>Continuar</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -438,28 +438,26 @@ export default function ModelsPage() {
       <Dialog open={isDetailsDialogOpen} onOpenChange={(isOpen) => { if(!isOpen) setSelectedModel(null); setIsDetailsDialogOpen(isOpen); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Model Details</DialogTitle>
-            <DialogDescription>Viewing full details for {selectedModel?.name}.</DialogDescription>
+            <DialogTitle>Detalles del Modelo</DialogTitle>
+            <DialogDescription>Viendo los detalles completos de {selectedModel?.name}.</DialogDescription>
           </DialogHeader>
           {selectedModel && (
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-              <p className="font-medium text-muted-foreground">Name</p>
+              <p className="font-medium text-muted-foreground">Nombre</p>
               <p>{selectedModel.name}</p>
-              <p className="font-medium text-muted-foreground">Brand</p>
+              <p className="font-medium text-muted-foreground">Marca</p>
               <p>{brandsMap.get(selectedModel.brandId) || 'N/A'}</p>
-              <p className="font-medium text-muted-foreground">Vehicle Type</p>
+              <p className="font-medium text-muted-foreground">Tipo de Vehículo</p>
               <p>{typesMap.get(selectedModel.vehicleTypeId) || 'N/A'}</p>
-              <p className="font-medium text-muted-foreground">Status</p>
-              <p>{selectedModel.disabled ? "Inactive" : "Active"}</p>
+              <p className="font-medium text-muted-foreground">Estado</p>
+              <p>{selectedModel.disabled ? "Inactivo" : "Activo"}</p>
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Close</Button>
+            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
-
-    

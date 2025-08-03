@@ -81,8 +81,8 @@ interface Brand {
 }
 
 const brandFormSchema = z.object({
-  name: z.string().min(1, "Brand name is required."),
-  countryId: z.string().min(1, "Country is required."),
+  name: z.string().min(1, "El nombre de la marca es requerido."),
+  countryId: z.string().min(1, "El país es requerido."),
   logo: z.any().optional(),
 });
 
@@ -105,17 +105,17 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPr
         <div className="space-y-4">
             <FormField control={form.control} name="name" render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Brand Name</FormLabel>
-                    <FormControl><Input {...field} placeholder="e.g., Toyota, Ford" /></FormControl>
+                    <FormLabel>Nombre de la Marca</FormLabel>
+                    <FormControl><Input {...field} placeholder="Ej: Toyota, Ford" /></FormControl>
                     <FormMessage />
                 </FormItem>
             )} />
             <FormField control={form.control} name="countryId" render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Country of Origin</FormLabel>
+                    <FormLabel>País de Origen</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
                         <FormControl>
-                            <SelectTrigger><SelectValue placeholder="Select a country" /></SelectTrigger>
+                            <SelectTrigger><SelectValue placeholder="Selecciona un país" /></SelectTrigger>
                         </FormControl>
                         <SelectContent>
                             {countries.map(country => (
@@ -127,7 +127,7 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPr
                 </FormItem>
             )} />
             <FormItem>
-                <FormLabel>Brand Logo</FormLabel>
+                <FormLabel>Logo de la Marca</FormLabel>
                 <FormControl>
                     <div>
                         <Input 
@@ -142,7 +142,7 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPr
                             <div className="group relative w-48 h-48">
                                 <Image
                                     src={logoPreview}
-                                    alt="Logo Preview"
+                                    alt="Vista previa del logo"
                                     width={192}
                                     height={192}
                                     className="h-48 w-48 rounded-lg object-contain border"
@@ -155,7 +155,7 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPr
                                         onClick={() => fileInputRef.current?.click()}
                                     >
                                         <Replace className="h-5 w-5" />
-                                        <span className="sr-only">Replace</span>
+                                        <span className="sr-only">Reemplazar</span>
                                     </Button>
                                     <Button
                                         type="button"
@@ -164,7 +164,7 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPr
                                         onClick={handleRemoveLogo}
                                     >
                                         <Trash2 className="h-5 w-5" />
-                                        <span className="sr-only">Remove</span>
+                                        <span className="sr-only">Eliminar</span>
                                     </Button>
                                 </div>
                             </div>
@@ -176,14 +176,14 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPr
                                 <div className="flex flex-col items-center justify-center pt-5 pb-6">
                                     <UploadCloud className="w-10 h-10 mb-3 text-muted-foreground" />
                                     <p className="mb-2 text-sm text-muted-foreground">
-                                        <span className="font-semibold">Click to upload</span>
+                                        <span className="font-semibold">Haz clic para subir</span>
                                     </p>
-                                    <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF</p>
+                                    <p className="text-xs text-muted-foreground">SVG, PNG, JPG o GIF</p>
                                 </div>
                             </div>
                         )}
                         <p className="text-xs text-muted-foreground mt-2">
-                           Recommended size: 256x256px. Max 2MB.
+                           Tamaño recomendado: 256x256px. Máx 2MB.
                         </p>
                     </div>
                 </FormControl>
@@ -191,8 +191,8 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPr
             </FormItem>
         </div>
         <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancel</Button>
-            <Button type="submit">{form.formState.isDirty || logoPreview ? 'Save Changes' : 'Add Brand'}</Button>
+            <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
+            <Button type="submit">{form.formState.isDirty || logoPreview ? 'Guardar Cambios' : 'Añadir Marca'}</Button>
         </DialogFooter>
       </form>
     </Form>
@@ -237,8 +237,8 @@ export default function BrandsPage() {
       setBrands(brandsList);
       setLoading(false);
     }, (error) => {
-      console.error("Error fetching brands:", error);
-      toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch brand data." });
+      console.error("Error al obtener marcas:", error);
+      toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de las marcas." });
       setLoading(false);
     });
     return () => unsubscribe();
@@ -300,7 +300,7 @@ export default function BrandsPage() {
       if (form.formState.dirtyFields.logo && !logoFile) {
         if(selectedBrand?.logoUrl) {
             const oldLogoRef = ref(storage, selectedBrand.logoUrl);
-            await deleteObject(oldLogoRef).catch(err => console.error("Old logo deletion failed, it might not exist", err));
+            await deleteObject(oldLogoRef).catch(err => console.error("La eliminación del logo anterior falló, puede que no exista.", err));
         }
         logoUrl = "";
       }
@@ -308,7 +308,7 @@ export default function BrandsPage() {
       if (logoFile) {
         if (isEditing && selectedBrand?.logoUrl && selectedBrand.logoUrl.includes("firebasestorage")) {
              const oldLogoRef = ref(storage, selectedBrand.logoUrl);
-             await deleteObject(oldLogoRef).catch(err => console.warn("Could not delete old logo, it may not exist.", err));
+             await deleteObject(oldLogoRef).catch(err => console.warn("No se pudo eliminar el logo anterior, puede que no exista.", err));
         }
         const storageRef = ref(storage, `brand-logos/${Date.now()}-${logoFile.name}`);
         await uploadBytes(storageRef, logoFile);
@@ -325,16 +325,16 @@ export default function BrandsPage() {
       if (isEditing) {
         const brandDocRef = doc(db, "brands", selectedBrand.id);
         await updateDoc(brandDocRef, brandData);
-        toast({ title: "Brand Updated", description: `${data.name} has been updated.` });
+        toast({ title: "Marca Actualizada", description: `${data.name} ha sido actualizada.` });
       } else {
         await addDoc(collection(db, "brands"), brandData);
-        toast({ title: "Brand Added", description: `${data.name} has been added.` });
+        toast({ title: "Marca Añadida", description: `${data.name} ha sido añadida.` });
       }
 
       setIsFormDialogOpen(false);
     } catch (error) {
-      console.error("Error saving brand:", error);
-      toast({ variant: "destructive", title: "Save Failed", description: "Could not save the brand." });
+      console.error("Error al guardar la marca:", error);
+      toast({ variant: "destructive", title: "Error al Guardar", description: "No se pudo guardar la marca." });
     }
   }
 
@@ -351,14 +351,14 @@ export default function BrandsPage() {
             if (error.code !== 'storage/object-not-found') {
                 throw error;
             }
-            console.warn("Logo file not found, may have been already deleted:", brand.logoUrl);
+            console.warn("Archivo de logo no encontrado, puede que ya haya sido eliminado:", brand.logoUrl);
         });
       }
       
-      toast({ title: "Brand Deleted", description: "The brand has been removed." });
+      toast({ title: "Marca Eliminada", description: "La marca ha sido eliminada." });
     } catch (error) {
-      console.error("Error deleting brand:", error);
-      toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the brand." });
+      console.error("Error al eliminar la marca:", error);
+      toast({ variant: "destructive", title: "Error al Eliminar", description: "No se pudo eliminar la marca." });
     }
   }
 
@@ -368,15 +368,15 @@ export default function BrandsPage() {
     try {
       await updateDoc(brandDocRef, { disabled: newDisabledState });
       toast({
-        title: "Success",
-        description: `Brand has been ${newDisabledState ? 'deactivated' : 'activated'}.`
+        title: "Éxito",
+        description: `La marca ha sido ${newDisabledState ? 'desactivada' : 'activada'}.`
       });
     } catch (error) {
-      console.error("Error updating brand status:", error);
+      console.error("Error al actualizar el estado de la marca:", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Could not update brand status."
+        description: "No se pudo actualizar el estado de la marca."
       });
     }
   }
@@ -385,20 +385,20 @@ export default function BrandsPage() {
     <div id="brands-page" className="space-y-8">
       <div id="brands-header" className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Manage Brands</h1>
-          <p className="text-muted-foreground">Add, edit, and manage vehicle brands.</p>
+          <h1 className="text-3xl font-bold font-headline">Gestionar Marcas</h1>
+          <p className="text-muted-foreground">Añade, edita y gestiona las marcas de vehículos.</p>
         </div>
         <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
             <DialogTrigger asChild>
                 <Button id="add-brand-button" onClick={() => { setSelectedBrand(null); form.reset(); }}>
-                  <PlusCircle /> Add Brand
+                  <PlusCircle /> Añadir Marca
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>{selectedBrand ? 'Edit Brand' : 'Add New Brand'}</DialogTitle>
+                    <DialogTitle>{selectedBrand ? 'Editar Marca' : 'Añadir Nueva Marca'}</DialogTitle>
                     <DialogDescription>
-                       {selectedBrand ? 'Update the details for this brand.' : 'Enter the details for the new brand.'}
+                       {selectedBrand ? 'Actualiza los detalles de esta marca.' : 'Introduce los detalles para la nueva marca.'}
                     </DialogDescription>
                 </DialogHeader>
                 <BrandForm 
@@ -419,22 +419,22 @@ export default function BrandsPage() {
         <CardHeader>
           <div className="flex justify-between items-center">
             <div>
-              <CardTitle>Brand List</CardTitle>
-              <CardDescription>A list of all registered brands.</CardDescription>
+              <CardTitle>Lista de Marcas</CardTitle>
+              <CardDescription>Una lista de todas las marcas registradas.</CardDescription>
             </div>
             <div className="flex gap-2">
               <Input
-                placeholder="Filter by Brand Name..."
+                placeholder="Filtrar por Nombre de Marca..."
                 value={brandFilter}
                 onChange={(e) => setBrandFilter(e.target.value)}
                 className="max-w-sm"
               />
               <Select value={countryFilter} onValueChange={(value) => setCountryFilter(value === "all" ? "" : value)}>
                 <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Filter by Country..." />
+                  <SelectValue placeholder="Filtrar por País..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Countries</SelectItem>
+                  <SelectItem value="all">Todos los Países</SelectItem>
                   {countries.map(country => (
                     <SelectItem key={country.id} value={country.id}>{country.commonName}</SelectItem>
                   ))}
@@ -448,10 +448,10 @@ export default function BrandsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[100px]">Logo</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Country</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead><span className="sr-only">Actions</span></TableHead>
+                <TableHead>Nombre</TableHead>
+                <TableHead>País</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -467,7 +467,7 @@ export default function BrandsPage() {
                 ))
               ) : filteredBrands.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">No brands found.</TableCell>
+                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron marcas.</TableCell>
                 </TableRow>
               ) : (
                 filteredBrands.map(brand => (
@@ -494,7 +494,7 @@ export default function BrandsPage() {
                             )}
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{brand.disabled ? 'Inactive' : 'Active'}</p>
+                            <p>{brand.disabled ? 'Inactiva' : 'Activa'}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
@@ -505,35 +505,35 @@ export default function BrandsPage() {
                           <DropdownMenuTrigger asChild>
                             <Button id={`brand-actions-button-${brand.id}`} aria-haspopup="true" size="icon" variant="ghost">
                               <MoreHorizontal />
-                              <span className="sr-only">Toggle menu</span>
+                              <span className="sr-only">Menú</span>
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => { setSelectedBrand(brand); setIsFormDialogOpen(true); }}>
-                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                              <Pencil className="mr-2 h-4 w-4" /> Editar
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleActive(brand)}>
                               {brand.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                              {brand.disabled ? 'Activate' : 'Deactivate'}
+                              {brand.disabled ? 'Activar' : 'Desactivar'}
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
                               </DropdownMenuItem>
                             </AlertDialogTrigger>
                           </DropdownMenuContent>
                         </DropdownMenu>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the brand <span className="font-bold">{brand.name}</span>.
+                              Esta acción no se puede deshacer. Esto eliminará permanentemente la marca <span className="font-bold">{brand.name}</span>.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteBrand(brand)}>Continue</AlertDialogAction>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteBrand(brand)}>Continuar</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>

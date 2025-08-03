@@ -71,8 +71,8 @@ interface VehicleType {
 }
 
 const vehicleTypeFormSchema = z.object({
-  name: z.string().min(1, "Type name is required."),
-  description: z.string().min(1, "Description is required."),
+  name: z.string().min(1, "El nombre del tipo es requerido."),
+  description: z.string().min(1, "La descripción es requerida."),
   image: z.any().optional(),
 });
 
@@ -94,20 +94,20 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, imagePrevie
         <div className="space-y-4">
             <FormField control={form.control} name="name" render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Name</FormLabel>
-                    <FormControl><Input {...field} placeholder="e.g., Sedan, SUV" /></FormControl>
+                    <FormLabel>Nombre</FormLabel>
+                    <FormControl><Input {...field} placeholder="Ej: Sedán, SUV" /></FormControl>
                     <FormMessage />
                 </FormItem>
             )} />
             <FormField control={form.control} name="description" render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Description</FormLabel>
-                    <FormControl><Textarea {...field} placeholder="A short description of the vehicle type." /></FormControl>
+                    <FormLabel>Descripción</FormLabel>
+                    <FormControl><Textarea {...field} placeholder="Una breve descripción del tipo de vehículo." /></FormControl>
                     <FormMessage />
                 </FormItem>
             )} />
             <FormItem>
-                <FormLabel>Image</FormLabel>
+                <FormLabel>Imagen</FormLabel>
                 <FormControl>
                     <div>
                         <Input 
@@ -122,7 +122,7 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, imagePrevie
                             <div className="group relative w-48 h-48">
                                 <Image
                                     src={imagePreview}
-                                    alt="Image Preview"
+                                    alt="Vista previa de la imagen"
                                     width={192}
                                     height={192}
                                     className="h-48 w-48 rounded-lg object-contain border"
@@ -135,7 +135,7 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, imagePrevie
                                         onClick={() => fileInputRef.current?.click()}
                                     >
                                         <Replace className="h-5 w-5" />
-                                        <span className="sr-only">Replace</span>
+                                        <span className="sr-only">Reemplazar</span>
                                     </Button>
                                     <Button
                                         type="button"
@@ -144,7 +144,7 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, imagePrevie
                                         onClick={handleRemoveImage}
                                     >
                                         <Trash2 className="h-5 w-5" />
-                                        <span className="sr-only">Remove</span>
+                                        <span className="sr-only">Eliminar</span>
                                     </Button>
                                 </div>
                             </div>
@@ -156,14 +156,14 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, imagePrevie
                                 <div className="flex flex-col items-center justify-center pt-5 pb-6">
                                     <UploadCloud className="w-10 h-10 mb-3 text-muted-foreground" />
                                     <p className="mb-2 text-sm text-muted-foreground">
-                                        <span className="font-semibold">Click to upload</span>
+                                        <span className="font-semibold">Haz clic para subir</span>
                                     </p>
-                                    <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF</p>
+                                    <p className="text-xs text-muted-foreground">SVG, PNG, JPG o GIF</p>
                                 </div>
                             </div>
                         )}
                         <p className="text-xs text-muted-foreground mt-2">
-                           Recommended size: 256x256px. Max 2MB.
+                           Tamaño recomendado: 256x256px. Máx 2MB.
                         </p>
                     </div>
                 </FormControl>
@@ -171,8 +171,8 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, imagePrevie
             </FormItem>
         </div>
         <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancel</Button>
-            <Button type="submit">{form.formState.isDirty || imagePreview ? 'Save Changes' : 'Add Vehicle Type'}</Button>
+            <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
+            <Button type="submit">{form.formState.isDirty || imagePreview ? 'Guardar Cambios' : 'Añadir Tipo de Vehículo'}</Button>
         </DialogFooter>
       </form>
     </Form>
@@ -206,8 +206,8 @@ export default function VehicleTypesPage() {
       setVehicleTypes(typesList);
       setLoading(false);
     }, (error) => {
-      console.error("Error fetching vehicle types:", error);
-      toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch vehicle type data." });
+      console.error("Error al obtener los tipos de vehículo:", error);
+      toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de los tipos de vehículo." });
       setLoading(false);
     });
     return () => unsubscribe();
@@ -265,7 +265,7 @@ export default function VehicleTypesPage() {
       if (form.formState.dirtyFields.image && !imageFile) {
         if(selectedType?.imageUrl) {
             const oldImageRef = ref(storage, selectedType.imageUrl);
-            await deleteObject(oldImageRef).catch(err => console.error("Old image deletion failed, it might not exist", err));
+            await deleteObject(oldImageRef).catch(err => console.error("La eliminación de la imagen anterior falló, puede que no exista", err));
         }
         imageUrl = "";
       }
@@ -273,7 +273,7 @@ export default function VehicleTypesPage() {
       if (imageFile) {
         if (isEditing && selectedType?.imageUrl && selectedType.imageUrl.includes("firebasestorage")) {
              const oldImageRef = ref(storage, selectedType.imageUrl);
-             await deleteObject(oldImageRef).catch(err => console.warn("Could not delete old image, it may not exist.", err));
+             await deleteObject(oldImageRef).catch(err => console.warn("No se pudo eliminar la imagen anterior, puede que no exista.", err));
         }
         const storageRef = ref(storage, `vehicle-type-images/${Date.now()}-${imageFile.name}`);
         await uploadBytes(storageRef, imageFile);
@@ -290,20 +290,20 @@ export default function VehicleTypesPage() {
       if (isEditing) {
         const typeDocRef = doc(db, "vehicleTypes", selectedType.id);
         await updateDoc(typeDocRef, typeData);
-        toast({ title: "Vehicle Type Updated", description: `${data.name} has been updated.` });
+        toast({ title: "Tipo de Vehículo Actualizado", description: `${data.name} ha sido actualizado.` });
       } else {
         if (!imageUrl) {
-            toast({ variant: "destructive", title: "Image Required", description: "Please upload an image for the vehicle type." });
+            toast({ variant: "destructive", title: "Imagen Requerida", description: "Por favor, sube una imagen para el tipo de vehículo." });
             return;
         }
         await addDoc(collection(db, "vehicleTypes"), typeData);
-        toast({ title: "Vehicle Type Added", description: `${data.name} has been added.` });
+        toast({ title: "Tipo de Vehículo Añadido", description: `${data.name} ha sido añadido.` });
       }
 
       setIsFormDialogOpen(false);
     } catch (error) {
-      console.error("Error saving vehicle type:", error);
-      toast({ variant: "destructive", title: "Save Failed", description: "Could not save the vehicle type." });
+      console.error("Error al guardar el tipo de vehículo:", error);
+      toast({ variant: "destructive", title: "Error al Guardar", description: "No se pudo guardar el tipo de vehículo." });
     }
   }
 
@@ -317,14 +317,14 @@ export default function VehicleTypesPage() {
             if (error.code !== 'storage/object-not-found') {
                 throw error;
             }
-            console.warn("Image file not found, may have been already deleted:", type.imageUrl);
+            console.warn("Archivo de imagen no encontrado, puede que ya haya sido eliminado:", type.imageUrl);
         });
       }
       
-      toast({ title: "Vehicle Type Deleted", description: "The vehicle type has been removed." });
+      toast({ title: "Tipo de Vehículo Eliminado", description: "El tipo de vehículo ha sido eliminado." });
     } catch (error) {
-      console.error("Error deleting vehicle type:", error);
-      toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the vehicle type." });
+      console.error("Error al eliminar el tipo de vehículo:", error);
+      toast({ variant: "destructive", title: "Error al Eliminar", description: "No se pudo eliminar el tipo de vehículo." });
     }
   }
 
@@ -334,15 +334,15 @@ export default function VehicleTypesPage() {
     try {
       await updateDoc(typeDocRef, { disabled: newDisabledState });
       toast({
-        title: "Success",
-        description: `Vehicle Type has been ${newDisabledState ? 'deactivated' : 'activated'}.`
+        title: "Éxito",
+        description: `El tipo de vehículo ha sido ${newDisabledState ? 'desactivado' : 'activado'}.`
       });
     } catch (error) {
-      console.error("Error updating status:", error);
+      console.error("Error al actualizar el estado:", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Could not update vehicle type status."
+        description: "No se pudo actualizar el estado del tipo de vehículo."
       });
     }
   }
@@ -351,20 +351,20 @@ export default function VehicleTypesPage() {
     <div id="vehicle-types-page" className="space-y-8">
       <div id="types-header" className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Manage Vehicle Types</h1>
-          <p className="text-muted-foreground">Add, edit, and manage vehicle classifications.</p>
+          <h1 className="text-3xl font-bold font-headline">Gestionar Tipos de Vehículo</h1>
+          <p className="text-muted-foreground">Añade, edita y gestiona las clasificaciones de vehículos.</p>
         </div>
         <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
             <DialogTrigger asChild>
                 <Button id="add-type-button" onClick={() => { setSelectedType(null); form.reset(); }}>
-                  <PlusCircle /> Add Vehicle Type
+                  <PlusCircle /> Añadir Tipo de Vehículo
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>{selectedType ? 'Edit Vehicle Type' : 'Add New Vehicle Type'}</DialogTitle>
+                    <DialogTitle>{selectedType ? 'Editar Tipo de Vehículo' : 'Añadir Nuevo Tipo de Vehículo'}</DialogTitle>
                     <DialogDescription>
-                       {selectedType ? 'Update the details for this vehicle type.' : 'Enter the details for the new vehicle type.'}
+                       {selectedType ? 'Actualiza los detalles de este tipo de vehículo.' : 'Introduce los detalles para el nuevo tipo de vehículo.'}
                     </DialogDescription>
                 </DialogHeader>
                 <VehicleTypeForm 
@@ -384,12 +384,12 @@ export default function VehicleTypesPage() {
         <CardHeader>
           <div className="flex justify-between items-center">
             <div>
-              <CardTitle>Vehicle Type List</CardTitle>
-              <CardDescription>A list of all registered vehicle types.</CardDescription>
+              <CardTitle>Lista de Tipos de Vehículo</CardTitle>
+              <CardDescription>Una lista de todos los tipos de vehículo registrados.</CardDescription>
             </div>
             <div className="flex gap-2">
               <Input
-                placeholder="Filter by Name..."
+                placeholder="Filtrar por Nombre..."
                 value={nameFilter}
                 onChange={(e) => setNameFilter(e.target.value)}
                 className="max-w-sm"
@@ -401,11 +401,11 @@ export default function VehicleTypesPage() {
           <Table id="types-table">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[100px]">Image</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead><span className="sr-only">Actions</span></TableHead>
+                <TableHead className="w-[100px]">Imagen</TableHead>
+                <TableHead>Nombre</TableHead>
+                <TableHead>Descripción</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -421,7 +421,7 @@ export default function VehicleTypesPage() {
                 ))
               ) : filteredTypes.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">No vehicle types found.</TableCell>
+                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron tipos de vehículo.</TableCell>
                 </TableRow>
               ) : (
                 filteredTypes.map(type => (
@@ -449,7 +449,7 @@ export default function VehicleTypesPage() {
                             )}
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{type.disabled ? 'Inactive' : 'Active'}</p>
+                            <p>{type.disabled ? 'Inactivo' : 'Activo'}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
@@ -460,38 +460,38 @@ export default function VehicleTypesPage() {
                           <DropdownMenuTrigger asChild>
                             <Button id={`type-actions-button-${type.id}`} aria-haspopup="true" size="icon" variant="ghost">
                               <MoreHorizontal />
-                              <span className="sr-only">Toggle menu</span>
+                              <span className="sr-only">Menú</span>
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                              <DropdownMenuItem onClick={() => { setSelectedType(type); setIsDetailsDialogOpen(true); }}>
-                              <Eye className="mr-2 h-4 w-4" /> Details
+                              <Eye className="mr-2 h-4 w-4" /> Detalles
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => { setSelectedType(type); setIsFormDialogOpen(true); }}>
-                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                              <Pencil className="mr-2 h-4 w-4" /> Editar
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleActive(type)}>
                               {type.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                              {type.disabled ? 'Activate' : 'Deactivate'}
+                              {type.disabled ? 'Activar' : 'Desactivar'}
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
                               </DropdownMenuItem>
                             </AlertDialogTrigger>
                           </DropdownMenuContent>
                         </DropdownMenu>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the vehicle type <span className="font-bold">{type.name}</span>.
+                              Esta acción no se puede deshacer. Esto eliminará permanentemente el tipo de vehículo <span className="font-bold">{type.name}</span>.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteType(type)}>Continue</AlertDialogAction>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteType(type)}>Continuar</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -507,9 +507,9 @@ export default function VehicleTypesPage() {
       <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Vehicle Type Details</DialogTitle>
+            <DialogTitle>Detalles del Tipo de Vehículo</DialogTitle>
             <DialogDescription>
-              Viewing full details for {selectedType?.name}.
+              Viendo los detalles completos de {selectedType?.name}.
             </DialogDescription>
           </DialogHeader>
           {selectedType && (
@@ -526,24 +526,22 @@ export default function VehicleTypesPage() {
                 </div>
                  <Separator />
                 <div className="grid grid-cols-3 gap-x-4 gap-y-2 text-sm">
-                    <p className="font-medium text-muted-foreground col-span-1">Name</p>
+                    <p className="font-medium text-muted-foreground col-span-1">Nombre</p>
                     <p className="col-span-2">{selectedType.name}</p>
                     
-                    <p className="font-medium text-muted-foreground col-span-1">Description</p>
+                    <p className="font-medium text-muted-foreground col-span-1">Descripción</p>
                     <p className="col-span-2">{selectedType.description}</p>
                     
-                    <p className="font-medium text-muted-foreground col-span-1">Status</p>
-                    <p className="col-span-2">{selectedType.disabled ? "Inactive" : "Active"}</p>
+                    <p className="font-medium text-muted-foreground col-span-1">Estado</p>
+                    <p className="col-span-2">{selectedType.disabled ? "Inactivo" : "Activo"}</p>
                 </div>
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Close</Button>
+            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
-
-    
