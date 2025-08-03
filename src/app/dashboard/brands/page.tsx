@@ -1,9 +1,9 @@
 
 "use client";
 
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef, memo } from "react";
 import Image from "next/image";
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
@@ -85,6 +85,74 @@ const brandFormSchema = z.object({
 });
 
 type BrandFormValues = z.infer<typeof brandFormSchema>;
+
+interface BrandFormProps {
+    form: UseFormReturn<BrandFormValues>;
+    onSubmit: (data: BrandFormValues) => void;
+    setIsFormDialogOpen: (isOpen: boolean) => void;
+    selectedBrand: Brand | null;
+    countries: Country[];
+    logoPreview: string | null;
+    handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    fileInputRef: React.RefObject<HTMLInputElement>;
+}
+
+const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, selectedBrand, countries, logoPreview, handleFileChange, fileInputRef }: BrandFormProps) => (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <div className="space-y-4">
+            <FormField control={form.control} name="name" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Brand Name</FormLabel>
+                    <FormControl><Input {...field} placeholder="e.g., Toyota, Ford" /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={form.control} name="countryId" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Country of Origin</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
+                        <FormControl>
+                            <SelectTrigger><SelectValue placeholder="Select a country" /></SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            {countries.map(country => (
+                                <SelectItem key={country.id} value={country.id}>{country.commonName}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormItem>
+                <FormLabel>Brand Logo</FormLabel>
+                <div className="flex items-center gap-4">
+                    <Image 
+                        src={logoPreview || 'https://placehold.co/128x128.png?text=Logo'}
+                        alt="Logo Preview"
+                        width={80}
+                        height={80}
+                        className="h-20 w-20 rounded-lg object-contain border"
+                        data-ai-hint="brand logo"
+                    />
+                    <FormControl>
+                        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                           <UploadCloud className="mr-2" /> Upload Image
+                        </Button>
+                    </FormControl>
+                    <Input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
+                </div>
+            </FormItem>
+        </div>
+        <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancel</Button>
+            <Button type="submit">{selectedBrand ? 'Save Changes' : 'Add Brand'}</Button>
+        </DialogFooter>
+      </form>
+    </Form>
+));
+BrandForm.displayName = "BrandForm";
+
 
 export default function BrandsPage() {
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -219,61 +287,6 @@ export default function BrandsPage() {
     }
   }
   
-  const BrandForm = () => (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="space-y-4">
-            <FormField control={form.control} name="name" render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Brand Name</FormLabel>
-                    <FormControl><Input {...field} placeholder="e.g., Toyota, Ford" /></FormControl>
-                    <FormMessage />
-                </FormItem>
-            )} />
-            <FormField control={form.control} name="countryId" render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Country of Origin</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
-                        <FormControl>
-                            <SelectTrigger><SelectValue placeholder="Select a country" /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                            {countries.map(country => (
-                                <SelectItem key={country.id} value={country.id}>{country.commonName}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <FormMessage />
-                </FormItem>
-            )} />
-            <FormItem>
-                <FormLabel>Brand Logo</FormLabel>
-                <div className="flex items-center gap-4">
-                    <Image 
-                        src={logoPreview || 'https://placehold.co/128x128.png?text=Logo'}
-                        alt="Logo Preview"
-                        width={80}
-                        height={80}
-                        className="h-20 w-20 rounded-lg object-contain border"
-                        data-ai-hint="brand logo"
-                    />
-                    <FormControl>
-                        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                           <UploadCloud className="mr-2" /> Upload Image
-                        </Button>
-                    </FormControl>
-                    <Input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
-                </div>
-            </FormItem>
-        </div>
-        <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancel</Button>
-            <Button type="submit">{selectedBrand ? 'Save Changes' : 'Add Brand'}</Button>
-        </DialogFooter>
-      </form>
-    </Form>
-  )
-
   return (
     <div id="brands-page" className="space-y-8">
       <div id="brands-header" className="flex items-center justify-between">
@@ -294,7 +307,16 @@ export default function BrandsPage() {
                        {selectedBrand ? 'Update the details for this brand.' : 'Enter the details for the new brand.'}
                     </DialogDescription>
                 </DialogHeader>
-                <BrandForm />
+                <BrandForm 
+                    form={form} 
+                    onSubmit={onSubmit} 
+                    setIsFormDialogOpen={setIsFormDialogOpen} 
+                    selectedBrand={selectedBrand}
+                    countries={countries}
+                    logoPreview={logoPreview}
+                    handleFileChange={handleFileChange}
+                    fileInputRef={fileInputRef}
+                />
             </DialogContent>
         </Dialog>
       </div>
