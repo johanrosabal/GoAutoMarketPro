@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Avatar,
   AvatarFallback,
@@ -16,23 +17,66 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Search } from "lucide-react";
+import {
+  Car,
+  CreditCard,
+  LayoutDashboard,
+  Package,
+  Users,
+  Wrench,
+  Search
+} from "lucide-react";
 import { Input } from "../ui/input";
+import { Logo } from "../icons/logo";
+import { cn } from "@/lib/utils";
+
+// In a real app, you'd get the user's role from your auth context
+const userRole = "agency";
+
+const navItems = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["seller", "agency", "service_provider", "accountant"] },
+  { href: "/dashboard/vehicles", label: "Vehicles", icon: Car, roles: ["seller", "agency"] },
+  { href: "/dashboard/parts", label: "Parts", icon: Package, roles: ["seller", "agency"] },
+  { href: "/dashboard/services", label: "Services", icon: Wrench, roles: ["service_provider"] },
+  { href: "/dashboard/users", label: "Manage Users", icon: Users, roles: ["agency"] },
+  { href: "/dashboard/payments", label: "Payments", icon: CreditCard, roles: ["accountant"] },
+];
 
 export function DashboardHeader() {
+  const pathname = usePathname();
+  const filteredNavItems = navItems.filter(item => item.roles.includes(userRole));
+
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
-      <SidebarTrigger className="md:hidden" />
-      <div className="relative flex-1 md:grow-0">
-        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input
-          type="search"
-          placeholder="Search..."
-          className="w-full rounded-lg bg-secondary pl-8 md:w-[200px] lg:w-[320px]"
-        />
-      </div>
-      <div className="flex flex-1 items-center justify-end gap-4">
+      <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
+        <Logo className="h-6 w-6" />
+        <span className="font-headline">Go AutoMarket Pro</span>
+      </Link>
+      <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6">
+        {filteredNavItems.map(item => (
+            <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                    "transition-colors hover:text-foreground",
+                    pathname === item.href ? "text-foreground" : "text-muted-foreground"
+                )}
+            >
+                {item.label}
+            </Link>
+        ))}
+      </nav>
+      <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
+        <form className="ml-auto flex-1 sm:flex-initial">
+            <div className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                type="search"
+                placeholder="Search products..."
+                className="pl-8 sm:w-[300px] md:w-[200px] lg:w-[300px]"
+                />
+            </div>
+        </form>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-8 w-8 rounded-full">
