@@ -1,7 +1,9 @@
+
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Avatar,
   AvatarFallback,
@@ -24,17 +26,27 @@ import {
   Package,
   Users,
   Wrench,
-  Search
+  Search,
+  LogOut,
+  User,
+  Settings,
+  CreditCardIcon,
 } from "lucide-react";
 import { Input } from "../ui/input";
 import { Logo } from "../icons/logo";
 import { cn } from "@/lib/utils";
+import { auth, db } from "@/lib/firebase";
+import { onAuthStateChanged, signOut, User as FirebaseUser } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
 
-// In a real app, you'd get the user's role from your auth context
-const userRole = "agency";
+interface UserProfile {
+  fullName: string;
+  email: string;
+  role: string;
+}
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["seller", "agency", "service_provider", "accountant"] },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["seller", "agency", "service_provider", "buyer", "accountant"] },
   { href: "/dashboard/vehicles", label: "Vehicles", icon: Car, roles: ["seller", "agency"] },
   { href: "/dashboard/parts", label: "Parts", icon: Package, roles: ["seller", "agency"] },
   { href: "/dashboard/services", label: "Services", icon: Wrench, roles: ["service_provider"] },
@@ -44,7 +56,35 @@ const navItems = [
 
 export function DashboardHeader() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [user, setUser] = useState<FirebaseUser | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (currentUser) {
+        setUser(currentUser);
+        const userDocRef = doc(db, "users", currentUser.uid);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists()) {
+          setUserProfile(userDoc.data() as UserProfile);
+        }
+      } else {
+        setUser(null);
+        setUserProfile(null);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push("/login");
+  };
+
+  const userRole = userProfile?.role || "";
   const filteredNavItems = navItems.filter(item => item.roles.includes(userRole));
+  const initials = userProfile?.fullName.split(' ').map(n => n[0]).join('') || "";
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
@@ -83,29 +123,44 @@ export function DashboardHeader() {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-8 w-8 rounded-full">
               <Avatar className="h-9 w-9">
-                <AvatarImage src="https://placehold.co/100x100" alt="@shadcn" data-ai-hint="person avatar"/>
-                <AvatarFallback>JD</AvatarFallback>
+                <AvatarImage src={`https://placehold.co/100x100.png`} alt={userProfile?.fullName} data-ai-hint="person avatar"/>
+                <AvatarFallback>{initials}</AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-56" align="end" forceMount>
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">John Doe</p>
+                <p className="text-sm font-medium leading-none">{userProfile?.fullName}</p>
                 <p className="text-xs leading-none text-muted-foreground">
-                  john.doe@example.com
+                  {userProfile?.email}
+                </p>
+                 <p className="text-xs leading-none text-muted-foreground capitalize pt-1">
+                  Role: {userProfile?.role.replace('_', ' ')}
                 </p>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>Profile</DropdownMenuItem>
-              <DropdownMenuItem>Billing</DropdownMenuItem>
-              <DropdownMenuItem>Settings</DropdownMenuItem>
+               <DropdownMenuItem asChild>
+                <Link href="/dashboard/profile">
+                  <User className="mr-2 h-4 w-4" />
+                  <span>Profile</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <CreditCardIcon className="mr-2 h-4 w-4" />
+                <span>Billing</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <Settings className="mr-2 h-4 w-4" />
+                <span>Settings</span>
+              </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link href="/">Logout</Link>
+            <DropdownMenuItem onClick={handleLogout}>
+              <LogOut className="mr-2 h-4 w-4" />
+              <span>Logout</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
