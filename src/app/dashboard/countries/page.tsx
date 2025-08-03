@@ -23,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MoreHorizontal, PlusCircle, Upload, Download, Trash2, Pencil } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Upload, Download, Trash2, Pencil, CheckCircle, Ban } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 
 
 interface Country {
@@ -44,6 +45,7 @@ interface Country {
     currencyName: string;
     currencySymbol: string;
     mainLanguage: string;
+    disabled?: boolean;
 }
 
 const countryFormSchema = z.object({
@@ -55,6 +57,7 @@ const countryFormSchema = z.object({
   currencyName: z.string().min(1, "Currency name is required."),
   currencySymbol: z.string().min(1, "Currency symbol is required."),
   mainLanguage: z.string().min(1, "Main language is required."),
+  disabled: z.boolean().optional().default(false),
 });
 
 type CountryFormValues = z.infer<typeof countryFormSchema>;
@@ -83,6 +86,7 @@ export default function CountriesPage() {
       currencyName: "",
       currencySymbol: "",
       mainLanguage: "",
+      disabled: false,
     },
   });
 
@@ -118,6 +122,7 @@ export default function CountriesPage() {
               currencyName: "",
               currencySymbol: "",
               mainLanguage: "",
+              disabled: false,
           });
       }
   }, [selectedCountry, form]);
@@ -186,7 +191,7 @@ export default function CountriesPage() {
             }
 
             // Strict mapping from CSV columns to Firestore fields
-            const fieldMapping: (keyof Omit<Country, 'id'>)[] = [
+            const fieldMapping: (keyof Omit<Country, 'id' | 'disabled'>)[] = [
                 'commonName', 'officialName', 'region', 'isoCodeNumeric', 
                 'isoCodeAlpha2', 'currencyName', 'currencySymbol', 'mainLanguage'
             ];
@@ -198,7 +203,7 @@ export default function CountriesPage() {
                         (obj as any)[fieldName] = values[index];
                     }
                     return obj;
-                }, {} as Omit<Country, 'id'>);
+                }, {} as Omit<Country, 'id' | 'disabled'>);
                 return countryObject;
             });
             
@@ -250,7 +255,7 @@ export default function CountriesPage() {
     if (!selectedCountry) return;
     try {
       const countryDocRef = doc(db, "countries", selectedCountry.id);
-      await updateDoc(countryDocRef, data);
+      await updateDoc(countryDocRef, data as any);
       toast({ title: "Country Updated", description: `${data.commonName} has been updated.` });
       setIsEditDialogOpen(false);
       setSelectedCountry(null);
@@ -271,6 +276,25 @@ export default function CountriesPage() {
         toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the country." });
     }
   }
+
+  const handleToggleActive = async (country: Country) => {
+    const countryDocRef = doc(db, "countries", country.id);
+    const newDisabledState = !country.disabled;
+    try {
+        await updateDoc(countryDocRef, { disabled: newDisabledState });
+        toast({
+            title: "Success",
+            description: `Country has been ${newDisabledState ? 'deactivated' : 'activated'}.`
+        });
+    } catch (error) {
+        console.error("Error updating country status:", error);
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Could not update country status."
+        });
+    }
+  };
   
   async function handleDeleteAllCountries() {
     try {
@@ -471,6 +495,7 @@ export default function CountriesPage() {
                 <TableHead>ISO (Alpha-2)</TableHead>
                 <TableHead>Moneda</TableHead>
                 <TableHead>Idioma</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -485,12 +510,13 @@ export default function CountriesPage() {
                       <TableCell><Skeleton className="h-4 w-[80px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
+                      <TableCell><Skeleton className="h-6 w-[80px] rounded-full" /></TableCell>
                       <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                     </TableRow>
                   ))
                 ) : filteredCountries.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
+                    <TableCell colSpan={7} className="h-24 text-center">
                       No countries found. Add a new country to get started.
                     </TableCell>
                   </TableRow>
@@ -515,6 +541,11 @@ export default function CountriesPage() {
                     </TableCell>
                     <TableCell>{country.mainLanguage}</TableCell>
                     <TableCell>
+                      <Badge variant={country.disabled ? 'destructive' : 'default'}>
+                        {country.disabled ? 'Inactive' : 'Active'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
                       <AlertDialog>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -532,6 +563,10 @@ export default function CountriesPage() {
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => handleEditCountryClick(country)}>
                                 <Pencil className="mr-2 h-4 w-4" /> Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleToggleActive(country)}>
+                                {country.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
+                                {country.disabled ? 'Activate' : 'Deactivate'}
                             </DropdownMenuItem>
                              <AlertDialogTrigger asChild>
                                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
@@ -574,3 +609,5 @@ export default function CountriesPage() {
     </div>
   );
 }
+
+    
