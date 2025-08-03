@@ -176,13 +176,17 @@ export default function AccountsPage() {
   };
   
   const formatCurrencyInput = (value: string): string => {
-    let num = value.replace(/[^\d.]/g, ''); 
+    let num = value.replace(/[^\d.]/g, '');
     const parts = num.split('.');
     let integerPart = parts[0];
     let decimalPart = parts.length > 1 ? '.' + parts[1].slice(0, 2) : '';
 
-    integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    if (integerPart.length > 12) {
+      integerPart = integerPart.slice(0, 12);
+    }
 
+    integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    
     return integerPart + decimalPart;
   };
 
@@ -499,5 +503,3 @@ export default function AccountsPage() {
     </div>
   );
 }
-
-    
