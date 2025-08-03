@@ -19,6 +19,7 @@ import {
   Shapes,
   ChevronDown,
   ListPlus,
+  GalleryHorizontalEnd,
 } from "lucide-react";
 import { Logo } from "@/components/icons/logo";
 import { cn } from "@/lib/utils";
@@ -61,6 +62,7 @@ const managementNavItems = [
   { href: "/dashboard/subscription-plans", label: "Planes de Suscripción", icon: Wallet, roles: ["ADMIN"] },
   { href: "/dashboard/general-features", label: "Características Generales", icon: Shapes, roles: ["ADMIN"] },
   { href: "/dashboard/additional-features", label: "Características Adicionales", icon: ListPlus, roles: ["ADMIN"] },
+  { href: "/dashboard/gallery-settings", label: "Configuración de Galería", icon: GalleryHorizontalEnd, roles: ["ADMIN"] },
 ];
 
 export function DashboardHeader() {

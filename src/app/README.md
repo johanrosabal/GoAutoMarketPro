@@ -236,6 +236,7 @@ Firebase is at the core of the backend functionality.
 | `fieldType`               | string              | The type of form field: `TEXT`, `SELECT`, `CHECKBOX`, `RADIO`.              | `z.enum(['TEXT', 'SELECT', 'CHECKBOX', 'RADIO'])`                                   |
 | `icon`                    | string (optional)   | The name of the Lucide icon to display next to the field label.             | `z.string().optional()`                                                             |
 | `options`                 | array of strings    | An array of string options for `SELECT` and `RADIO` field types.            | `z.array(z.string()).optional()`                                                    |
+| `useInputMask`            | boolean (optional)  | If `true`, formats numeric text fields with thousand separators.            | `z.boolean().default(false).optional()`                                             |
 | `applicableVehicleTypeIds`| array of strings    | An array of IDs from the `vehicleTypes` collection to which this feature applies. | `z.array(z.string()).min(1)`                                                       |
 | `disabled`                | boolean (optional)  | If `true`, the feature is considered inactive in the application.           | `z.boolean().optional().default(false)`                                             |
 
@@ -295,6 +296,16 @@ Firebase is at the core of the backend functionality.
 | `description`     | string (optional)     | A short description of the feature.                                         | `z.string().optional()`                                               |
 | `disabled`        | boolean (optional)    | If `true`, the feature is considered inactive in the application.           | `z.boolean().optional().default(false)`                               |
 
+  **`galleryViews` collection**
+  Each document has an auto-generated ID.
+
+| Field                     | Type                | Description                                                                  | Validation Rules (Zod)                                                |
+| :------------------------ | :------------------ | :--------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| `name`                    | string              | The name of the gallery view (e.g., "Vista Frontal").                        | `z.string().min(1)`                                                   |
+| `description`             | string (optional)   | A short description of what the view should capture.                         | `z.string().optional()`                                               |
+| `order`                   | number              | A number to control the display order of the views.                          | `z.number().int().min(0)`                                             |
+| `applicableVehicleTypeIds`| array of strings    | An array of IDs from the `vehicleTypes` collection to which this view applies. | `z.array(z.string()).min(1)`                                          |
+| `disabled`                | boolean (optional)  | If `true`, the view is considered inactive in the application.               | `z.boolean().optional().default(false)`                               |
 
   **`settings` collection**
   A single document `site_config` holds site-wide settings.
@@ -310,4 +321,5 @@ Firebase is at the core of the backend functionality.
   - Brand logos are stored in the `brand-logos/` directory.
   - Vehicle type images are stored in the `vehicle-type-images/` directory.
   - The site logo is stored at `site/logo`.
+
 
