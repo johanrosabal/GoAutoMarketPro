@@ -184,7 +184,7 @@ export default function SettingsPage() {
                             alt="Site Logo Preview"
                             width={128}
                             height={128}
-                            className="h-32 w-32 rounded-lg object-cover border"
+                            className="h-32 w-32 rounded-lg object-contain border"
                             data-ai-hint="site logo"
                         />
                     </div>
