@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { icons as lucideIcons } from "lucide-react";
+import { icons as lucideIcons, type LucideIcon } from "lucide-react";
 
 interface FeatureFieldPreviewProps {
   name: string;
@@ -77,7 +77,7 @@ const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldTyp
 }
 
 export function FeatureFieldPreview({ name, fieldType, options = [], icon }: FeatureFieldPreviewProps) {
-  const IconComponent = icon ? lucideIcons[icon as keyof typeof lucideIcons] : null;
+  const IconComponent = icon ? (lucideIcons[icon as keyof typeof lucideIcons] as LucideIcon) : null;
 
   return (
     <div className="flex w-full max-w-md items-center gap-4">
@@ -90,3 +90,5 @@ export function FeatureFieldPreview({ name, fieldType, options = [], icon }: Fea
     </div>
   );
 }
+
+    

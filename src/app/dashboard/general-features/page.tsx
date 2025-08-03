@@ -182,7 +182,7 @@ interface FeatureFormProps {
     submitButtonText: string;
 }
 
-const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonText }: FeatureFormProps) => {
+const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText }: FeatureFormProps) => {
     const { fields, append, remove } = useFieldArray({
         control: form.control,
         name: "options"
@@ -247,7 +247,7 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
                         <FormItem>
                             <FormLabel>Group</FormLabel>
                             <FormControl><Input {...field} placeholder="e.g., Interior, Engine" /></FormControl>
-                            <FormDescription>Este campo esta directamente relacionado cuando el campo es un Radio Button, nada mas</FormDescription>
+                            <FormDescription>This field is only relevant for Radio Buttons, to group them.</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -343,8 +343,8 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
             </form>
         </Form>
     );
-});
-FeatureForm.displayName = "FeatureForm";
+};
+
 
 export default function GeneralFeaturesPage() {
   const [features, setFeatures] = useState<VehicleFeature[]>([]);
@@ -600,3 +600,5 @@ export default function GeneralFeaturesPage() {
     </div>
   );
 }
+
+    
