@@ -200,21 +200,27 @@ export default function ModelsPage() {
     return () => modelsUnsub();
   }, [toast]);
 
-  // Reset logic
+  // Reset logic for forms
   useEffect(() => {
-    if (!isFormDialogOpen) {
-      setSelectedModel(null);
-    }
-    if (selectedModel) {
-      form.reset({
-        name: selectedModel.name,
-        brandId: selectedModel.brandId,
-        vehicleTypeId: selectedModel.vehicleTypeId,
-      });
-    } else {
-      form.reset({ name: "", brandId: "", vehicleTypeId: "" });
+    if (isFormDialogOpen) {
+        if (selectedModel) {
+            form.reset({
+                name: selectedModel.name,
+                brandId: selectedModel.brandId,
+                vehicleTypeId: selectedModel.vehicleTypeId,
+            });
+        } else {
+            form.reset({ name: "", brandId: "", vehicleTypeId: "" });
+        }
     }
   }, [isFormDialogOpen, selectedModel, form]);
+
+  useEffect(() => {
+    if (isDetailsDialogOpen && !selectedModel) {
+        setIsDetailsDialogOpen(false);
+    }
+  }, [isDetailsDialogOpen, selectedModel]);
+
 
   const brandsMap = useMemo(() => new Map(brands.map(b => [b.id, b.name])), [brands]);
   const typesMap = useMemo(() => new Map(vehicleTypes.map(t => [t.id, t.name])), [vehicleTypes]);
@@ -240,6 +246,7 @@ export default function ModelsPage() {
         toast({ title: "Model Added", description: `${data.name} has been added.` });
       }
       setIsFormDialogOpen(false);
+      setSelectedModel(null);
     } catch (error) {
       console.error("Error saving model:", error);
       toast({ variant: "destructive", title: "Save Failed", description: "Could not save the model." });
@@ -274,6 +281,12 @@ export default function ModelsPage() {
       });
     }
   }
+  
+  const handleOpenDialog = (model: Model | null, type: 'form' | 'details') => {
+    setSelectedModel(model);
+    if(type === 'form') setIsFormDialogOpen(true);
+    if(type === 'details') setIsDetailsDialogOpen(true);
+  }
 
   return (
     <div id="models-page" className="space-y-8">
@@ -282,9 +295,9 @@ export default function ModelsPage() {
           <h1 className="text-3xl font-bold font-headline">Manage Models</h1>
           <p className="text-muted-foreground">Add, edit, and manage vehicle models.</p>
         </div>
-        <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
+        <Dialog open={isFormDialogOpen} onOpenChange={(isOpen) => { setIsFormDialogOpen(isOpen); if(!isOpen) setSelectedModel(null); }}>
             <DialogTrigger asChild>
-                <Button id="add-model-button" onClick={() => setSelectedModel(null)}>
+                <Button id="add-model-button" onClick={() => handleOpenDialog(null, 'form')}>
                   <PlusCircle /> Add Model
                 </Button>
             </DialogTrigger>
@@ -383,10 +396,10 @@ export default function ModelsPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => { setSelectedModel(model); setIsDetailsDialogOpen(true); }}>
+                            <DropdownMenuItem onClick={() => handleOpenDialog(model, 'details')}>
                               <Eye className="mr-2 h-4 w-4" /> Details
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => { setSelectedModel(model); setIsFormDialogOpen(true); }}>
+                            <DropdownMenuItem onClick={() => handleOpenDialog(model, 'form')}>
                               <Pencil className="mr-2 h-4 w-4" /> Edit
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleActive(model)}>
@@ -422,7 +435,7 @@ export default function ModelsPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
+      <Dialog open={isDetailsDialogOpen} onOpenChange={(isOpen) => { setIsDetailsDialogOpen(isOpen); if(!isOpen) setSelectedModel(null); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Model Details</DialogTitle>
