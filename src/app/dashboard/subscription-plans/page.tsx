@@ -106,7 +106,7 @@ const planFormSchema = z.object({
   duration: z.coerce.number().int().min(1, "Duration must be at least 1."),
   isDefault: z.boolean().default(false),
   description: z.string().min(1, "Description is required."),
-  features: z.array(featureSchema).min(1, "At least one feature is required."),
+  features: z.array(featureSchema),
   applicableVehicleTypeIds: z.array(z.string()).refine(value => value.some(item => item), {
     message: "You have to select at least one vehicle type.",
   }),
@@ -312,7 +312,7 @@ export default function SubscriptionPlansPage() {
       duration: 30,
       isDefault: false,
       description: "",
-      features: [{ name: "Standard Listing", price: 0 }],
+      features: [],
       applicableVehicleTypeIds: [],
     },
   });
@@ -349,7 +349,7 @@ export default function SubscriptionPlansPage() {
     } else {
         form.reset({
             name: "", price: 0, period: "MES", duration: 30, isDefault: false,
-            description: "", features: [{ name: 'Standard Listing', price: 0 }],
+            description: "", features: [],
             applicableVehicleTypeIds: [],
         });
     }
@@ -593,7 +593,7 @@ export default function SubscriptionPlansPage() {
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
                             <AlertDialogAction onClick={() => handleDeletePlan(plan.id)}>Continue</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
