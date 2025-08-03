@@ -63,7 +63,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace } from "lucide-react";
 
 // Types and Schemas
 interface Country {
@@ -90,14 +90,14 @@ interface BrandFormProps {
     form: UseFormReturn<BrandFormValues>;
     onSubmit: (data: BrandFormValues) => void;
     setIsFormDialogOpen: (isOpen: boolean) => void;
-    selectedBrand: Brand | null;
     countries: Country[];
     logoPreview: string | null;
     handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    handleRemoveLogo: () => void;
     fileInputRef: React.RefObject<HTMLInputElement>;
 }
 
-const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, selectedBrand, countries, logoPreview, handleFileChange, fileInputRef }: BrandFormProps) => (
+const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPreview, handleFileChange, handleRemoveLogo, fileInputRef }: BrandFormProps) => (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div className="space-y-4">
@@ -126,27 +126,68 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, selectedBrand, co
             )} />
             <FormItem>
                 <FormLabel>Brand Logo</FormLabel>
-                <div className="flex items-center gap-4">
-                    <Image 
-                        src={logoPreview || 'https://placehold.co/128x128.png?text=Logo'}
-                        alt="Logo Preview"
-                        width={80}
-                        height={80}
-                        className="h-20 w-20 rounded-lg object-contain border"
-                        data-ai-hint="brand logo"
-                    />
-                    <FormControl>
-                        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                           <UploadCloud className="mr-2" /> Upload Image
-                        </Button>
-                    </FormControl>
-                    <Input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
-                </div>
+                <FormControl>
+                    <>
+                        <Input 
+                            id="logo-upload" 
+                            type="file" 
+                            ref={fileInputRef} 
+                            className="hidden" 
+                            accept="image/*" 
+                            onChange={handleFileChange} 
+                        />
+                        {logoPreview ? (
+                            <div className="group relative w-32 h-32">
+                                <Image
+                                    src={logoPreview}
+                                    alt="Logo Preview"
+                                    width={128}
+                                    height={128}
+                                    className="h-32 w-32 rounded-lg object-contain border"
+                                />
+                                <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black bg-opacity-60 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
+                                    <Button
+                                        type="button"
+                                        size="icon"
+                                        variant="outline"
+                                        onClick={() => fileInputRef.current?.click()}
+                                    >
+                                        <Replace className="h-5 w-5" />
+                                        <span className="sr-only">Replace</span>
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="icon"
+                                        variant="destructive"
+                                        onClick={handleRemoveLogo}
+                                    >
+                                        <Trash2 className="h-5 w-5" />
+                                        <span className="sr-only">Remove</span>
+                                    </Button>
+                                </div>
+                            </div>
+                        ) : (
+                            <div
+                                className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted"
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                    <UploadCloud className="w-10 h-10 mb-3 text-muted-foreground" />
+                                    <p className="mb-2 text-sm text-muted-foreground">
+                                        <span className="font-semibold">Click to upload</span> or drag and drop
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF</p>
+                                </div>
+                            </div>
+                        )}
+                    </>
+                </FormControl>
+                <FormMessage />
             </FormItem>
         </div>
         <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancel</Button>
-            <Button type="submit">{selectedBrand ? 'Save Changes' : 'Add Brand'}</Button>
+            <Button type="submit">{form.formState.isDirty || logoPreview ? 'Save Changes' : 'Add Brand'}</Button>
         </DialogFooter>
       </form>
     </Form>
@@ -222,23 +263,39 @@ export default function BrandsPage() {
     if (file) {
       setLogoFile(file);
       setLogoPreview(URL.createObjectURL(file));
-      form.setValue("logo", file);
+      form.setValue("logo", file, { shouldDirty: true });
     }
   };
+
+  const handleRemoveLogo = () => {
+    setLogoFile(null);
+    setLogoPreview(null);
+    form.setValue("logo", null, { shouldDirty: true });
+    if(fileInputRef.current) {
+        fileInputRef.current.value = "";
+    }
+  }
 
   async function onSubmit(data: BrandFormValues) {
     const isEditing = !!selectedBrand;
     try {
       let logoUrl = selectedBrand?.logoUrl || "";
+      
+      // If logo is removed
+      if (form.formState.dirtyFields.logo && !logoFile) {
+        if(selectedBrand?.logoUrl) {
+            const oldLogoRef = ref(storage, selectedBrand.logoUrl);
+            await deleteObject(oldLogoRef).catch(err => console.error("Old logo deletion failed, it might not exist", err));
+        }
+        logoUrl = "";
+      }
 
       if (logoFile) {
         const storageRef = ref(storage, `brand-logos/${Date.now()}-${logoFile.name}`);
         await uploadBytes(storageRef, logoFile);
         logoUrl = await getDownloadURL(storageRef);
-      } else if (!isEditing) {
-        // For new brands, a logo might not be mandatory, using placeholder.
-        // Or you can enforce it through validation by removing .optional()
-        logoUrl = 'https://placehold.co/128x128.png?text=No+Logo';
+      } else if (!isEditing && !logoUrl) {
+        logoUrl = ""; // No logo provided for new brand
       }
 
       const brandData = {
@@ -268,7 +325,7 @@ export default function BrandsPage() {
       // Delete Firestore document
       await deleteDoc(doc(db, "brands", brand.id));
 
-      // Delete logo from Storage if it's not a placeholder
+      // Delete logo from Storage if it's not a placeholder or empty
       if (brand.logoUrl && !brand.logoUrl.includes("placehold.co")) {
         const logoRef = ref(storage, brand.logoUrl);
         await deleteObject(logoRef).catch(error => {
@@ -296,7 +353,7 @@ export default function BrandsPage() {
         </div>
         <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
             <DialogTrigger asChild>
-                <Button id="add-brand-button" onClick={() => setSelectedBrand(null)}>
+                <Button id="add-brand-button" onClick={() => { setSelectedBrand(null); form.reset(); }}>
                   <PlusCircle /> Add Brand
                 </Button>
             </DialogTrigger>
@@ -311,10 +368,10 @@ export default function BrandsPage() {
                     form={form} 
                     onSubmit={onSubmit} 
                     setIsFormDialogOpen={setIsFormDialogOpen} 
-                    selectedBrand={selectedBrand}
                     countries={countries}
                     logoPreview={logoPreview}
                     handleFileChange={handleFileChange}
+                    handleRemoveLogo={handleRemoveLogo}
                     fileInputRef={fileInputRef}
                 />
             </DialogContent>
@@ -355,12 +412,11 @@ export default function BrandsPage() {
                   <TableRow key={brand.id} id={`brand-row-${brand.id}`}>
                     <TableCell>
                       <Image
-                        src={brand.logoUrl}
+                        src={brand.logoUrl || 'https://placehold.co/128x128.png?text=No+Logo'}
                         alt={`${brand.name} logo`}
                         width={48}
                         height={48}
                         className="h-12 w-12 rounded-md object-contain border"
-                        data-ai-hint="brand logo"
                       />
                     </TableCell>
                     <TableCell className="font-medium">{brand.name}</TableCell>
