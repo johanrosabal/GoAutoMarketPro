@@ -188,6 +188,21 @@ Firebase is at the core of the backend functionality.
 | `bankUser`       | string               | A user associated with the bank account.                              | `z.string().min(1)`                   |
 | `disabled`       | boolean (optional)   | If `true`, the bank is considered inactive in the application.        | `z.boolean().optional().default(false)`|
 
+  **`accounts` collection**
+  Each document has an auto-generated ID.
+
+| Field               | Type      | Description                                                    | Validation Rules (Zod)                  |
+| :------------------ | :-------- | :------------------------------------------------------------- | :-------------------------------------- |
+| `bankId`            | string    | The ID of the bank this account belongs to (from `banks` collection). | `z.string().min(1)`                     |
+| `accountHolderName` | string    | The full name of the account holder.                           | `z.string().min(1)`                     |
+| `accountType`       | string    | The type of bank account (e.g., "Checking", "Savings").        | `z.string().min(1)`                     |
+| `accountNumber`     | string    | The unique number identifying the bank account.                | `z.string().min(1)`                     |
+| `iban`              | string    | The International Bank Account Number.                         | `z.string().min(1)`                     |
+| `mobilePayment`     | string    | Associated mobile payment identifier (if any).                 | `z.string().optional()`                 |
+| `balance`           | number    | The current balance of the account.                            | `z.number().positive()`                 |
+| `disabled`          | boolean (optional) | If `true`, the account is considered inactive.        | `z.boolean().optional().default(false)` |
+
+
   **`settings` collection**
   A single document `site_config` holds site-wide settings.
 
