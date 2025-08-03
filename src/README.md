@@ -169,5 +169,24 @@ Firebase is at the core of the backend functionality.
 | `mainLanguage`   | string               | The primary language spoken (e.g., "Español").                        | `z.string().min(1)`                   |
 | `disabled`       | boolean (optional)   | If `true`, the country is considered inactive in the application.     | `z.boolean().optional().default(false)`|
 
+  **`banks` collection**
+  Each document has an auto-generated ID.
+
+| Field            | Type                 | Description                                                           | Validation Rules (Zod)                |
+| :--------------- | :------------------- | :-------------------------------------------------------------------- | :------------------------------------ |
+| `countryId`      | string               | The ID of the country this bank belongs to (from `countries` collection). | `z.string().min(1)`                   |
+| `bankName`       | string               | The name of the bank.                                                 | `z.string().min(1)`                   |
+| `swiftBic`       | string               | The SWIFT/BIC code of the bank.                                       | `z.string().min(1)`                   |
+| `routingNumber`  | string (optional)    | The bank's routing number.                                            | `z.string().optional()`               |
+| `address`        | string               | The physical address of the bank.                                     | `z.string().min(1)`                   |
+| `phone`          | string               | The bank's contact phone number.                                      | `z.string().min(1)`                   |
+| `email`          | string               | The bank's contact email.                                             | `z.string().email()`                  |
+| `website`        | string               | The bank's official website.                                          | `z.string().url()`                    |
+| `contactPerson`  | string               | A contact person at the bank.                                         | `z.string().min(1)`                   |
+| `contactEmail`   | string               | The email of the contact person.                                      | `z.string().email()`                  |
+| `bankUser`       | string               | A user associated with the bank account.                              | `z.string().min(1)`                   |
+| `disabled`       | boolean (optional)   | If `true`, the bank is considered inactive in the application.        | `z.boolean().optional().default(false)`|
+
+
 - **Firebase Storage:**
   - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.
