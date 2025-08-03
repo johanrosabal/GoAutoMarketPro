@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, memo } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
@@ -62,7 +62,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
-import type { UseFormReturn } from "react-hook-form";
+
 
 // Types and Schemas
 interface Bank {
@@ -113,16 +113,6 @@ const accountFormSchema = z.object({
 
 type AccountFormValues = z.infer<typeof accountFormSchema>;
 
-interface AccountFormProps {
-    handleSubmit: (data: AccountFormValues) => void;
-    onCancel?: () => void;
-    submitButtonText: string;
-    showCancel?: boolean;
-    form: UseFormReturn<AccountFormValues>;
-    banks: Bank[];
-    uniqueCurrencies: Currency[];
-}
-
 const formatCurrencyInput = (value: string): string => {
     let num = value.replace(/[^\d.]/g, '');
     const parts = num.split('.');
@@ -160,6 +150,17 @@ const formatPhoneNumber = (value: string) => {
     }
     return "";
 };
+
+interface AccountFormProps {
+    handleSubmit: (data: AccountFormValues) => void;
+    onCancel?: () => void;
+    submitButtonText: string;
+    showCancel?: boolean;
+    form: UseFormReturn<AccountFormValues>;
+    banks: Bank[];
+    uniqueCurrencies: Currency[];
+}
+
 
 const AccountForm = memo(({ handleSubmit, onCancel, submitButtonText, showCancel = false, form, banks, uniqueCurrencies }: AccountFormProps) => {
     return (
@@ -291,22 +292,25 @@ export default function AccountsPage() {
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const { toast } = useToast();
 
+  const defaultValues: AccountFormValues = {
+    bankId: "",
+    accountHolderName: "",
+    accountType: "",
+    accountNumber: "",
+    iban: "",
+    mobilePayment: "",
+    currency: "",
+    balance: 0.00,
+    disabled: false,
+  };
+
   const form = useForm<AccountFormValues>({
     resolver: zodResolver(accountFormSchema),
+    defaultValues,
   });
   
   const resetForm = () => {
-    form.reset({
-      bankId: "",
-      accountHolderName: "",
-      accountType: "",
-      accountNumber: "",
-      iban: "",
-      mobilePayment: "",
-      currency: "",
-      balance: 0.00,
-      disabled: false,
-    });
+    form.reset(defaultValues);
   }
 
   // Fetch banks for the dropdown
@@ -371,6 +375,7 @@ export default function AccountsPage() {
       form.reset({
           ...selectedAccount,
           balance: formatCurrency(selectedAccount.balance, selectedAccount.currency, false) as any,
+          mobilePayment: selectedAccount.mobilePayment || "",
       });
     } else {
       resetForm();
@@ -599,3 +604,4 @@ export default function AccountsPage() {
   );
 }
 
+    
