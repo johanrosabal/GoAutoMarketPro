@@ -204,6 +204,14 @@ Firebase is at the core of the backend functionality.
 | `balance`           | number    | The current balance of the account.                            | `z.number().positive()`                 |
 | `disabled`          | boolean (optional) | If `true`, the account is considered inactive.        | `z.boolean().optional().default(false)` |
 
+  **`brands` collection**
+  Each document has an auto-generated ID.
+
+| Field       | Type   | Description                                                                  | Validation Rules (Zod)                |
+| :---------- | :----- | :--------------------------------------------------------------------------- | :------------------------------------ |
+| `name`      | string | The name of the brand (e.g., "Toyota").                                      | `z.string().min(1)`                   |
+| `logoUrl`   | string | URL for the brand's logo stored in Firebase Storage.                         | `z.string().url()`                    |
+| `countryId` | string | The ID of the country of origin (from `countries` collection).                 | `z.string().min(1)`                   |
 
   **`settings` collection**
   A single document `site_config` holds site-wide settings.
@@ -216,6 +224,5 @@ Firebase is at the core of the backend functionality.
 
 - **Firebase Storage:**
   - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.
+  - Brand logos are stored in the `brand-logos/` directory.
   - The site logo is stored at `site/logo`.
-
-    

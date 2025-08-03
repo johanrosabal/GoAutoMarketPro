@@ -1,0 +1,390 @@
+
+"use client";
+
+import { useEffect, useMemo, useState, useRef } from "react";
+import Image from "next/image";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
+import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
+import { db, storage } from "@/lib/firebase";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud } from "lucide-react";
+
+// Types and Schemas
+interface Country {
+  id: string;
+  commonName: string;
+}
+
+interface Brand {
+  id: string;
+  name: string;
+  logoUrl: string;
+  countryId: string;
+}
+
+const brandFormSchema = z.object({
+  name: z.string().min(1, "Brand name is required."),
+  countryId: z.string().min(1, "Country is required."),
+  logo: z.any().optional(),
+});
+
+type BrandFormValues = z.infer<typeof brandFormSchema>;
+
+export default function BrandsPage() {
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [countries, setCountries] = useState<Country[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
+  const [selectedBrand, setSelectedBrand] = useState<Brand | null>(null);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
+  const form = useForm<BrandFormValues>({
+    resolver: zodResolver(brandFormSchema),
+    defaultValues: { name: "", countryId: "" },
+  });
+
+  // Fetch countries for the dropdown
+  useEffect(() => {
+    const countriesCollectionRef = collection(db, "countries");
+    const unsubscribe = onSnapshot(countriesCollectionRef, (snapshot) => {
+      const countryList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
+      setCountries(countryList.filter(c => !(c as any).disabled));
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Fetch brands in real-time
+  useEffect(() => {
+    setLoading(true);
+    const brandsCollectionRef = collection(db, "brands");
+    const unsubscribe = onSnapshot(brandsCollectionRef, (snapshot) => {
+      const brandsList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Brand));
+      setBrands(brandsList);
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching brands:", error);
+      toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch brand data." });
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, [toast]);
+
+  // Reset form and states when dialog closes or selection changes
+  useEffect(() => {
+    if (!isFormDialogOpen) {
+      setSelectedBrand(null);
+      form.reset({ name: "", countryId: "" });
+      setLogoFile(null);
+      setLogoPreview(null);
+    } else if (selectedBrand) {
+      form.reset({
+        name: selectedBrand.name,
+        countryId: selectedBrand.countryId,
+      });
+      setLogoPreview(selectedBrand.logoUrl);
+    } else {
+      form.reset({ name: "", countryId: "" });
+      setLogoPreview(null);
+    }
+  }, [isFormDialogOpen, selectedBrand, form]);
+
+  const countriesMap = useMemo(() => new Map(countries.map(c => [c.id, c.commonName])), [countries]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setLogoFile(file);
+      setLogoPreview(URL.createObjectURL(file));
+      form.setValue("logo", file);
+    }
+  };
+
+  async function onSubmit(data: BrandFormValues) {
+    const isEditing = !!selectedBrand;
+    try {
+      let logoUrl = selectedBrand?.logoUrl || "";
+
+      if (logoFile) {
+        const storageRef = ref(storage, `brand-logos/${Date.now()}-${logoFile.name}`);
+        await uploadBytes(storageRef, logoFile);
+        logoUrl = await getDownloadURL(storageRef);
+      } else if (!isEditing) {
+        // For new brands, a logo might not be mandatory, using placeholder.
+        // Or you can enforce it through validation by removing .optional()
+        logoUrl = 'https://placehold.co/128x128.png?text=No+Logo';
+      }
+
+      const brandData = {
+        name: data.name,
+        countryId: data.countryId,
+        logoUrl: logoUrl,
+      };
+
+      if (isEditing) {
+        const brandDocRef = doc(db, "brands", selectedBrand.id);
+        await updateDoc(brandDocRef, brandData);
+        toast({ title: "Brand Updated", description: `${data.name} has been updated.` });
+      } else {
+        await addDoc(collection(db, "brands"), brandData);
+        toast({ title: "Brand Added", description: `${data.name} has been added.` });
+      }
+
+      setIsFormDialogOpen(false);
+    } catch (error) {
+      console.error("Error saving brand:", error);
+      toast({ variant: "destructive", title: "Save Failed", description: "Could not save the brand." });
+    }
+  }
+
+  async function handleDeleteBrand(brand: Brand) {
+    try {
+      // Delete Firestore document
+      await deleteDoc(doc(db, "brands", brand.id));
+
+      // Delete logo from Storage if it's not a placeholder
+      if (brand.logoUrl && !brand.logoUrl.includes("placehold.co")) {
+        const logoRef = ref(storage, brand.logoUrl);
+        await deleteObject(logoRef).catch(error => {
+            // It's okay if the file doesn't exist, maybe it was already deleted.
+            if (error.code !== 'storage/object-not-found') {
+                throw error;
+            }
+            console.warn("Logo file not found, may have been already deleted:", brand.logoUrl);
+        });
+      }
+      
+      toast({ title: "Brand Deleted", description: "The brand has been removed." });
+    } catch (error) {
+      console.error("Error deleting brand:", error);
+      toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the brand." });
+    }
+  }
+  
+  const BrandForm = () => (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <div className="space-y-4">
+            <FormField control={form.control} name="name" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Brand Name</FormLabel>
+                    <FormControl><Input {...field} placeholder="e.g., Toyota, Ford" /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={form.control} name="countryId" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Country of Origin</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
+                        <FormControl>
+                            <SelectTrigger><SelectValue placeholder="Select a country" /></SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            {countries.map(country => (
+                                <SelectItem key={country.id} value={country.id}>{country.commonName}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormItem>
+                <FormLabel>Brand Logo</FormLabel>
+                <div className="flex items-center gap-4">
+                    <Image 
+                        src={logoPreview || 'https://placehold.co/128x128.png?text=Logo'}
+                        alt="Logo Preview"
+                        width={80}
+                        height={80}
+                        className="h-20 w-20 rounded-lg object-contain border"
+                        data-ai-hint="brand logo"
+                    />
+                    <FormControl>
+                        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                           <UploadCloud className="mr-2" /> Upload Image
+                        </Button>
+                    </FormControl>
+                    <Input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
+                </div>
+            </FormItem>
+        </div>
+        <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancel</Button>
+            <Button type="submit">{selectedBrand ? 'Save Changes' : 'Add Brand'}</Button>
+        </DialogFooter>
+      </form>
+    </Form>
+  )
+
+  return (
+    <div id="brands-page" className="space-y-8">
+      <div id="brands-header" className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold font-headline">Manage Brands</h1>
+          <p className="text-muted-foreground">Add, edit, and manage vehicle brands.</p>
+        </div>
+        <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
+            <DialogTrigger asChild>
+                <Button id="add-brand-button" onClick={() => setSelectedBrand(null)}>
+                  <PlusCircle /> Add Brand
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>{selectedBrand ? 'Edit Brand' : 'Add New Brand'}</DialogTitle>
+                    <DialogDescription>
+                       {selectedBrand ? 'Update the details for this brand.' : 'Enter the details for the new brand.'}
+                    </DialogDescription>
+                </DialogHeader>
+                <BrandForm />
+            </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card id="brand-list-card">
+        <CardHeader>
+          <CardTitle>Brand List</CardTitle>
+          <CardDescription>A list of all registered brands.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table id="brands-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[100px]">Logo</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Country</TableHead>
+                <TableHead><span className="sr-only">Actions</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                Array.from({ length: 4 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell><Skeleton className="h-12 w-12 rounded-md" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
+                    <TableCell><Skeleton className="h-8 w-8" /></TableCell>
+                  </TableRow>
+                ))
+              ) : brands.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="h-24 text-center">No brands found.</TableCell>
+                </TableRow>
+              ) : (
+                brands.map(brand => (
+                  <TableRow key={brand.id} id={`brand-row-${brand.id}`}>
+                    <TableCell>
+                      <Image
+                        src={brand.logoUrl}
+                        alt={`${brand.name} logo`}
+                        width={48}
+                        height={48}
+                        className="h-12 w-12 rounded-md object-contain border"
+                        data-ai-hint="brand logo"
+                      />
+                    </TableCell>
+                    <TableCell className="font-medium">{brand.name}</TableCell>
+                    <TableCell>{countriesMap.get(brand.countryId) || 'N/A'}</TableCell>
+                    <TableCell>
+                      <AlertDialog>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button id={`brand-actions-button-${brand.id}`} aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal />
+                              <span className="sr-only">Toggle menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => { setSelectedBrand(brand); setIsFormDialogOpen(true); }}>
+                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                            </DropdownMenuItem>
+                            <AlertDialogTrigger asChild>
+                              <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                              </DropdownMenuItem>
+                            </AlertDialogTrigger>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will permanently delete the brand <span className="font-bold">{brand.name}</span>.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteBrand(brand)}>Continue</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

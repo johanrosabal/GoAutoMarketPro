@@ -203,6 +203,15 @@ Firebase is at the core of the backend functionality.
 | `balance`           | number    | The current balance of the account.                            |
 | `disabled`          | boolean (optional) | If `true`, the account is considered inactive.        |
 
+  **`brands` collection**
+  Each document has an auto-generated ID.
+
+| Field       | Type   | Description                                                                  |
+| :---------- | :----- | :--------------------------------------------------------------------------- |
+| `name`      | string | The name of the brand (e.g., "Toyota").                                      |
+| `logoUrl`   | string | URL for the brand's logo stored in Firebase Storage.                         |
+| `countryId` | string | The ID of the country of origin (from `countries` collection).                 |
+
   **`settings` collection**
   A single document `site_config` holds site-wide settings.
 
@@ -214,6 +223,5 @@ Firebase is at the core of the backend functionality.
 
 - **Firebase Storage:**
   - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.
+  - Brand logos are stored in the `brand-logos/` directory.
   - The site logo is stored at `site/logo`.
-
-    

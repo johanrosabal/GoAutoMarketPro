@@ -15,7 +15,8 @@ import {
   Search,
   Globe,
   Landmark,
-  Wallet
+  Wallet,
+  Tag
 } from "lucide-react";
 import { Input } from "../ui/input";
 import { Logo } from "../icons/logo";
@@ -41,6 +42,7 @@ const navItems = [
   { href: "/dashboard/countries", label: "Countries", icon: Globe, roles: ["ADMIN"] },
   { href: "/dashboard/banks", label: "Banks", icon: Landmark, roles: ["ADMIN"] },
   { href: "/dashboard/accounts", label: "Accounts", icon: Wallet, roles: ["ADMIN"] },
+  { href: "/dashboard/brands", label: "Marcas", icon: Tag, roles: ["ADMIN"] },
   { href: "/dashboard/payments", label: "Payments", icon: CreditCard, roles: ["accountant"] },
 ];
 
