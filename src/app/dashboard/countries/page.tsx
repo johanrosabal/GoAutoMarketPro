@@ -45,49 +45,6 @@ interface Country {
     mainLanguage: string;
 }
 
-const initialCountries: Omit<Country, 'id'>[] = [
-    {
-        commonName: "Costa Rica",
-        officialName: "República de Costa Rica",
-        region: "América Central",
-        isoCodeNumeric: "188",
-        isoCodeAlpha2: "CR",
-        currencyName: "Colón Costarricense",
-        currencySymbol: "₡",
-        mainLanguage: "Español",
-    },
-    {
-        commonName: "Estados Unidos",
-        officialName: "Estados Unidos de América",
-        region: "América del Norte",
-        isoCodeNumeric: "840",
-        isoCodeAlpha2: "US",
-        currencyName: "Dólar estadounidense",
-        currencySymbol: "$",
-        mainLanguage: "Inglés",
-    },
-    {
-        commonName: "España",
-        officialName: "Reino de España",
-        region: "Europa",
-        isoCodeNumeric: "724",
-        isoCodeAlpha2: "ES",
-        currencyName: "Euro",
-        currencySymbol: "€",
-        mainLanguage: "Español",
-    },
-     {
-        commonName: "Japón",
-        officialName: "Estado de Japón",
-        region: "Asia Oriental",
-        isoCodeNumeric: "392",
-        isoCodeAlpha2: "JP",
-        currencyName: "Yen",
-        currencySymbol: "¥",
-        mainLanguage: "Japonés",
-    },
-];
-
 const countryFormSchema = z.object({
   commonName: z.string().min(1, "Common name is required."),
   officialName: z.string().min(1, "Official name is required."),
@@ -124,34 +81,12 @@ export default function CountriesPage() {
     },
   });
 
-  const seedInitialData = async () => {
-    try {
-      const batch = writeBatch(db);
-      initialCountries.forEach(countryData => {
-        const docRef = doc(countriesCollectionRef);
-        batch.set(docRef, countryData);
-      });
-      await batch.commit();
-      console.log("Initial country data seeded.");
-    } catch (error) {
-      console.error("Error seeding initial data:", error);
-      toast({ variant: "destructive", title: "Seeding Failed", description: "Could not seed initial country data." });
-    }
-  };
-
-
   useEffect(() => {
     setLoading(true);
     const unsubscribe = onSnapshot(countriesCollectionRef, 
       (querySnapshot) => {
-        if (querySnapshot.empty) {
-          // If the collection is empty, seed initial data.
-          // The listener will automatically pick up the newly added data.
-          seedInitialData();
-        } else {
-          const countriesList = querySnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
-          setCountries(countriesList);
-        }
+        const countriesList = querySnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
+        setCountries(countriesList);
         setLoading(false);
       }, 
       (error) => {
@@ -463,6 +398,12 @@ export default function CountriesPage() {
                       <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                     </TableRow>
                   ))
+                ) : countries.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-24 text-center">
+                      No countries found. Add a new country to get started.
+                    </TableCell>
+                  </TableRow>
                 ) : countries.map(country => (
                   <TableRow key={country.id} id={`country-row-${country.id}`}>
                     <TableCell>
@@ -530,7 +471,5 @@ export default function CountriesPage() {
       </Card>
     </div>
   );
-
-      
 
     
