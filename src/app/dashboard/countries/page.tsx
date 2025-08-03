@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table";
 import { MoreHorizontal, PlusCircle, Upload, Download } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
 
 interface Country {
     id: string;
@@ -80,6 +81,49 @@ const mockCountries: Country[] = [
 ];
 
 export default function CountriesPage() {
+  const { toast } = useToast();
+
+  const handleExport = () => {
+    try {
+      const headers = [
+        "ID", "Common Name", "Official Name", "Region", 
+        "ISO Numeric", "ISO Alpha-2", "Currency Name", 
+        "Currency Symbol", "Main Language"
+      ];
+      
+      const rows = mockCountries.map(country => [
+        country.id,
+        `"${country.commonName.replace(/"/g, '""')}"`,
+        `"${country.officialName.replace(/"/g, '""')}"`,
+        country.region,
+        country.isoCodeNumeric,
+        country.isoCodeAlpha2,
+        country.currencyName,
+        country.currencySymbol,
+        country.mainLanguage
+      ].join(','));
+
+      const csvContent = [headers.join(','), ...rows].join('\n');
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", "countries.csv");
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+       toast({ title: "Export Successful", description: "Country data has been exported." });
+
+    } catch (error) {
+       console.error("Failed to export countries:", error);
+       toast({ variant: "destructive", title: "Export Failed", description: "Could not export country data." });
+    }
+  };
+
+
   return (
     <div id="countries-page" className="space-y-8">
       <div id="countries-header" className="flex items-center justify-between">
@@ -93,7 +137,7 @@ export default function CountriesPage() {
             <Button id="import-countries-button" variant="outline">
                 <Upload className="mr-2 h-4 w-4" /> Import
             </Button>
-            <Button id="export-countries-button" variant="outline">
+            <Button id="export-countries-button" variant="outline" onClick={handleExport}>
                 <Download className="mr-2 h-4 w-4" /> Export
             </Button>
             <Button id="add-country-button">
