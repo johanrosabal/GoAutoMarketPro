@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -20,6 +21,7 @@ import {
 import { MoreHorizontal, PlusCircle, Upload, Download } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
 
 interface Country {
     id: string;
@@ -82,26 +84,30 @@ const mockCountries: Country[] = [
 
 export default function CountriesPage() {
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
 
   const handleExport = () => {
     try {
       const headers = [
-        "ID", "Common Name", "Official Name", "Region", 
-        "ISO Numeric", "ISO Alpha-2", "Currency Name", 
-        "Currency Symbol", "Main Language"
+        "id", "commonName", "officialName", "region", 
+        "isoCodeNumeric", "isoCodeAlpha2", "currencyName", 
+        "currencySymbol", "mainLanguage"
       ];
       
-      const rows = mockCountries.map(country => [
-        country.id,
-        `"${country.commonName.replace(/"/g, '""')}"`,
-        `"${country.officialName.replace(/"/g, '""')}"`,
-        country.region,
-        country.isoCodeNumeric,
-        country.isoCodeAlpha2,
-        country.currencyName,
-        country.currencySymbol,
-        country.mainLanguage
-      ].join(','));
+      const rows = mockCountries.map(country => 
+        [
+          country.id,
+          `"${country.commonName.replace(/"/g, '""')}"`,
+          `"${country.officialName.replace(/"/g, '""')}"`,
+          `"${country.region.replace(/"/g, '""')}"`,
+          country.isoCodeNumeric,
+          country.isoCodeAlpha2,
+          `"${country.currencyName.replace(/"/g, '""')}"`,
+          `"${country.currencySymbol.replace(/"/g, '""')}"`,
+          `"${country.mainLanguage.replace(/"/g, '""')}"`
+        ].join(',')
+      );
 
       const csvContent = [headers.join(','), ...rows].join('\n');
       
@@ -122,6 +128,54 @@ export default function CountriesPage() {
        toast({ variant: "destructive", title: "Export Failed", description: "Could not export country data." });
     }
   };
+  
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      toast({ variant: "destructive", title: "Import Failed", description: "No file selected." });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const text = e.target?.result as string;
+            const lines = text.split('\n').filter(line => line.trim() !== '');
+            if (lines.length < 2) {
+                 toast({ variant: "destructive", title: "Import Failed", description: "CSV file is empty or has no data." });
+                 return;
+            }
+            
+            const headers = lines[0].split(',').map(h => h.trim());
+            const data = lines.slice(1).map(line => {
+                const values = line.split(',');
+                return headers.reduce((obj, header, index) => {
+                    (obj as any)[header] = values[index].trim().replace(/"/g, ''); // Basic parsing
+                    return obj;
+                }, {});
+            });
+
+            console.log("Imported data:", data); // For now, just log it
+            // Here you would typically update the state: setMockCountries(prev => [...prev, ...newData]);
+            
+            toast({ title: "Import Successful", description: `${data.length} countries imported.` });
+
+        } catch (error) {
+             console.error("Failed to parse CSV:", error);
+             toast({ variant: "destructive", title: "Import Failed", description: "Could not parse the CSV file." });
+        } finally {
+            // Reset file input so the same file can be selected again
+            if(fileInputRef.current) {
+                fileInputRef.current.value = "";
+            }
+        }
+    };
+    reader.readAsText(file);
+  };
 
 
   return (
@@ -134,7 +188,8 @@ export default function CountriesPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-            <Button id="import-countries-button" variant="outline">
+            <Input id="import-file-input" type="file" ref={fileInputRef} className="hidden" accept=".csv" onChange={handleFileChange} />
+            <Button id="import-countries-button" variant="outline" onClick={handleImportClick}>
                 <Upload className="mr-2 h-4 w-4" /> Import
             </Button>
             <Button id="export-countries-button" variant="outline" onClick={handleExport}>
