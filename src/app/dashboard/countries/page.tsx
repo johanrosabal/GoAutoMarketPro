@@ -23,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MoreHorizontal, PlusCircle, Upload, Download, Trash2, Pencil, CheckCircle, Ban } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Upload, Download, Trash2, Pencil, CheckCircle, Ban, Eye } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -68,6 +68,7 @@ export default function CountriesPage() {
   const [loading, setLoading] = useState(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   const [countryFilter, setCountryFilter] = useState("");
   const [regionFilter, setRegionFilter] = useState("");
@@ -110,7 +111,7 @@ export default function CountriesPage() {
   }, [toast]);
   
   useEffect(() => {
-      if (selectedCountry) {
+      if (isEditDialogOpen && selectedCountry) {
           form.reset(selectedCountry);
       } else {
           form.reset({
@@ -125,7 +126,7 @@ export default function CountriesPage() {
               disabled: false,
           });
       }
-  }, [selectedCountry, form]);
+  }, [isEditDialogOpen, selectedCountry, form]);
 
   const handleExport = () => {
     try {
@@ -246,6 +247,11 @@ export default function CountriesPage() {
     }
   }
 
+  const handleDetailsCountryClick = (country: Country) => {
+    setSelectedCountry(country);
+    setIsDetailsDialogOpen(true);
+  };
+  
   const handleEditCountryClick = (country: Country) => {
     setSelectedCountry(country);
     setIsEditDialogOpen(true);
@@ -620,6 +626,9 @@ export default function CountriesPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => handleDetailsCountryClick(country)}>
+                                <Eye className="mr-2 h-4 w-4" /> Details
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleEditCountryClick(country)}>
                                 <Pencil className="mr-2 h-4 w-4" /> Edit
                             </DropdownMenuItem>
@@ -665,6 +674,45 @@ export default function CountriesPage() {
           <CountryForm handleSubmit={onEditCountrySubmit} onCancel={() => setIsEditDialogOpen(false)} submitButtonText="Save Changes" />
         </DialogContent>
       </Dialog>
+      
+      <Dialog open={isDetailsDialogOpen} onOpenChange={(isOpen) => { setIsDetailsDialogOpen(isOpen); if (!isOpen) setSelectedCountry(null); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Country Details: {selectedCountry?.commonName}</DialogTitle>
+            <DialogDescription>
+              Viewing full details for {selectedCountry?.officialName}.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedCountry && (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                <p className="font-medium text-muted-foreground">Region</p>
+                <p>{selectedCountry.region}</p>
+                
+                <p className="font-medium text-muted-foreground">Main Language</p>
+                <p>{selectedCountry.mainLanguage}</p>
+
+                <p className="font-medium text-muted-foreground">Currency Name</p>
+                <p>{selectedCountry.currencyName}</p>
+
+                <p className="font-medium text-muted-foreground">Currency Symbol</p>
+                <p>{selectedCountry.currencySymbol}</p>
+
+                <p className="font-medium text-muted-foreground">ISO Alpha-2</p>
+                <p>{selectedCountry.isoCodeAlpha2}</p>
+
+                <p className="font-medium text-muted-foreground">ISO Numeric</p>
+                <p>{selectedCountry.isoCodeNumeric}</p>
+                
+                <p className="font-medium text-muted-foreground">Status</p>
+                <p>{selectedCountry.disabled ? "Inactive" : "Active"}</p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }
