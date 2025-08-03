@@ -65,7 +65,7 @@ interface UserProfile {
   useNicknamePublicly?: boolean;
   email: string;
   role: string;
-  photoURL?: string;
+  photoURL?: string | null;
   phoneNumbers?: PhoneNumber[];
 }
 
@@ -165,14 +165,13 @@ export default function ProfilePage() {
         useNicknamePublicly: data.useNicknamePublicly,
         role: data.role,
         phoneNumbers: data.phoneNumbers,
-        photoURL,
-        email: userProfile.email, // Preserve existing email
-        uid: userProfile.uid,       // Preserve existing UID
+        photoURL: photoURL || null,
+        email: userProfile.email,
+        uid: userProfile.uid,
       };
 
       await setDoc(userDocRef, updatedProfileData, { merge: true });
 
-      // Update the local state with the complete profile data
       setUserProfile(updatedProfileData);
 
       toast({ title: "Profile Updated", description: "Your profile has been successfully updated." });
@@ -532,3 +531,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    
