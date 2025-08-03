@@ -12,16 +12,15 @@ import {
   Package,
   Users,
   Wrench,
-  Search,
   Globe,
   Landmark,
   Wallet,
   Tag,
   Shapes,
   ChevronDown,
+  ListPlus,
 } from "lucide-react";
-import { Input } from "../ui/input";
-import { Logo } from "../icons/logo";
+import { Logo } from "@/components/icons/logo";
 import { cn } from "@/lib/utils";
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
@@ -61,6 +60,7 @@ const managementNavItems = [
   { href: "/dashboard/special-tags", label: "Etiquetas Especiales", icon: Tag, roles: ["ADMIN"] },
   { href: "/dashboard/subscription-plans", label: "Planes de Suscripción", icon: Wallet, roles: ["ADMIN"] },
   { href: "/dashboard/general-features", label: "Características Generales", icon: Shapes, roles: ["ADMIN"] },
+  { href: "/dashboard/additional-features", label: "Características Adicionales", icon: ListPlus, roles: ["ADMIN"] },
 ];
 
 export function DashboardHeader() {
@@ -161,18 +161,7 @@ export function DashboardHeader() {
         </nav>
       </div>
       <div id="header-right-section" className="flex flex-1 items-center justify-end gap-4">
-        <form className="flex-1 sm:flex-initial max-w-xs ml-auto">
-            <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                id="header-search-input"
-                type="search"
-                placeholder="Buscar productos..."
-                className="pl-8 w-full"
-                />
-            </div>
-        </form>
-         <div className="flex items-center gap-3">
+         <div className="flex items-center gap-3 ml-auto">
           {userProfile && (
              <div className="text-right hidden md:block">
                 <p className="text-sm font-semibold truncate">{userProfile.fullName}</p>
@@ -185,5 +174,3 @@ export function DashboardHeader() {
     </header>
   );
 }
-
-    

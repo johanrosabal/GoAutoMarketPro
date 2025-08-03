@@ -276,6 +276,26 @@ Firebase is at the core of the backend functionality.
 | `applicableVehicleTypeIds`| array of strings    | An array of IDs from the `vehicleTypes` collection to which this plan applies. | `z.array(z.string()).min(1)`                                                       |
 | `disabled`                | boolean (optional)  | If `true`, the plan is considered inactive in the application.              | `z.boolean().optional().default(false)`                                             |
 
+  **`featureCategories` collection**
+  Each document has an auto-generated ID.
+
+| Field             | Type                  | Description                                                                 | Validation Rules (Zod)                                                |
+| :---------------- | :-------------------- | :-------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| `name`            | string                | The name of the category (e.g., "Seguridad").                               | `z.string().min(1)`                                                   |
+| `description`     | string (optional)     | A short description of the category.                                        | `z.string().optional()`                                               |
+| `disabled`        | boolean (optional)    | If `true`, the category is considered inactive in the application.          | `z.boolean().optional().default(false)`                               |
+
+  **`additionalFeatures` collection**
+  Each document has an auto-generated ID.
+
+| Field             | Type                  | Description                                                                 | Validation Rules (Zod)                                                |
+| :---------------- | :-------------------- | :-------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| `categoryId`      | string                | The ID of the category this feature belongs to (from `featureCategories` collection). | `z.string().min(1)`                                               |
+| `name`            | string                | The name of the feature (e.g., "Frenos ABS").                               | `z.string().min(1)`                                                   |
+| `description`     | string (optional)     | A short description of the feature.                                         | `z.string().optional()`                                               |
+| `disabled`        | boolean (optional)    | If `true`, the feature is considered inactive in the application.           | `z.boolean().optional().default(false)`                               |
+
+
   **`settings` collection**
   A single document `site_config` holds site-wide settings.
 
@@ -290,3 +310,4 @@ Firebase is at the core of the backend functionality.
   - Brand logos are stored in the `brand-logos/` directory.
   - Vehicle type images are stored in the `vehicle-type-images/` directory.
   - The site logo is stored at `site/logo`.
+
