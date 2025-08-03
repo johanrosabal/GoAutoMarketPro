@@ -89,17 +89,18 @@ export function DashboardHeader() {
   const initials = userProfile?.fullName.split(' ').map(n => n[0]).join('') || "";
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
-      <div className="flex items-center gap-4">
-        <Link href="/dashboard" className="flex items-center gap-2 font-semibold whitespace-nowrap">
+    <header id="dashboard-header" className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
+      <div id="header-left-section" className="flex items-center gap-4">
+        <Link href="/dashboard" id="header-logo-link" className="flex items-center gap-2 font-semibold whitespace-nowrap">
           <Logo className="h-6 w-6" />
           <span className="font-headline hidden sm:inline-block">Go AutoMarket Pro</span>
         </Link>
-        <nav className="hidden md:flex items-center gap-5 text-sm lg:gap-6">
+        <nav id="header-nav" className="hidden md:flex items-center gap-5 text-sm lg:gap-6">
           {filteredNavItems.map(item => (
               <Link
                   key={item.href}
                   href={item.href}
+                  id={`nav-link-${item.label.toLowerCase().replace(' ', '-')}`}
                   className={cn(
                       "transition-colors hover:text-foreground",
                       pathname === item.href ? "text-foreground" : "text-muted-foreground"
@@ -110,11 +111,12 @@ export function DashboardHeader() {
           ))}
         </nav>
       </div>
-      <div className="flex flex-1 items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
+      <div id="header-right-section" className="flex flex-1 items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
         <form className="ml-auto flex-1 sm:flex-initial">
             <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
+                id="header-search-input"
                 type="search"
                 placeholder="Search products..."
                 className="pl-8 sm:w-[300px] md:w-[200px] lg:w-[300px]"
@@ -123,14 +125,14 @@ export function DashboardHeader() {
         </form>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+            <Button id="user-menu-button" variant="ghost" className="relative h-8 w-8 rounded-full">
               <Avatar className="h-9 w-9">
                 <AvatarImage src={userProfile?.photoURL || `https://placehold.co/100x100.png`} alt={userProfile?.fullName} data-ai-hint="person avatar"/>
                 <AvatarFallback>{initials}</AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-56" align="end" forceMount>
+          <DropdownMenuContent id="user-menu-dropdown" className="w-56" align="end" forceMount>
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
                 <p className="text-sm font-medium leading-none">{userProfile?.fullName}</p>
@@ -145,24 +147,24 @@ export function DashboardHeader() {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
                <DropdownMenuItem asChild>
-                <Link href="/dashboard/profile">
+                <Link id="user-menu-profile-link" href="/dashboard/profile">
                   <User className="mr-2 h-4 w-4" />
                   <span>Profile</span>
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem id="user-menu-billing-link">
                 <CreditCardIcon className="mr-2 h-4 w-4" />
                 <span>Billing</span>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings">
+                <Link id="user-menu-settings-link" href="/dashboard/settings">
                   <Settings className="mr-2 h-4 w-4" />
                   <span>Settings</span>
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout}>
+            <DropdownMenuItem id="user-menu-logout-button" onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
               <span>Logout</span>
             </DropdownMenuItem>

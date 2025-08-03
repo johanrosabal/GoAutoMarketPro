@@ -57,15 +57,15 @@ export function LoginForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form id="login-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel htmlFor="email-input">Email</FormLabel>
               <FormControl>
-                <Input placeholder="name@example.com" {...field} />
+                <Input id="email-input" placeholder="name@example.com" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -76,15 +76,17 @@ export function LoginForm() {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Password</FormLabel>
+              <FormLabel htmlFor="password-input">Password</FormLabel>
               <FormControl>
                 <div className="relative">
                   <Input
+                    id="password-input"
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     {...field}
                   />
                   <Button
+                    id="toggle-password-visibility"
                     type="button"
                     variant="ghost"
                     size="icon"
@@ -104,7 +106,7 @@ export function LoginForm() {
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full">
+        <Button id="login-submit-button" type="submit" className="w-full">
           Login
         </Button>
       </form>

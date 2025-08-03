@@ -13,7 +13,7 @@ import {
 export default function LoginPage() {
   return (
     <AuthLayout>
-      <Card className="w-full max-w-sm">
+      <Card id="login-card" className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-2xl font-headline">Login</CardTitle>
           <CardDescription>
@@ -25,7 +25,7 @@ export default function LoginPage() {
         </CardContent>
         <CardFooter className="text-sm">
           Don&apos;t have an account?&nbsp;
-          <Link href="/register" className="underline hover:text-primary">
+          <Link href="/register" id="signup-link" className="underline hover:text-primary">
             Sign up
           </Link>
         </CardFooter>

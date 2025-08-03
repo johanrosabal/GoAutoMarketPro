@@ -85,15 +85,15 @@ export function RegisterForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form id="register-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="fullName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Full Name</FormLabel>
+              <FormLabel htmlFor="fullName-input-register">Full Name</FormLabel>
               <FormControl>
-                <Input placeholder="John Doe" {...field} />
+                <Input id="fullName-input-register" placeholder="John Doe" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -104,9 +104,9 @@ export function RegisterForm() {
           name="nickname"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nickname</FormLabel>
+              <FormLabel htmlFor="nickname-input-register">Nickname</FormLabel>
               <FormControl>
-                <Input placeholder="Johnny" {...field} />
+                <Input id="nickname-input-register" placeholder="Johnny" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -117,9 +117,9 @@ export function RegisterForm() {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel htmlFor="email-input-register">Email</FormLabel>
               <FormControl>
-                <Input placeholder="name@example.com" {...field} />
+                <Input id="email-input-register" placeholder="name@example.com" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -130,10 +130,10 @@ export function RegisterForm() {
           name="role"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>I am a...</FormLabel>
+              <FormLabel htmlFor="role-select-register">I am a...</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger id="role-select-register">
                     <SelectValue placeholder="Select your role" />
                   </SelectTrigger>
                 </FormControl>
@@ -153,15 +153,17 @@ export function RegisterForm() {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Password</FormLabel>
+              <FormLabel htmlFor="password-input-register">Password</FormLabel>
               <FormControl>
                 <div className="relative">
                   <Input
+                    id="password-input-register"
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     {...field}
                   />
                   <Button
+                    id="toggle-password-visibility-register"
                     type="button"
                     variant="ghost"
                     size="icon"
@@ -177,7 +179,7 @@ export function RegisterForm() {
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full">
+        <Button id="create-account-button" type="submit" className="w-full">
           Create Account
         </Button>
       </form>

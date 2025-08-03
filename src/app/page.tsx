@@ -93,11 +93,11 @@ const mockListings: Listing[] = [
 
 export default function Home() {
   return (
-    <div className="flex flex-col min-h-screen bg-background">
+    <div id="home-page" className="flex flex-col min-h-screen bg-background">
       <PublicHeader />
       <main className="flex-grow">
-        <div className="container mx-auto px-4 py-8 md:py-16">
-          <section className="text-center mb-12">
+        <div id="home-container" className="container mx-auto px-4 py-8 md:py-16">
+          <section id="hero-section" className="text-center mb-12">
             <h1 className="font-headline text-4xl md:text-6xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground/80">
               Find Your Next Ride
             </h1>
@@ -109,7 +109,7 @@ export default function Home() {
 
           <SearchFilter />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 mt-8">
+          <div id="listings-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 mt-8">
             {mockListings.map((listing) => (
               <ListingCard key={listing.id} {...listing} />
             ))}

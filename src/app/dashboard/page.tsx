@@ -12,41 +12,45 @@ import { Activity, Car, CreditCard, DollarSign, Users, Wrench } from "lucide-rea
 
 export default function DashboardPage() {
   return (
-    <div className="space-y-8">
-      <div>
+    <div id="dashboard-page" className="space-y-8">
+      <div id="dashboard-header-section">
         <h1 className="text-3xl font-bold font-headline">Dashboard</h1>
         <p className="text-muted-foreground">
           Welcome back! Here&apos;s a summary of your account.
         </p>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div id="dashboard-stats-grid" className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatsCard
+          id="stats-total-revenue"
           title="Total Revenue"
           value="$45,231.89"
           description="+20.1% from last month"
           icon={DollarSign}
         />
         <StatsCard
+          id="stats-active-listings"
           title="Active Listings"
           value="124"
           description="+15 from last month"
           icon={Car}
         />
         <StatsCard
+          id="stats-managed-users"
           title="Managed Users"
           value="32"
           description="+5 since last week"
           icon={Users}
         />
         <StatsCard
+          id="stats-services-rendered"
           title="Services Rendered"
           value="57"
           description="+12 this month"
           icon={Wrench}
         />
       </div>
-      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-7">
-        <Card className="lg:col-span-4">
+      <div id="dashboard-main-content-grid" className="grid gap-8 md:grid-cols-2 lg:grid-cols-7">
+        <Card id="overview-card" className="lg:col-span-4">
           <CardHeader>
             <CardTitle>Overview</CardTitle>
           </CardHeader>
@@ -54,7 +58,7 @@ export default function DashboardPage() {
             <OverviewChart />
           </CardContent>
         </Card>
-        <Card className="lg:col-span-3">
+        <Card id="recent-sales-card" className="lg:col-span-3">
           <CardHeader>
             <CardTitle>Recent Sales</CardTitle>
             <CardDescription>

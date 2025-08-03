@@ -2,15 +2,15 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 
 export default function SettingsPage() {
   return (
-    <div className="space-y-8">
-      <div>
+    <div id="settings-page" className="space-y-8">
+      <div id="settings-header">
         <h1 className="text-3xl font-bold font-headline">Settings</h1>
         <p className="text-muted-foreground">
           Manage your account and application settings.
         </p>
       </div>
 
-      <Card>
+      <Card id="general-settings-card">
         <CardHeader>
           <CardTitle>General Settings</CardTitle>
           <CardDescription>

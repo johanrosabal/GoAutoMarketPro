@@ -201,8 +201,8 @@ export default function ProfilePage() {
 
 
   return (
-    <div className="space-y-8">
-      <div>
+    <div id="profile-page" className="space-y-8">
+      <div id="profile-header">
         <h1 className="text-3xl font-bold font-headline">My Profile</h1>
         <p className="text-muted-foreground">
           View and manage your account details.
@@ -210,7 +210,7 @@ export default function ProfilePage() {
       </div>
 
       {loading ? (
-        <Card>
+        <Card id="profile-loading-skeleton">
           <CardContent className="p-6">
             <div className="flex items-center space-x-4">
               <Skeleton className="h-24 w-24 rounded-full" />
@@ -228,19 +228,20 @@ export default function ProfilePage() {
         </Card>
       ) : userProfile ? (
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
-            <Card>
+          <form id="profile-form" onSubmit={form.handleSubmit(onSubmit)}>
+            <Card id="profile-card">
               <CardContent className="p-6">
                 <div className="grid md:grid-cols-3 gap-8">
-                  <div className="md:col-span-1 flex flex-col items-center text-center">
+                  <div id="profile-sidebar" className="md:col-span-1 flex flex-col items-center text-center">
                     <div className="relative">
-                      <Avatar className="h-32 w-32 mb-4">
+                      <Avatar className="h-32 w-32 mb-4" id="profile-avatar">
                         <AvatarImage src={imagePreviewUrl || `https://placehold.co/128x128.png`} data-ai-hint="person avatar" />
                         <AvatarFallback className="text-4xl">{initials}</AvatarFallback>
                       </Avatar>
                       {isEditing && (
                         <>
                           <Button
+                            id="change-photo-button"
                             type="button"
                             variant="outline"
                             size="icon"
@@ -251,6 +252,7 @@ export default function ProfilePage() {
                             <span className="sr-only">Change photo</span>
                           </Button>
                           <Input
+                            id="upload-photo-input"
                             type="file"
                             ref={fileInputRef}
                             className="hidden"
@@ -261,14 +263,14 @@ export default function ProfilePage() {
                       )}
                     </div>
                     
-                    <h1 className="text-2xl font-bold">{userProfile.fullName}</h1>
-                    {userProfile.nickname && <p className="text-lg text-muted-foreground">@{userProfile.nickname}</p>}
-                    <p className="text-sm text-muted-foreground">{userProfile.email}</p>
-                    <div className="mt-2 text-sm text-muted-foreground capitalize bg-accent px-3 py-1 rounded-full">{capitalize(userProfile.role)}</div>
+                    <h1 id="profile-full-name-display" className="text-2xl font-bold">{userProfile.fullName}</h1>
+                    {userProfile.nickname && <p id="profile-nickname-display" className="text-lg text-muted-foreground">@{userProfile.nickname}</p>}
+                    <p id="profile-email-display-static" className="text-sm text-muted-foreground">{userProfile.email}</p>
+                    <div id="profile-role-display-badge" className="mt-2 text-sm text-muted-foreground capitalize bg-accent px-3 py-1 rounded-full">{capitalize(userProfile.role)}</div>
                   </div>
 
-                  <div className="md:col-span-2 space-y-6 pt-2">
-                    <Card>
+                  <div id="profile-main-content" className="md:col-span-2 space-y-6 pt-2">
+                    <Card id="account-details-card">
                       <CardHeader>
                         <CardTitle>Account Details</CardTitle>
                         <CardDescription>Your personal and role information.</CardDescription>
@@ -278,20 +280,20 @@ export default function ProfilePage() {
                             <Mail className="w-5 h-5 text-muted-foreground" />
                             <div className="flex-1">
                                 <p className="text-sm text-muted-foreground">Email Address</p>
-                                <p className="font-medium">{userProfile.email}</p>
+                                <p id="account-details-email" className="font-medium">{userProfile.email}</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-4">
                             <KeyRound className="w-5 h-5 text-muted-foreground" />
                             <div className="flex-1">
                                 <p className="text-sm text-muted-foreground">User ID</p>
-                                <p className="font-mono text-sm">{userProfile.uid}</p>
+                                <p id="account-details-uid" className="font-mono text-sm">{userProfile.uid}</p>
                             </div>
                           </div>
                       </CardContent>
                     </Card>
                      {isEditing ? (
-                      <Card>
+                      <Card id="edit-information-card">
                         <CardHeader>
                             <CardTitle>Edit Information</CardTitle>
                             <CardDescription>Update your profile details below.</CardDescription>
@@ -302,9 +304,9 @@ export default function ProfilePage() {
                                 name="fullName"
                                 render={({ field }) => (
                                     <FormItem>
-                                    <FormLabel>Full Name</FormLabel>
+                                    <FormLabel htmlFor="fullName-input">Full Name</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="John Doe" {...field} />
+                                        <Input id="fullName-input" placeholder="John Doe" {...field} />
                                     </FormControl>
                                     <FormMessage />
                                     </FormItem>
@@ -315,9 +317,9 @@ export default function ProfilePage() {
                                 name="nickname"
                                 render={({ field }) => (
                                     <FormItem>
-                                    <FormLabel>Nickname</FormLabel>
+                                    <FormLabel htmlFor="nickname-input">Nickname</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="Johnny" {...field} />
+                                        <Input id="nickname-input" placeholder="Johnny" {...field} />
                                     </FormControl>
                                     <FormMessage />
                                     </FormItem>
@@ -328,10 +330,10 @@ export default function ProfilePage() {
                                 name="role"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Role</FormLabel>
+                                        <FormLabel htmlFor="role-select">Role</FormLabel>
                                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                                         <FormControl>
-                                            <SelectTrigger>
+                                            <SelectTrigger id="role-select">
                                             <SelectValue placeholder="Select your role" />
                                             </SelectTrigger>
                                         </FormControl>
@@ -347,20 +349,21 @@ export default function ProfilePage() {
                                 )}
                             />
                             <Separator />
-                            <div>
+                            <div id="phone-numbers-section">
                                <FormLabel>Phone Numbers</FormLabel>
                                <div className="space-y-4 pt-2">
                                {fields.map((field, index) => (
-                                    <div key={field.id} className="flex items-end gap-2 p-3 border rounded-lg">
+                                    <div key={field.id} id={`phone-number-item-${index}`} className="flex items-end gap-2 p-3 border rounded-lg">
                                         <div className="flex-grow space-y-2">
                                             <FormField
                                                 control={form.control}
                                                 name={`phoneNumbers.${index}.number`}
                                                 render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel className="sr-only">Phone Number</FormLabel>
+                                                    <FormLabel htmlFor={`phone-number-input-${index}`} className="sr-only">Phone Number</FormLabel>
                                                     <FormControl>
                                                         <Input 
+                                                            id={`phone-number-input-${index}`}
                                                             placeholder="(555) 123-4567" 
                                                             {...field}
                                                             onChange={(e) => field.onChange(formatPhoneNumber(e.target.value))}
@@ -377,9 +380,9 @@ export default function ProfilePage() {
                                                     render={({ field }) => (
                                                     <FormItem className="flex items-center gap-2 space-y-0">
                                                         <FormControl>
-                                                           <Switch checked={field.value} onCheckedChange={() => handlePrimaryChange(index)} />
+                                                           <Switch id={`is-primary-switch-${index}`} checked={field.value} onCheckedChange={() => handlePrimaryChange(index)} />
                                                         </FormControl>
-                                                        <FormLabel className="text-xs">Primary</FormLabel>
+                                                        <FormLabel htmlFor={`is-primary-switch-${index}`} className="text-xs">Primary</FormLabel>
                                                     </FormItem>
                                                     )}
                                                 />
@@ -389,20 +392,21 @@ export default function ProfilePage() {
                                                     render={({ field }) => (
                                                     <FormItem className="flex items-center gap-2 space-y-0">
                                                         <FormControl>
-                                                            <Switch checked={field.value} onCheckedChange={field.onChange}/>
+                                                            <Switch id={`is-whatsapp-switch-${index}`} checked={field.value} onCheckedChange={field.onChange}/>
                                                         </FormControl>
-                                                        <FormLabel className="text-xs">WhatsApp</FormLabel>
+                                                        <FormLabel htmlFor={`is-whatsapp-switch-${index}`} className="text-xs">WhatsApp</FormLabel>
                                                     </FormItem>
                                                     )}
                                                 />
                                             </div>
                                         </div>
-                                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                                        <Button id={`remove-phone-button-${index}`} type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
                                             <Trash2 className="h-4 w-4 text-destructive" />
                                         </Button>
                                     </div>
                                 ))}
                                 <Button
+                                id="add-phone-button"
                                 type="button"
                                 variant="outline"
                                 size="sm"
@@ -417,7 +421,7 @@ export default function ProfilePage() {
                         </CardContent>
                       </Card>
                     ): (
-                         <Card>
+                         <Card id="contact-information-card">
                             <CardHeader>
                                 <CardTitle>Contact Information</CardTitle>
                                 <CardDescription>Your phone numbers for communication.</CardDescription>
@@ -426,7 +430,7 @@ export default function ProfilePage() {
                                 {userProfile.phoneNumbers && userProfile.phoneNumbers.length > 0 ? (
                                     <div className="space-y-4">
                                         {userProfile.phoneNumbers.map((phone, index) => (
-                                            <div key={index} className="flex items-center gap-4">
+                                            <div key={index} id={`phone-display-item-${index}`} className="flex items-center gap-4">
                                                 <Smartphone className="w-5 h-5 text-muted-foreground" />
                                                 <div className="flex-1">
                                                     <p className="font-medium">{phone.number}</p>
@@ -439,7 +443,7 @@ export default function ProfilePage() {
                                         ))}
                                     </div>
                                 ) : (
-                                    <p className="text-sm text-muted-foreground">No phone numbers added yet.</p>
+                                    <p id="no-phone-numbers-message" className="text-sm text-muted-foreground">No phone numbers added yet.</p>
                                 )}
                             </CardContent>
                          </Card>
@@ -450,11 +454,11 @@ export default function ProfilePage() {
               <CardFooter className="border-t justify-end p-6 gap-2">
                  {isEditing ? (
                   <>
-                    <Button type="button" variant="outline" onClick={handleCancel}>Cancel</Button>
-                    <Button type="submit">Save Changes</Button>
+                    <Button id="cancel-edit-button" type="button" variant="outline" onClick={handleCancel}>Cancel</Button>
+                    <Button id="save-changes-button" type="submit">Save Changes</Button>
                   </>
                 ) : (
-                  <Button type="button" onClick={() => setIsEditing(true)}>
+                  <Button id="edit-profile-button" type="button" onClick={() => setIsEditing(true)}>
                     <Edit className="mr-2 h-4 w-4" /> Edit Profile
                   </Button>
                 )}
@@ -463,7 +467,7 @@ export default function ProfilePage() {
           </form>
         </Form>
       ) : (
-         <Card>
+         <Card id="profile-error-card">
             <CardHeader>
               <CardTitle>Error</CardTitle>
             </CardHeader>
@@ -475,5 +479,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    

@@ -63,26 +63,26 @@ export default function VehiclesPage() {
   };
 
   return (
-    <div className="space-y-8">
-       <div className="flex items-center justify-between">
+    <div id="vehicles-page" className="space-y-8">
+       <div id="vehicles-header" className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold font-headline">My Vehicles</h1>
           <p className="text-muted-foreground">
             Manage your vehicle listings.
           </p>
         </div>
-        <Button>
+        <Button id="add-vehicle-button">
           <PlusCircle className="mr-2 h-4 w-4" /> Add Vehicle
         </Button>
       </div>
 
-      <Card>
+      <Card id="vehicle-listings-card">
         <CardHeader>
           <CardTitle>Vehicle Listings</CardTitle>
           <CardDescription>A list of your current vehicle listings.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
+          <Table id="vehicles-table">
             <TableHeader>
               <TableRow>
                 <TableHead className="hidden w-[100px] sm:table-cell">
@@ -104,7 +104,7 @@ export default function VehiclesPage() {
             </TableHeader>
             <TableBody>
               {mockVehicles.map(vehicle => (
-                <TableRow key={vehicle.id}>
+                <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`}>
                   <TableCell className="hidden sm:table-cell">
                     <Image
                       alt={vehicle.name}
@@ -130,6 +130,7 @@ export default function VehiclesPage() {
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
+                          id={`vehicle-actions-button-${vehicle.id}`}
                           aria-haspopup="true"
                           size="icon"
                           variant="ghost"
