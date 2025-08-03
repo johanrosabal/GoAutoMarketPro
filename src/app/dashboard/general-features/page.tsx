@@ -62,6 +62,7 @@ import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge, Palette, Cog, Calendar, Users, Fuel, Car, Wrench, MapPin, Sparkles, Wind, Thermometer, Speaker, type LucideIcon, icons as lucideIcons, GaugeCircle, Paintbrush, Settings, UsersRound, CarFront, CarTaxiFront, Truck, Bike, Ship, Plane, AirVent, Sun, Moon, Snowflake, Battery, BatteryCharging, Bluetooth, Usb, Siren, Key, Lock, Unlock, Shield, ShieldCheck, Camera, Video, Volume2, Mic, Radio } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 
 // Types and Schemas
@@ -85,7 +86,7 @@ const featureFormSchema = z.object({
   fieldType: z.enum(['TEXT', 'SELECT_SIMPLE', 'SELECT_GROUPED', 'CHECKBOX', 'RADIO']),
   icon: z.string().optional(),
   optionGroups: z.array(optionGroupSchema).optional(),
-  useInputMask: z.boolean().default(false).optional(),
+  maskType: z.enum(['none', 'numeric', 'alphanumeric_8']).default('none').optional(),
   applicableVehicleTypeIds: z.array(z.string()).refine(value => value.length > 0, {
     message: "Debes seleccionar al menos un tipo de vehículo.",
   }),
@@ -108,6 +109,8 @@ type FeatureFormValues = z.infer<typeof featureFormSchema>;
 interface VehicleFeature extends FeatureFormValues {
     id: string;
     disabled?: boolean;
+    // legacy field
+    useInputMask?: boolean;
 }
 
 
@@ -148,8 +151,7 @@ const iconList: { name: keyof typeof lucideIcons, icon: LucideIcon }[] = [
     { name: 'Usb', icon: Usb },
     { name: 'Siren', icon: Siren },
     { name: 'Key', icon: Key },
-    { name: 'Lock', icon: Lock },
-    { name: 'Unlock', icon: Unlock },
+    { name: 'Lock', icon: Unlock },
     { name: 'Shield', icon: Shield },
     { name: 'ShieldCheck', icon: ShieldCheck },
     { name: 'Camera', icon: Camera },
@@ -265,26 +267,48 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                 />
 
                 {watchedValues.fieldType === 'TEXT' && (
-                    <FormField
-                        control={form.control}
-                        name="useInputMask"
-                        render={({ field }) => (
-                            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                                <div className="space-y-0.5">
-                                    <FormLabel>Mascara de entrada</FormLabel>
-                                    <FormDescription>
-                                        Separador de Miles y Decimales
-                                    </FormDescription>
-                                </div>
-                                <FormControl>
-                                    <Checkbox
-                                        checked={field.value}
-                                        onCheckedChange={field.onChange}
-                                    />
-                                </FormControl>
+                  <FormField
+                    control={form.control}
+                    name="maskType"
+                    render={({ field }) => (
+                      <FormItem className="space-y-3">
+                        <FormLabel>Tipo de Máscara de Entrada</FormLabel>
+                        <FormControl>
+                          <RadioGroup
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            className="flex flex-col space-y-1"
+                          >
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="none" />
+                              </FormControl>
+                              <FormLabel className="font-normal">
+                                Ninguna
+                              </FormLabel>
                             </FormItem>
-                        )}
-                    />
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="numeric" />
+                              </FormControl>
+                              <FormLabel className="font-normal">
+                                Numérica (separador de miles y decimales)
+                              </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="alphanumeric_8" />
+                              </FormControl>
+                              <FormLabel className="font-normal">
+                                Alfanumérica (hasta 8 caracteres)
+                              </FormLabel>
+                            </FormItem>
+                          </RadioGroup>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 )}
                 
                 {watchedValues.fieldType === 'RADIO' && (
@@ -459,7 +483,7 @@ export default function GeneralFeaturesPage() {
       fieldType: 'TEXT',
       optionGroups: [],
       icon: undefined,
-      useInputMask: false,
+      maskType: 'none',
       applicableVehicleTypeIds: [],
     },
   });
@@ -489,18 +513,26 @@ export default function GeneralFeaturesPage() {
   useEffect(() => {
     if (isFormDialogOpen) {
         if (selectedFeature) {
+            // Data migration from legacy `useInputMask` to `maskType`
+            let maskType: FeatureFormValues['maskType'] = 'none';
+            if (selectedFeature.maskType) {
+                maskType = selectedFeature.maskType;
+            } else if (selectedFeature.useInputMask) {
+                maskType = 'numeric';
+            }
+
             form.reset({
                 ...selectedFeature,
                 description: selectedFeature.description || "",
                 group: selectedFeature.group || "",
                 icon: selectedFeature.icon || "",
-                useInputMask: selectedFeature.useInputMask || false,
+                maskType: maskType,
                 optionGroups: selectedFeature.optionGroups || [],
             });
         } else {
             form.reset({
                 name: "", description: "", group: "", fieldType: "TEXT",
-                optionGroups: [], applicableVehicleTypeIds: [], icon: "", useInputMask: false,
+                optionGroups: [], applicableVehicleTypeIds: [], icon: "", maskType: 'none',
             });
         }
     }
@@ -522,11 +554,11 @@ export default function GeneralFeaturesPage() {
 
   async function onSubmit(data: FeatureFormValues) {
     const isEditing = !!selectedFeature;
-    const featureData: Omit<VehicleFeature, 'id'> = {
+    const featureData: Omit<VehicleFeature, 'id' | 'useInputMask'> = {
       ...data,
       group: data.fieldType === 'RADIO' ? data.group : '',
       optionGroups: (data.fieldType.startsWith('SELECT') || data.fieldType === 'RADIO') ? data.optionGroups : [],
-      useInputMask: data.fieldType === 'TEXT' ? data.useInputMask : false,
+      maskType: data.fieldType === 'TEXT' ? data.maskType : 'none',
       disabled: isEditing ? selectedFeature.disabled : false,
     };
 
