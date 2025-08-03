@@ -21,7 +21,7 @@ export function FeatureFieldPreview({ name, fieldType, options = [], icon }: Fea
   const Icon = icon ? (icons[icon as keyof typeof icons] as LucideIcon) : null;
 
   const renderLabel = () => (
-    <Label htmlFor={fieldId} className="flex items-center gap-2">
+    <Label htmlFor={fieldId} className="flex items-center gap-2 text-sm">
         {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
         {name}
     </Label>
@@ -30,9 +30,13 @@ export function FeatureFieldPreview({ name, fieldType, options = [], icon }: Fea
   switch (fieldType) {
     case 'TEXT':
       return (
-        <div className="w-full max-w-sm space-y-2 text-left">
-          {renderLabel()}
-          <Input id={fieldId} type="text" placeholder={`Enter ${name}...`} disabled />
+        <div className="flex w-full max-w-md items-center gap-4">
+            <div className="w-1/2 text-left">
+                {renderLabel()}
+            </div>
+            <div className="w-1/2">
+                <Input id={fieldId} type="text" placeholder={`Ej: 99,000`} disabled />
+            </div>
         </div>
       );
     case 'SELECT':
