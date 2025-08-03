@@ -47,7 +47,7 @@ const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldTyp
                 </div>
             );
         case 'CHECKBOX':
-            return (
+             return (
                 <div className="flex items-center space-x-2 pt-4">
                     <Checkbox id={fieldId} disabled />
                     <Label htmlFor={fieldId} className="w-full">{name}</Label>
@@ -77,12 +77,12 @@ const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldTyp
 }
 
 export function FeatureFieldPreview({ name, fieldType, options = [], icon }: FeatureFieldPreviewProps) {
-  const IconComponent = icon ? (lucideIcons[icon as keyof typeof lucideIcons] as LucideIcon) : null;
+  const Icon = icon ? (lucideIcons[icon as keyof typeof lucideIcons] as LucideIcon) : null;
 
   return (
     <div className="flex w-full max-w-md items-center gap-4">
         <div className="flex-shrink-0">
-            {IconComponent && React.createElement(IconComponent, { className: "h-10 w-10 text-muted-foreground" })}
+             {Icon && React.createElement(Icon, { className: "h-10 w-10 text-muted-foreground" })}
         </div>
         <div className="flex-grow">
            {renderField(name, fieldType, options)}
@@ -90,5 +90,3 @@ export function FeatureFieldPreview({ name, fieldType, options = [], icon }: Fea
     </div>
   );
 }
-
-    
