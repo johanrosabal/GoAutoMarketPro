@@ -143,6 +143,7 @@ export default function VehicleTypeCategoriesPage() {
     try {
       const categoryData = {
         ...data,
+        parentId: data.parentId === "none" ? null : data.parentId,
         disabled: isEditing ? selectedCategory.disabled : false,
       };
 
@@ -365,14 +366,14 @@ export default function VehicleTypeCategoriesPage() {
                             render={({ field }) => (
                                 <FormItem>
                                 <FormLabel>Categoría Padre (Opcional)</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value || ""} value={field.value || ""}>
+                                <Select onValueChange={field.onChange} defaultValue={field.value || "none"} value={field.value || "none"}>
                                     <FormControl>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Selecciona una categoría padre para crear una subcategoría" />
                                     </SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
-                                        <SelectItem value="">Ninguna (Categoría Principal)</SelectItem>
+                                        <SelectItem value="none">Ninguna (Categoría Principal)</SelectItem>
                                         {parentCategories.map((cat) => (
                                              <SelectItem key={cat.id} value={cat.id} disabled={selectedCategory?.id === cat.id}>
                                                 {cat.name}
