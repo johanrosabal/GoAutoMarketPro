@@ -199,7 +199,8 @@ Firebase is at the core of the backend functionality.
 | `accountNumber`     | string    | The unique number identifying the bank account.                | `z.string().min(1)`                     |
 | `iban`              | string    | The International Bank Account Number.                         | `z.string().min(1)`                     |
 | `mobilePayment`     | string    | Associated mobile payment identifier (if any).                 | `z.string().optional()`                 |
-| `currency`          | string    | The currency symbol of the account (e.g., "$", "₡").           | `z.string().min(1)`                     |
+| `currencyName`      | string    | The name of the currency (e.g., "US Dollar").                  | `z.string().min(1)`                     |
+| `currencySymbol`    | string    | The symbol for the currency (e.g., "$").                       | `z.string().min(1)`                     |
 | `balance`           | number    | The current balance of the account.                            | `z.number().positive()`                 |
 | `disabled`          | boolean (optional) | If `true`, the account is considered inactive.        | `z.boolean().optional().default(false)` |
 

@@ -34,7 +34,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -47,7 +46,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
   Select,
@@ -91,7 +89,8 @@ interface Account {
   accountNumber: string;
   iban: string;
   mobilePayment?: string;
-  currency: string;
+  currencyName: string;
+  currencySymbol: string;
   balance: number;
   disabled?: boolean;
 }
@@ -103,7 +102,7 @@ const accountFormSchema = z.object({
   accountNumber: z.string().min(1, "Account number is required."),
   iban: z.string().min(1, "IBAN is required."),
   mobilePayment: z.string().optional(),
-  currency: z.string().min(1, "Currency is required."),
+  currency: z.string().min(1, "Currency is required."), // This will hold the JSON string of Currency object
   balance: z.preprocess(
     (val) => String(val).replace(/,/g, ''),
     z.coerce.number({invalid_type_error: "Balance must be a number."}).positive("Balance must be a positive number.")
@@ -239,7 +238,7 @@ const AccountForm = memo(({ handleSubmit, onCancel, submitButtonText, showCancel
                         </FormControl>
                         <SelectContent>
                         {uniqueCurrencies.map(currency => (
-                            <SelectItem key={currency.symbol} value={currency.symbol}>{currency.name} ({currency.symbol})</SelectItem>
+                            <SelectItem key={currency.symbol} value={JSON.stringify(currency)}>{currency.name} ({currency.symbol})</SelectItem>
                         ))}
                         </SelectContent>
                     </Select>
@@ -293,7 +292,7 @@ export default function AccountsPage() {
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const { toast } = useToast();
 
-  const defaultValues: AccountFormValues = {
+  const defaultValues: Omit<AccountFormValues, 'balance'> & { balance: string | number } = {
     bankId: "",
     accountHolderName: "",
     accountType: "",
@@ -329,7 +328,7 @@ export default function AccountsPage() {
     const countriesCollectionRef = collection(db, "countries");
     const unsubscribe = onSnapshot(countriesCollectionRef, (snapshot) => {
       const countryList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
-      setCountries(countryList); // Show all countries to get all currencies
+      setCountries(countryList);
     });
     return () => unsubscribe();
   }, []);
@@ -352,7 +351,7 @@ export default function AccountsPage() {
     return () => unsubscribe();
   }, [toast]);
   
-  const formatCurrency = (amount: number, currencySymbol: string, useSymbol = true) => {
+  const formatCurrency = (amount: number, currencySymbol: string) => {
     const options: Intl.NumberFormatOptions = {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
@@ -360,20 +359,18 @@ export default function AccountsPage() {
     
     const formattedAmount = new Intl.NumberFormat("es-CR", options).format(amount);
     
-    if (useSymbol) {
-        return `${currencySymbol} ${formattedAmount}`;
-    }
-
-    return formattedAmount;
+    return `${currencySymbol} ${formattedAmount}`;
   };
   
   // Reset form when opening/closing dialogs or on form submission
   useEffect(() => {
     if (isEditDialogOpen && selectedAccount) {
-      form.reset({
+        const currencyValue = JSON.stringify({ name: selectedAccount.currencyName, symbol: selectedAccount.currencySymbol });
+        form.reset({
           ...selectedAccount,
-          balance: formatCurrency(selectedAccount.balance, selectedAccount.currency, false) as any,
+          balance: formatCurrencyInput(String(selectedAccount.balance)),
           mobilePayment: selectedAccount.mobilePayment || "",
+          currency: currencyValue,
       });
     } else {
       resetForm();
@@ -399,7 +396,15 @@ export default function AccountsPage() {
 
   async function onAddAccountSubmit(data: AccountFormValues) {
     try {
-      await addDoc(collection(db, "accounts"), data);
+      const { currency, ...restData } = data;
+      const parsedCurrency = JSON.parse(currency) as Currency;
+      const finalData = {
+        ...restData,
+        currencyName: parsedCurrency.name,
+        currencySymbol: parsedCurrency.symbol,
+      };
+
+      await addDoc(collection(db, "accounts"), finalData);
       toast({ title: "Account Added", description: `The new account has been added.` });
       resetForm();
     } catch (error) {
@@ -411,8 +416,15 @@ export default function AccountsPage() {
   async function onEditAccountSubmit(data: AccountFormValues) {
     if (!selectedAccount) return;
     try {
+        const { currency, ...restData } = data;
+        const parsedCurrency = JSON.parse(currency) as Currency;
+        const finalData = {
+            ...restData,
+            currencyName: parsedCurrency.name,
+            currencySymbol: parsedCurrency.symbol,
+        };
       const accountDocRef = doc(db, "accounts", selectedAccount.id);
-      await updateDoc(accountDocRef, data as any);
+      await updateDoc(accountDocRef, finalData as any);
       toast({ title: "Account Updated", description: "The account has been updated." });
       setIsEditDialogOpen(false);
       setSelectedAccount(null);
@@ -515,7 +527,7 @@ export default function AccountsPage() {
                     <TableCell className="font-medium">{banksMap.get(account.bankId) || 'N/A'}</TableCell>
                     <TableCell>{account.accountHolderName}</TableCell>
                     <TableCell>{account.accountNumber}</TableCell>
-                    <TableCell>{formatCurrency(account.balance, account.currency)}</TableCell>
+                    <TableCell>{formatCurrency(account.balance, account.currencySymbol)}</TableCell>
                     <TableCell>
                       <TooltipProvider>
                         <Tooltip>
@@ -601,5 +613,3 @@ export default function AccountsPage() {
     </div>
   );
 }
-
-    

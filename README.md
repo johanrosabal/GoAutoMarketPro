@@ -198,7 +198,8 @@ Firebase is at the core of the backend functionality.
 | `accountNumber`     | string    | The unique number identifying the bank account.                |
 | `iban`              | string    | The International Bank Account Number.                         |
 | `mobilePayment`     | string    | Associated mobile payment identifier (if any).                 |
-| `currency`          | string    | The currency symbol of the account (e.g., "$", "₡").           |
+| `currencyName`      | string    | The name of the currency (e.g., "US Dollar").                  |
+| `currencySymbol`    | string    | The symbol for the currency (e.g., "$").                       |
 | `balance`           | number    | The current balance of the account.                            |
 | `disabled`          | boolean (optional) | If `true`, the account is considered inactive.        |
 
