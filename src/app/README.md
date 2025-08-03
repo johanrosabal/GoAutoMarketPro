@@ -14,7 +14,7 @@ Welcome to Go AutoMarket Pro, the ultimate marketplace for vehicles, parts, and 
   - [Authentication](#authentication)
   - [User Profiles](#user-profiles)
   - [Dashboard](#dashboard)
-  - [Country Management (Admin)](#country-management-admin)
+  - [Admin Management Pages](#admin-management-pages)
   - [User Roles](#user-roles)
 - [Firebase Integration](#firebase-integration)
 
@@ -108,18 +108,21 @@ The dashboard is the central hub for authenticated users. The content and naviga
 - **Role-Based Access:** Navigation links in the header are dynamically rendered based on the user's role, ensuring they only see relevant sections (e.g., "Vehicles" for sellers, "Manage Users" for agencies).
 - **Core Pages:** Includes a main dashboard overview, vehicles management, settings, and the user profile page.
 
-### Country Management (Admin)
+### Admin Management Pages
 
-For administrators, there is a dedicated page to manage country-specific information.
+For administrators, a comprehensive set of management pages are available under the "Gestión" (Management) dropdown in the dashboard header.
 
-- **Location:** ` /dashboard/countries`
-- **Functionality:** This page provides a comprehensive interface for managing country data. Key features include:
-  - **Add, Edit, and Delete:** Admins can manually add new countries, edit existing ones through a modal form, and delete them individually.
-  - **Bulk Operations:** Admins can delete or deactivate all countries at once, with confirmation dialogs to prevent accidental actions.
-  - **Import/Export:** Data can be imported from a CSV file and exported to a CSV file. The import function maps CSV columns to the correct Firestore fields.
-  - **Filtering:** The country list can be filtered by country name and region using interactive controls.
-  - **Real-time Updates:** The table listens for real-time changes in the Firestore database, so the data is always up to date.
-  - **Status Toggling:** Admins can activate or deactivate individual countries. Deactivated countries are marked with an icon and can be filtered out in other parts of the application.
+-   **Countries (`/dashboard/countries`)**: A comprehensive interface for managing country data, including add, edit, delete, bulk operations, import/export from CSV, and real-time filtering.
+-   **Banks (`/dashboard/banks`)**: Manage bank information, linking each bank to a country. Includes details like SWIFT/BIC, address, and contact information.
+-   **Accounts (`/dashboard/accounts`)**: Manage individual bank accounts, linking them to a specific bank and defining currency, balance, and account details.
+-   **Brands (`/dashboard/brands`)**: Manage vehicle brands, including their name, logo (uploaded to Firebase Storage), and country of origin.
+-   **Vehicle Types (`/dashboard/vehicle-types`)**: Define different classes of vehicles (e.g., Sedan, SUV, Truck). Each type has a name, description, and a representative image.
+-   **Models (`/dashboard/models`)**: Link brands with vehicle types to create specific models (e.g., Toyota Corolla, Ford F-150).
+-   **General Features (`/dashboard/general-features`)**: Create custom dynamic fields for vehicle listings. Define a feature's name, field type (text, select, checkbox, radio), an optional icon, and assign it to applicable vehicle types.
+-   **Additional Features (`/dashboard/additional-features`)**: Manage categories of optional features (e.g., Security, Comfort) and the specific features within each category (e.g., ABS Brakes, Sunroof).
+-   **Special Tags (`/dashboard/special-tags`)**: Create and manage descriptive tags (e.g., Urgent, New) that can be applied to vehicle listings. Tags can have custom colors and animated text effects.
+-   **Subscription Plans (`/dashboard/subscription-plans`)**: Define various subscription plans for listings, specifying price, duration, and included features. Plans can be assigned to specific vehicle types.
+-   **Gallery Settings (`/dashboard/gallery-settings`)**: Configure the required image views for different vehicle types (e.g., a car needs a front, back, and side view, while a motorcycle might only need a front view).
 
 ### User Roles
 
@@ -321,5 +324,6 @@ Firebase is at the core of the backend functionality.
   - Brand logos are stored in the `brand-logos/` directory.
   - Vehicle type images are stored in the `vehicle-type-images/` directory.
   - The site logo is stored at `site/logo`.
+
 
 

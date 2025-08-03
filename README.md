@@ -13,7 +13,7 @@ Welcome to Go AutoMarket Pro, the ultimate marketplace for vehicles, parts, and 
   - [Authentication](#authentication)
   - [User Profiles](#user-profiles)
   - [Dashboard](#dashboard)
-  - [Country Management (Admin)](#country-management-admin)
+  - [Admin Management Pages](#admin-management-pages)
   - [User Roles](#user-roles)
 - [Firebase Integration](#firebase-integration)
 
@@ -106,18 +106,21 @@ The dashboard is the central hub for authenticated users. The content and naviga
 - **Role-Based Access:** Navigation links in the header are dynamically rendered based on the user's role, ensuring they only see relevant sections (e.g., "Vehicles" for sellers, "Manage Users" for agencies).
 - **Core Pages:** Includes a main dashboard overview, vehicles management, settings, and the user profile page.
 
-### Country Management (Admin)
+### Admin Management Pages
 
-For administrators, there is a dedicated page to manage country-specific information.
+For administrators, a comprehensive set of management pages are available under the "Gestión" (Management) dropdown in the dashboard header.
 
-- **Location:** ` /dashboard/countries`
-- **Functionality:** This page provides a comprehensive interface for managing country data. Key features include:
-  - **Add, Edit, and Delete:** Admins can manually add new countries, edit existing ones through a modal form, and delete them individually.
-  - **Bulk Operations:** Admins can delete or deactivate all countries at once, with confirmation dialogs to prevent accidental actions.
-  - **Import/Export:** Data can be imported from a CSV file and exported to a CSV file. The import function maps CSV columns to the correct Firestore fields.
-  - **Filtering:** The country list can be filtered by country name and region using interactive controls.
-  - **Real-time Updates:** The table listens for real-time changes in the Firestore database, so the data is always up to date.
-  - **Status Toggling:** Admins can activate or deactivate individual countries. Deactivated countries are marked with an icon and can be filtered out in other parts of the application.
+-   **Countries (`/dashboard/countries`)**: A comprehensive interface for managing country data, including add, edit, delete, bulk operations, import/export from CSV, and real-time filtering.
+-   **Banks (`/dashboard/banks`)**: Manage bank information, linking each bank to a country. Includes details like SWIFT/BIC, address, and contact information.
+-   **Accounts (`/dashboard/accounts`)**: Manage individual bank accounts, linking them to a specific bank and defining currency, balance, and account details.
+-   **Brands (`/dashboard/brands`)**: Manage vehicle brands, including their name, logo (uploaded to Firebase Storage), and country of origin.
+-   **Vehicle Types (`/dashboard/vehicle-types`)**: Define different classes of vehicles (e.g., Sedan, SUV, Truck). Each type has a name, description, and a representative image.
+-   **Models (`/dashboard/models`)**: Link brands with vehicle types to create specific models (e.g., Toyota Corolla, Ford F-150).
+-   **General Features (`/dashboard/general-features`)**: Create custom dynamic fields for vehicle listings. Define a feature's name, field type (text, select, checkbox, radio), an optional icon, and assign it to applicable vehicle types.
+-   **Additional Features (`/dashboard/additional-features`)**: Manage categories of optional features (e.g., Security, Comfort) and the specific features within each category (e.g., ABS Brakes, Sunroof).
+-   **Special Tags (`/dashboard/special-tags`)**: Create and manage descriptive tags (e.g., Urgent, New) that can be applied to vehicle listings. Tags can have custom colors and animated text effects.
+-   **Subscription Plans (`/dashboard/subscription-plans`)**: Define various subscription plans for listings, specifying price, duration, and included features. Plans can be assigned to specific vehicle types.
+-   **Gallery Settings (`/dashboard/gallery-settings`)**: Configure the required image views for different vehicle types (e.g., a car needs a front, back, and side view, while a motorcycle might only need a front view).
 
 ### User Roles
 
@@ -213,6 +216,97 @@ Firebase is at the core of the backend functionality.
 | `countryId` | string               | The ID of the country of origin (from `countries` collection).                 |
 | `disabled`  | boolean (optional)   | If `true`, the brand is considered inactive in the application.              |
 
+  **`vehicleTypes` collection**
+  Each document has an auto-generated ID.
+
+| Field       | Type                 | Description                                                                  |
+| :---------- | :------------------- | :--------------------------------------------------------------------------- |
+| `name`      | string               | The name of the vehicle type (e.g., "Sedan").                                |
+| `description` | string             | A short description of the vehicle type.                                     |
+| `imageUrl`  | string               | URL for the type's image stored in Firebase Storage.                         |
+| `disabled`  | boolean (optional)   | If `true`, the type is considered inactive in the application.               |
+
+  **`vehicleFeatures` collection**
+  Each document has an auto-generated ID.
+
+| Field                     | Type                | Description                                                                 |
+| :------------------------ | :------------------ | :-------------------------------------------------------------------------- |
+| `name`                    | string              | The name of the feature (e.g., "Color", "Transmission").                    |
+| `description`             | string (optional)   | A short description of the feature.                                         |
+| `group`                   | string              | The group this feature belongs to (e.g., "Interior", "Engine").             |
+| `fieldType`               | string              | The type of form field: `TEXT`, `SELECT`, `CHECKBOX`, `RADIO`.              |
+| `icon`                    | string (optional)   | The name of the Lucide icon to display next to the field label.             |
+| `options`                 | array of strings    | An array of string options for `SELECT` and `RADIO` field types.            |
+| `applicableVehicleTypeIds`| array of strings    | An array of IDs from the `vehicleTypes` collection to which this feature applies. |
+| `disabled`                | boolean (optional)  | If `true`, the feature is considered inactive in the application.           |
+
+  **`models` collection**
+  Each document has an auto-generated ID.
+
+| Field         | Type               | Description                                                                    |
+| :------------ | :----------------- | :----------------------------------------------------------------------------- |
+| `name`        | string             | The name of the model (e.g., "Corolla", "F-150").                              |
+| `brandId`     | string             | The ID of the brand this model belongs to (from `brands` collection).          |
+| `vehicleTypeId` | string           | The ID of the vehicle type this model belongs to (from `vehicleTypes` collection). |
+| `disabled`    | boolean (optional) | If `true`, the model is considered inactive in the application.                |
+
+  **`specialTags` collection**
+  Each document has an auto-generated ID.
+
+| Field             | Type                  | Description                                                                 |
+| :---------------- | :-------------------- | :-------------------------------------------------------------------------- |
+| `name`            | string                | The name of the tag (e.g., "Urgente").                                      |
+| `price`           | number                | The cost associated with using this tag on a listing.                       |
+| `bgColor`         | string                | A Tailwind CSS class for the background color (e.g., "bg-red-500").         |
+| `textColor`       | string                | A Tailwind CSS class for the text color (e.g., "text-white").               |
+| `animatedMessages`| array of strings      | An array of up to 3 strings for animated text effects.                      |
+| `disabled`        | boolean (optional)    | If `true`, the tag is considered inactive in the application.               |
+
+  **`subscriptionPlans` collection**
+  Each document has an auto-generated ID.
+
+| Field                     | Type                | Description                                                                 |
+| :------------------------ | :------------------ | :-------------------------------------------------------------------------- |
+| `name`                    | string              | The name of the subscription plan (e.g., "Basic", "Premium").               |
+| `price`                   | number              | The base price of the plan in USD.                                          |
+| `period`                  | string              | The billing period: `DIA`, `SEMANA`, `MES`.                                 |
+| `duration`                | number              | The duration of the period (e.g., 30 for a monthly plan).                   |
+| `isDefault`               | boolean             | If `true`, this plan is selected by default for new users or listings.      |
+| `description`             | string              | A detailed description of what the plan includes.                           |
+| `features`                | array of objects    | A list of features, each with a name and a price.                           |
+| `applicableVehicleTypeIds`| array of strings    | An array of IDs from the `vehicleTypes` collection to which this plan applies. |
+| `disabled`                | boolean (optional)  | If `true`, the plan is considered inactive in the application.              |
+
+  **`featureCategories` collection**
+  Each document has an auto-generated ID.
+
+| Field             | Type                  | Description                                                                 |
+| :---------------- | :-------------------- | :-------------------------------------------------------------------------- |
+| `name`            | string                | The name of the category (e.g., "Seguridad").                               |
+| `description`     | string (optional)     | A short description of the category.                                        |
+| `disabled`        | boolean (optional)    | If `true`, the category is considered inactive in the application.          |
+
+  **`additionalFeatures` collection**
+  Each document has an auto-generated ID.
+
+| Field             | Type                  | Description                                                                 |
+| :---------------- | :-------------------- | :-------------------------------------------------------------------------- |
+| `categoryId`      | string                | The ID of the category this feature belongs to (from `featureCategories` collection). |
+| `name`            | string                | The name of the feature (e.g., "Frenos ABS").                               |
+| `description`     | string (optional)     | A short description of the feature.                                         |
+| `disabled`        | boolean (optional)    | If `true`, the feature is considered inactive in the application.           |
+
+  **`galleryViews` collection**
+  Each document has an auto-generated ID.
+
+| Field                     | Type                | Description                                                                  |
+| :------------------------ | :------------------ | :--------------------------------------------------------------------------- |
+| `name`                    | string              | The name of the gallery view (e.g., "Vista Frontal").                        |
+| `description`             | string (optional)   | A short description of what the view should capture.                         |
+| `order`                   | number              | A number to control the display order of the views.                          |
+| `applicableVehicleTypeIds`| array of strings    | An array of IDs from the `vehicleTypes` collection to which this view applies. |
+| `disabled`                | boolean (optional)  | If `true`, the view is considered inactive in the application.               |
+
   **`settings` collection**
   A single document `site_config` holds site-wide settings.
 
@@ -225,4 +319,5 @@ Firebase is at the core of the backend functionality.
 - **Firebase Storage:**
   - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.
   - Brand logos are stored in the `brand-logos/` directory.
+  - Vehicle type images are stored in the `vehicle-type-images/` directory.
   - The site logo is stored at `site/logo`.
