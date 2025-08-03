@@ -72,10 +72,11 @@ export function DashboardHeader() {
       } else {
         setUser(null);
         setUserProfile(null);
+        router.push("/login");
       }
     });
     return () => unsubscribe();
-  }, []);
+  }, [router]);
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -89,9 +90,9 @@ export function DashboardHeader() {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
       <div className="flex items-center gap-4">
-        <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
+        <Link href="/dashboard" className="flex items-center gap-2 font-semibold whitespace-nowrap">
           <Logo className="h-6 w-6" />
-          <span className="font-headline whitespace-nowrap hidden sm:inline-block">Go AutoMarket Pro</span>
+          <span className="font-headline hidden sm:inline-block">Go AutoMarket Pro</span>
         </Link>
         <nav className="hidden md:flex items-center gap-5 text-sm lg:gap-6">
           {filteredNavItems.map(item => (
@@ -152,9 +153,11 @@ export function DashboardHeader() {
                 <CreditCardIcon className="mr-2 h-4 w-4" />
                 <span>Billing</span>
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Settings className="mr-2 h-4 w-4" />
-                <span>Settings</span>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/settings">
+                  <Settings className="mr-2 h-4 w-4" />
+                  <span>Settings</span>
+                </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
