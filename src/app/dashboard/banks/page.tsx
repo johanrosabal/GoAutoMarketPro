@@ -88,17 +88,17 @@ interface Bank {
 }
 
 const bankFormSchema = z.object({
-  countryId: z.string().min(1, "Country is required."),
-  bankName: z.string().min(1, "Bank name is required."),
-  swiftBic: z.string().min(1, "SWIFT/BIC code is required."),
+  countryId: z.string().min(1, "El país es requerido."),
+  bankName: z.string().min(1, "El nombre del banco es requerido."),
+  swiftBic: z.string().min(1, "El código SWIFT/BIC es requerido."),
   routingNumber: z.string().optional(),
-  address: z.string().min(1, "Bank address is required."),
-  phone: z.string().min(1, "Bank phone is required."),
-  email: z.string().email("Invalid email address."),
-  website: z.string().url("Invalid URL."),
-  contactPerson: z.string().min(1, "Contact person is required."),
-  contactEmail: z.string().email("Invalid contact email address."),
-  bankUser: z.string().min(1, "Bank user is required."),
+  address: z.string().min(1, "La dirección del banco es requerida."),
+  phone: z.string().min(1, "El teléfono del banco es requerido."),
+  email: z.string().email("Dirección de correo electrónico inválida."),
+  website: z.string().url("URL inválida."),
+  contactPerson: z.string().min(1, "La persona de contacto es requerida."),
+  contactEmail: z.string().email("Correo electrónico de contacto inválido."),
+  bankUser: z.string().min(1, "El usuario del banco es requerido."),
   disabled: z.boolean().optional().default(false),
 });
 
@@ -140,8 +140,8 @@ export default function BanksPage() {
         setLoading(false);
       },
       (error) => {
-        console.error("Error fetching banks:", error);
-        toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch bank data." });
+        console.error("Error al obtener bancos:", error);
+        toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de los bancos." });
         setLoading(false);
       }
     );
@@ -191,11 +191,11 @@ export default function BanksPage() {
   async function onAddBankSubmit(data: BankFormValues) {
     try {
       await addDoc(collection(db, "banks"), data);
-      toast({ title: "Bank Added", description: `${data.bankName} has been added.` });
+      toast({ title: "Banco Añadido", description: `${data.bankName} ha sido añadido.` });
       setIsAddDialogOpen(false);
     } catch (error) {
-      console.error("Error adding bank:", error);
-      toast({ variant: "destructive", title: "Add Failed", description: "Could not add the bank." });
+      console.error("Error al añadir banco:", error);
+      toast({ variant: "destructive", title: "Error al Añadir", description: "No se pudo añadir el banco." });
     }
   }
 
@@ -204,22 +204,22 @@ export default function BanksPage() {
     try {
       const bankDocRef = doc(db, "banks", selectedBank.id);
       await updateDoc(bankDocRef, data as any);
-      toast({ title: "Bank Updated", description: `${data.bankName} has been updated.` });
+      toast({ title: "Banco Actualizado", description: `${data.bankName} ha sido actualizado.` });
       setIsEditDialogOpen(false);
       setSelectedBank(null);
     } catch (error) {
-      console.error("Error updating bank:", error);
-      toast({ variant: "destructive", title: "Update Failed", description: "Could not update bank." });
+      console.error("Error al actualizar banco:", error);
+      toast({ variant: "destructive", title: "Actualización Fallida", description: "No se pudo actualizar el banco." });
     }
   }
 
   async function handleDeleteBank(bankId: string) {
     try {
       await deleteDoc(doc(db, "banks", bankId));
-      toast({ title: "Bank Deleted", description: "The bank has been removed." });
+      toast({ title: "Banco Eliminado", description: "El banco ha sido eliminado." });
     } catch (error) {
-      console.error("Error deleting bank:", error);
-      toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the bank." });
+      console.error("Error al eliminar banco:", error);
+      toast({ variant: "destructive", title: "Eliminación Fallida", description: "No se pudo eliminar el banco." });
     }
   }
 
@@ -229,15 +229,15 @@ export default function BanksPage() {
     try {
       await updateDoc(bankDocRef, { disabled: newDisabledState });
       toast({
-        title: "Success",
-        description: `Bank has been ${newDisabledState ? 'deactivated' : 'activated'}.`
+        title: "Éxito",
+        description: `El banco ha sido ${newDisabledState ? 'desactivado' : 'activado'}.`
       });
     } catch (error) {
-      console.error("Error updating bank status:", error);
+      console.error("Error al actualizar estado del banco:", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Could not update bank status."
+        description: "No se pudo actualizar el estado del banco."
       });
     }
   }
@@ -271,10 +271,10 @@ export default function BanksPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <FormField control={form.control} name="countryId" render={({ field }) => (
             <FormItem>
-              <FormLabel>Country</FormLabel>
+              <FormLabel>País</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
-                  <SelectTrigger><SelectValue placeholder="Select a country" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Selecciona un país" /></SelectTrigger>
                 </FormControl>
                 <SelectContent>
                   {countries.map(country => (
@@ -287,35 +287,35 @@ export default function BanksPage() {
           )} />
           <FormField control={form.control} name="bankName" render={({ field }) => (
             <FormItem>
-              <FormLabel>Bank Name</FormLabel>
+              <FormLabel>Nombre del Banco</FormLabel>
               <FormControl><Input {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )} />
           <FormField control={form.control} name="swiftBic" render={({ field }) => (
             <FormItem>
-              <FormLabel>SWIFT/BIC Code</FormLabel>
+              <FormLabel>Código SWIFT/BIC</FormLabel>
               <FormControl><Input {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )} />
           <FormField control={form.control} name="routingNumber" render={({ field }) => (
             <FormItem>
-              <FormLabel>Routing Number (Optional)</FormLabel>
+              <FormLabel>Número de Ruta (Opcional)</FormLabel>
               <FormControl><Input {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )} />
           <FormField control={form.control} name="address" render={({ field }) => (
             <FormItem>
-              <FormLabel>Bank Address</FormLabel>
+              <FormLabel>Dirección del Banco</FormLabel>
               <FormControl><Input {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )} />
           <FormField control={form.control} name="phone" render={({ field }) => (
             <FormItem>
-              <FormLabel>Bank Phone</FormLabel>
+              <FormLabel>Teléfono del Banco</FormLabel>
               <FormControl>
                 <Input
                   {...field}
@@ -330,42 +330,42 @@ export default function BanksPage() {
           )} />
           <FormField control={form.control} name="email" render={({ field }) => (
             <FormItem>
-              <FormLabel>Bank Email</FormLabel>
+              <FormLabel>Correo del Banco</FormLabel>
               <FormControl><Input {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )} />
           <FormField control={form.control} name="website" render={({ field }) => (
             <FormItem>
-              <FormLabel>Website</FormLabel>
+              <FormLabel>Sitio Web</FormLabel>
               <FormControl><Input {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )} />
           <FormField control={form.control} name="contactPerson" render={({ field }) => (
             <FormItem>
-              <FormLabel>Contact Person</FormLabel>
+              <FormLabel>Persona de Contacto</FormLabel>
               <FormControl><Input {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )} />
           <FormField control={form.control} name="contactEmail" render={({ field }) => (
             <FormItem>
-              <FormLabel>Contact Email</FormLabel>
+              <FormLabel>Correo de Contacto</FormLabel>
               <FormControl><Input {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )} />
           <FormField control={form.control} name="bankUser" render={({ field }) => (
             <FormItem>
-              <FormLabel>Bank User</FormLabel>
+              <FormLabel>Usuario del Banco</FormLabel>
               <FormControl><Input {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )} />
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
           <Button type="submit">{submitButtonText}</Button>
         </DialogFooter>
       </form>
@@ -376,19 +376,19 @@ export default function BanksPage() {
     <div id="banks-page" className="space-y-8">
       <div id="banks-header" className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Manage Banks</h1>
-          <p className="text-muted-foreground">View and manage bank information.</p>
+          <h1 className="text-3xl font-bold font-headline">Gestionar Bancos</h1>
+          <p className="text-muted-foreground">Ver y gestionar la información de los bancos.</p>
         </div>
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
-            <Button id="add-bank-button"><PlusCircle /> Add Bank</Button>
+            <Button id="add-bank-button"><PlusCircle /> Añadir Banco</Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-4xl">
             <DialogHeader>
-              <DialogTitle>Add New Bank</DialogTitle>
-              <DialogDescription>Enter the details for the new bank.</DialogDescription>
+              <DialogTitle>Añadir Nuevo Banco</DialogTitle>
+              <DialogDescription>Introduce los detalles para el nuevo banco.</DialogDescription>
             </DialogHeader>
-            <BankForm handleSubmit={onAddBankSubmit} onCancel={() => setIsAddDialogOpen(false)} submitButtonText="Save Bank" />
+            <BankForm handleSubmit={onAddBankSubmit} onCancel={() => setIsAddDialogOpen(false)} submitButtonText="Guardar Banco" />
           </DialogContent>
         </Dialog>
       </div>
@@ -397,22 +397,22 @@ export default function BanksPage() {
         <CardHeader>
           <div className="flex justify-between items-center">
             <div>
-              <CardTitle>Bank Data</CardTitle>
-              <CardDescription>A list of banks and their relevant information.</CardDescription>
+              <CardTitle>Datos de Bancos</CardTitle>
+              <CardDescription>Una lista de bancos y su información relevante.</CardDescription>
             </div>
             <div className="flex gap-2">
               <Input
-                placeholder="Filter by Bank Name..."
+                placeholder="Filtrar por Nombre de Banco..."
                 value={bankFilter}
                 onChange={(e) => setBankFilter(e.target.value)}
                 className="max-w-sm"
               />
               <Select value={countryFilter} onValueChange={(value) => setCountryFilter(value === "all" ? "" : value)}>
                 <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Filter by Country..." />
+                  <SelectValue placeholder="Filtrar por País..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Countries</SelectItem>
+                  <SelectItem value="all">Todos los Países</SelectItem>
                   {countries.map(country => (
                     <SelectItem key={country.id} value={country.id}>{country.commonName}</SelectItem>
                   ))}
@@ -425,12 +425,12 @@ export default function BanksPage() {
           <Table id="banks-table">
             <TableHeader>
               <TableRow>
-                <TableHead>Bank Name</TableHead>
-                <TableHead>Country</TableHead>
+                <TableHead>Nombre del Banco</TableHead>
+                <TableHead>País</TableHead>
                 <TableHead>SWIFT/BIC</TableHead>
-                <TableHead>Phone</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead><span className="sr-only">Actions</span></TableHead>
+                <TableHead>Teléfono</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -447,7 +447,7 @@ export default function BanksPage() {
                 ))
               ) : filteredBanks.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">No banks found.</TableCell>
+                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron bancos.</TableCell>
                 </TableRow>
               ) : (
                 filteredBanks.map(bank => (
@@ -467,7 +467,7 @@ export default function BanksPage() {
                             )}
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{bank.disabled ? 'Inactive' : 'Active'}</p>
+                            <p>{bank.disabled ? 'Inactivo' : 'Activo'}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
@@ -478,38 +478,38 @@ export default function BanksPage() {
                           <DropdownMenuTrigger asChild>
                             <Button id={`bank-actions-button-${bank.id}`} aria-haspopup="true" size="icon" variant="ghost">
                               <MoreHorizontal />
-                              <span className="sr-only">Toggle menu</span>
+                              <span className="sr-only">Menú</span>
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                              <DropdownMenuItem onClick={() => { setSelectedBank(bank); setIsDetailsDialogOpen(true); }}>
-                              <Eye className="mr-2 h-4 w-4" /> Details
+                              <Eye className="mr-2 h-4 w-4" /> Detalles
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => { setSelectedBank(bank); setIsEditDialogOpen(true); }}>
-                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                              <Pencil className="mr-2 h-4 w-4" /> Editar
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleActive(bank)}>
                               {bank.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                              {bank.disabled ? 'Activate' : 'Deactivate'}
+                              {bank.disabled ? 'Activar' : 'Desactivar'}
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
                               </DropdownMenuItem>
                             </AlertDialogTrigger>
                           </DropdownMenuContent>
                         </DropdownMenu>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the bank <span className="font-bold">{bank.bankName}</span>.
+                              Esta acción no se puede deshacer. Esto eliminará permanentemente el banco <span className="font-bold">{bank.bankName}</span>.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteBank(bank.id)}>Continue</AlertDialogAction>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteBank(bank.id)}>Continuar</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -525,65 +525,62 @@ export default function BanksPage() {
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle>Edit Bank</DialogTitle>
-            <DialogDescription>Update the details for {selectedBank?.bankName}.</DialogDescription>
+            <DialogTitle>Editar Banco</DialogTitle>
+            <DialogDescription>Actualiza los detalles para {selectedBank?.bankName}.</DialogDescription>
           </DialogHeader>
-          <BankForm handleSubmit={onEditBankSubmit} onCancel={() => setIsEditDialogOpen(false)} submitButtonText="Save Changes" />
+          <BankForm handleSubmit={onEditBankSubmit} onCancel={() => setIsEditDialogOpen(false)} submitButtonText="Guardar Cambios" />
         </DialogContent>
       </Dialog>
       
       <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Bank Details: {selectedBank?.bankName}</DialogTitle>
+            <DialogTitle>Detalles del Banco: {selectedBank?.bankName}</DialogTitle>
             <DialogDescription>
-              Viewing full details for {selectedBank?.bankName}.
+              Viendo los detalles completos de {selectedBank?.bankName}.
             </DialogDescription>
           </DialogHeader>
           {selectedBank && (
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm max-h-[60vh] overflow-y-auto pr-4">
-                <p className="font-medium text-muted-foreground">Country</p>
+                <p className="font-medium text-muted-foreground">País</p>
                 <p>{countriesMap.get(selectedBank.countryId) || 'N/A'}</p>
 
                 <p className="font-medium text-muted-foreground">SWIFT/BIC</p>
                 <p>{selectedBank.swiftBic}</p>
                 
-                <p className="font-medium text-muted-foreground">Routing Number</p>
+                <p className="font-medium text-muted-foreground">Número de Ruta</p>
                 <p>{selectedBank.routingNumber || 'N/A'}</p>
 
-                <p className="font-medium text-muted-foreground">Address</p>
+                <p className="font-medium text-muted-foreground">Dirección</p>
                 <p>{selectedBank.address}</p>
                 
-                <p className="font-medium text-muted-foreground">Phone</p>
+                <p className="font-medium text-muted-foreground">Teléfono</p>
                 <p>{selectedBank.phone}</p>
 
-                <p className="font-medium text-muted-foreground">Email</p>
+                <p className="font-medium text-muted-foreground">Correo</p>
                 <p>{selectedBank.email}</p>
 
-                <p className="font-medium text-muted-foreground">Website</p>
+                <p className="font-medium text-muted-foreground">Sitio Web</p>
                 <a href={selectedBank.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{selectedBank.website}</a>
 
-                <p className="font-medium text-muted-foreground">Contact Person</p>
+                <p className="font-medium text-muted-foreground">Persona de Contacto</p>
                 <p>{selectedBank.contactPerson}</p>
                 
-                <p className="font-medium text-muted-foreground">Contact Email</p>
+                <p className="font-medium text-muted-foreground">Correo de Contacto</p>
                 <p>{selectedBank.contactEmail}</p>
 
-                <p className="font-medium text-muted-foreground">Bank User</p>
+                <p className="font-medium text-muted-foreground">Usuario del Banco</p>
                 <p>{selectedBank.bankUser}</p>
                 
-                <p className="font-medium text-muted-foreground">Status</p>
-                <p>{selectedBank.disabled ? "Inactive" : "Active"}</p>
+                <p className="font-medium text-muted-foreground">Estado</p>
+                <p>{selectedBank.disabled ? "Inactivo" : "Activo"}</p>
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Close</Button>
+            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
-
-
-      

@@ -49,14 +49,14 @@ interface Country {
 }
 
 const countryFormSchema = z.object({
-  commonName: z.string().min(1, "Common name is required."),
-  officialName: z.string().min(1, "Official name is required."),
-  region: z.string().min(1, "Region is required."),
-  isoCodeNumeric: z.string().min(1, "Numeric ISO code is required."),
-  isoCodeAlpha2: z.string().min(2, "Alpha-2 ISO code must be 2 characters.").max(2, "Alpha-2 ISO code must be 2 characters."),
-  currencyName: z.string().min(1, "Currency name is required."),
-  currencySymbol: z.string().min(1, "Currency symbol is required."),
-  mainLanguage: z.string().min(1, "Main language is required."),
+  commonName: z.string().min(1, "El nombre común es requerido."),
+  officialName: z.string().min(1, "El nombre oficial es requerido."),
+  region: z.string().min(1, "La región es requerida."),
+  isoCodeNumeric: z.string().min(1, "El código ISO numérico es requerido."),
+  isoCodeAlpha2: z.string().min(2, "El código ISO Alpha-2 debe tener 2 caracteres.").max(2, "El código ISO Alpha-2 debe tener 2 caracteres."),
+  currencyName: z.string().min(1, "El nombre de la moneda es requerido."),
+  currencySymbol: z.string().min(1, "El símbolo de la moneda es requerido."),
+  mainLanguage: z.string().min(1, "El idioma principal es requerido."),
   disabled: z.boolean().optional().default(false),
 });
 
@@ -100,8 +100,8 @@ export default function CountriesPage() {
         setLoading(false);
       }, 
       (error) => {
-        console.error("Error fetching countries in real-time:", error);
-        toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch country data." });
+        console.error("Error al obtener países en tiempo real:", error);
+        toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de los países." });
         setLoading(false);
       }
     );
@@ -161,11 +161,11 @@ export default function CountriesPage() {
       link.click();
       document.body.removeChild(link);
 
-       toast({ title: "Export Successful", description: "Country data has been exported." });
+       toast({ title: "Exportación Exitosa", description: "Los datos de los países han sido exportados." });
 
     } catch (error) {
-       console.error("Failed to export countries:", error);
-       toast({ variant: "destructive", title: "Export Failed", description: "Could not export country data." });
+       console.error("Fallo al exportar países:", error);
+       toast({ variant: "destructive", title: "Exportación Fallida", description: "No se pudieron exportar los datos de los países." });
     }
   };
   
@@ -176,7 +176,7 @@ export default function CountriesPage() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) {
-      toast({ variant: "destructive", title: "Import Failed", description: "No file selected." });
+      toast({ variant: "destructive", title: "Importación Fallida", description: "No se seleccionó ningún archivo." });
       return;
     }
 
@@ -187,7 +187,7 @@ export default function CountriesPage() {
             const lines = text.split('\n').filter(line => line.trim() !== '').slice(1); // Skip header row
             
             if (lines.length === 0) {
-                 toast({ variant: "destructive", title: "Import Failed", description: "CSV file has no data rows." });
+                 toast({ variant: "destructive", title: "Importación Fallida", description: "El archivo CSV no tiene filas de datos." });
                  return;
             }
 
@@ -216,16 +216,16 @@ export default function CountriesPage() {
                   const docRef = doc(countriesCollectionRef);
                   batch.set(docRef, validation.data);
               } else {
-                  console.warn("Skipping invalid row:", countryData, validation.error.flatten().fieldErrors);
+                  console.warn("Omitiendo fila inválida:", countryData, validation.error.flatten().fieldErrors);
               }
             });
             await batch.commit();
             
-            toast({ title: "Import Successful", description: `${importedData.length} countries processed.` });
+            toast({ title: "Importación Exitosa", description: `${importedData.length} países procesados.` });
 
         } catch (error) {
-             console.error("Failed to parse or import CSV:", error);
-             toast({ variant: "destructive", title: "Import Failed", description: "Could not import the CSV file." });
+             console.error("Fallo al analizar o importar CSV:", error);
+             toast({ variant: "destructive", title: "Importación Fallida", description: "No se pudo importar el archivo CSV." });
         } finally {
             if(fileInputRef.current) {
                 fileInputRef.current.value = "";
@@ -238,12 +238,12 @@ export default function CountriesPage() {
   async function onAddCountrySubmit(data: CountryFormValues) {
     try {
       await addDoc(countriesCollectionRef, data);
-      toast({ title: "Country Added", description: `${data.commonName} has been added.` });
+      toast({ title: "País Añadido", description: `${data.commonName} ha sido añadido.` });
       setIsAddDialogOpen(false);
       form.reset();
     } catch(error) {
-      console.error("Error adding country: ", error);
-      toast({ variant: "destructive", title: "Add Failed", description: "Could not add the country." });
+      console.error("Error al añadir país: ", error);
+      toast({ variant: "destructive", title: "Error al Añadir", description: "No se pudo añadir el país." });
     }
   }
 
@@ -262,12 +262,12 @@ export default function CountriesPage() {
     try {
       const countryDocRef = doc(db, "countries", selectedCountry.id);
       await updateDoc(countryDocRef, data as any);
-      toast({ title: "Country Updated", description: `${data.commonName} has been updated.` });
+      toast({ title: "País Actualizado", description: `${data.commonName} ha sido actualizado.` });
       setIsEditDialogOpen(false);
       setSelectedCountry(null);
     } catch (error) {
-      console.error("Error updating country:", error);
-      toast({ variant: "destructive", title: "Update Failed", description: "Could not update country." });
+      console.error("Error al actualizar país:", error);
+      toast({ variant: "destructive", title: "Actualización Fallida", description: "No se pudo actualizar el país." });
     }
   }
 
@@ -276,10 +276,10 @@ export default function CountriesPage() {
     try {
         const countryDocRef = doc(db, "countries", countryId);
         await deleteDoc(countryDocRef);
-        toast({ title: "Country Deleted", description: "The country has been removed." });
+        toast({ title: "País Eliminado", description: "El país ha sido eliminado." });
     } catch (error) {
-        console.error("Error deleting country: ", error);
-        toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the country." });
+        console.error("Error al eliminar país: ", error);
+        toast({ variant: "destructive", title: "Eliminación Fallida", description: "No se pudo eliminar el país." });
     }
   }
 
@@ -289,15 +289,15 @@ export default function CountriesPage() {
     try {
         await updateDoc(countryDocRef, { disabled: newDisabledState });
         toast({
-            title: "Success",
-            description: `Country has been ${newDisabledState ? 'deactivated' : 'activated'}.`
+            title: "Éxito",
+            description: `El país ha sido ${newDisabledState ? 'desactivado' : 'activado'}.`
         });
     } catch (error) {
-        console.error("Error updating country status:", error);
+        console.error("Error al actualizar estado del país:", error);
         toast({
             variant: "destructive",
             title: "Error",
-            description: "Could not update country status."
+            description: "No se pudo actualizar el estado del país."
         });
     }
   };
@@ -306,7 +306,7 @@ export default function CountriesPage() {
     try {
       const querySnapshot = await getDocs(countriesCollectionRef);
       if (querySnapshot.empty) {
-        toast({ title: "No Countries Found", description: "There are no countries to delete." });
+        toast({ title: "No se Encontraron Países", description: "No hay países para eliminar." });
         return;
       }
       
@@ -317,10 +317,10 @@ export default function CountriesPage() {
       
       await batch.commit();
       
-      toast({ title: "All Countries Deleted", description: "All country data has been removed." });
+      toast({ title: "Todos los Países Eliminados", description: "Todos los datos de los países han sido eliminados." });
     } catch (error) {
-      console.error("Error deleting all countries:", error);
-      toast({ variant: "destructive", title: "Delete All Failed", description: "Could not delete all countries." });
+      console.error("Error al eliminar todos los países:", error);
+      toast({ variant: "destructive", title: "Eliminación Fallida", description: "No se pudieron eliminar todos los países." });
     }
   }
   
@@ -328,7 +328,7 @@ export default function CountriesPage() {
     try {
       const querySnapshot = await getDocs(countriesCollectionRef);
       if (querySnapshot.empty) {
-        toast({ title: "No Countries Found", description: "There are no countries to deactivate." });
+        toast({ title: "No se Encontraron Países", description: "No hay países para desactivar." });
         return;
       }
       
@@ -339,10 +339,10 @@ export default function CountriesPage() {
       
       await batch.commit();
       
-      toast({ title: "All Countries Deactivated", description: "All countries have been set to inactive." });
+      toast({ title: "Todos los Países Desactivados", description: "Todos los países han sido marcados como inactivos." });
     } catch (error) {
-      console.error("Error deactivating all countries:", error);
-      toast({ variant: "destructive", title: "Deactivation Failed", description: "Could not deactivate all countries." });
+      console.error("Error al desactivar todos los países:", error);
+      toast({ variant: "destructive", title: "Desactivación Fallida", description: "No se pudieron desactivar todos los países." });
     }
   }
 
@@ -364,28 +364,28 @@ export default function CountriesPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="commonName" render={({ field }) => (
                       <FormItem>
-                          <FormLabel>Common Name</FormLabel>
+                          <FormLabel>Nombre Común</FormLabel>
                           <FormControl><Input {...field} /></FormControl>
                           <FormMessage />
                       </FormItem>
                   )} />
                   <FormField control={form.control} name="officialName" render={({ field }) => (
                       <FormItem>
-                          <FormLabel>Official Name</FormLabel>
+                          <FormLabel>Nombre Oficial</FormLabel>
                           <FormControl><Input {...field} /></FormControl>
                           <FormMessage />
                       </FormItem>
                   )} />
                   <FormField control={form.control} name="region" render={({ field }) => (
                       <FormItem>
-                          <FormLabel>Region</FormLabel>
+                          <FormLabel>Región</FormLabel>
                           <FormControl><Input {...field} /></FormControl>
                           <FormMessage />
                       </FormItem>
                   )} />
                   <FormField control={form.control} name="mainLanguage" render={({ field }) => (
                       <FormItem>
-                          <FormLabel>Main Language</FormLabel>
+                          <FormLabel>Idioma Principal</FormLabel>
                           <FormControl><Input {...field} /></FormControl>
                           <FormMessage />
                       </FormItem>
@@ -399,28 +399,28 @@ export default function CountriesPage() {
                   )} />
                   <FormField control={form.control} name="isoCodeNumeric" render={({ field }) => (
                       <FormItem>
-                          <FormLabel>ISO Numeric</FormLabel>
+                          <FormLabel>ISO Numérico</FormLabel>
                           <FormControl><Input {...field} /></FormControl>
                           <FormMessage />
                       </FormItem>
                   )} />
                   <FormField control={form.control} name="currencyName" render={({ field }) => (
                       <FormItem>
-                          <FormLabel>Currency Name</FormLabel>
+                          <FormLabel>Nombre de la Moneda</FormLabel>
                           <FormControl><Input {...field} /></FormControl>
                           <FormMessage />
                       </FormItem>
                   )} />
                   <FormField control={form.control} name="currencySymbol" render={({ field }) => (
                       <FormItem>
-                          <FormLabel>Currency Symbol</FormLabel>
+                          <FormLabel>Símbolo de la Moneda</FormLabel>
                           <FormControl><Input {...field} /></FormControl>
                           <FormMessage />
                       </FormItem>
                   )} />
               </div>
               <DialogFooter>
-                  <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+                  <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
                   <Button type="submit">{submitButtonText}</Button>
               </DialogFooter>
           </form>
@@ -431,38 +431,38 @@ export default function CountriesPage() {
     <div id="countries-page" className="space-y-8">
       <div id="countries-header" className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Manage Countries</h1>
+          <h1 className="text-3xl font-bold font-headline">Gestionar Países</h1>
           <p className="text-muted-foreground">
-            View and manage country information.
+            Ver y gestionar la información de los países.
           </p>
         </div>
         <div className="flex items-center gap-2">
             <Input id="import-file-input" type="file" ref={fileInputRef} className="hidden" accept=".csv" onChange={handleFileChange} />
             <Button id="import-countries-button" variant="outline" onClick={handleImportClick}>
-                <Upload className="mr-2 h-4 w-4" /> Import
+                <Upload className="mr-2 h-4 w-4" /> Importar
             </Button>
             <Button id="export-countries-button" variant="outline" onClick={handleExport}>
-                <Download className="mr-2 h-4 w-4" /> Export
+                <Download className="mr-2 h-4 w-4" /> Exportar
             </Button>
              <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button id="deactivate-all-countries-button" variant="outline">
-                  <Ban className="mr-2 h-4 w-4" /> Deactivate All
+                  <Ban className="mr-2 h-4 w-4" /> Desactivar Todos
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will set all countries to inactive. This action can be reversed individually later.
+                    Esto marcará todos los países como inactivos. Esta acción se puede revertir individualmente más tarde.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={handleDeactivateAllCountries}
                   >
-                    Continue
+                    Continuar
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -470,24 +470,24 @@ export default function CountriesPage() {
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button id="delete-all-countries-button" variant="destructive">
-                  <Trash2 className="mr-2 h-4 w-4" /> Delete All
+                  <Trash2 className="mr-2 h-4 w-4" /> Eliminar Todos
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This action cannot be undone. This will permanently delete all
-                    country data from the database.
+                    Esta acción no se puede deshacer. Esto eliminará permanentemente todos
+                    los datos de países de la base de datos.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
                   <AlertDialogAction
                     className="bg-destructive hover:bg-destructive/90"
                     onClick={handleDeleteAllCountries}
                   >
-                    Continue
+                    Continuar
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -495,15 +495,15 @@ export default function CountriesPage() {
             <Dialog open={isAddDialogOpen} onOpenChange={(isOpen) => { setIsAddDialogOpen(isOpen); if (!isOpen) setSelectedCountry(null); }}>
               <DialogTrigger asChild>
                 <Button id="add-country-button" onClick={() => setSelectedCountry(null)}>
-                  <PlusCircle className="mr-2 h-4 w-4" /> Add Country
+                  <PlusCircle className="mr-2 h-4 w-4" /> Añadir País
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-xl">
                 <DialogHeader>
-                  <DialogTitle>Add New Country</DialogTitle>
-                  <DialogDescription>Enter the details for the new country.</DialogDescription>
+                  <DialogTitle>Añadir Nuevo País</DialogTitle>
+                  <DialogDescription>Introduce los detalles para el nuevo país.</DialogDescription>
                 </DialogHeader>
-                <CountryForm handleSubmit={onAddCountrySubmit} onCancel={() => setIsAddDialogOpen(false)} submitButtonText="Save Country" />
+                <CountryForm handleSubmit={onAddCountrySubmit} onCancel={() => setIsAddDialogOpen(false)} submitButtonText="Guardar País" />
               </DialogContent>
             </Dialog>
         </div>
@@ -513,22 +513,22 @@ export default function CountriesPage() {
         <CardHeader>
             <div className="flex justify-between items-center">
                 <div>
-                    <CardTitle>Country Data</CardTitle>
-                    <CardDescription>A list of countries and their relevant information.</CardDescription>
+                    <CardTitle>Datos de Países</CardTitle>
+                    <CardDescription>Una lista de países y su información relevante.</CardDescription>
                 </div>
                 <div className="flex gap-2">
                     <Input 
-                        placeholder="Filter by Country..." 
+                        placeholder="Filtrar por País..." 
                         value={countryFilter}
                         onChange={(e) => setCountryFilter(e.target.value)}
                         className="max-w-sm"
                     />
                     <Select value={regionFilter} onValueChange={(value) => setRegionFilter(value === "all" ? "" : value)}>
                         <SelectTrigger className="w-[180px]">
-                            <SelectValue placeholder="Filter by Region..." />
+                            <SelectValue placeholder="Filtrar por Región..." />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">All Regions</SelectItem>
+                            <SelectItem value="all">Todas las Regiones</SelectItem>
                             {uniqueRegions.map(region => (
                                 <SelectItem key={region} value={region}>{region}</SelectItem>
                             ))}
@@ -547,9 +547,9 @@ export default function CountriesPage() {
                 <TableHead>ISO (Alpha-2)</TableHead>
                 <TableHead>Moneda</TableHead>
                 <TableHead>Idioma</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>Estado</TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">Acciones</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -570,7 +570,7 @@ export default function CountriesPage() {
                 ) : filteredCountries.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="h-24 text-center">
-                      No countries found. Add a new country to get started.
+                      No se encontraron países. Añade un nuevo país para empezar.
                     </TableCell>
                   </TableRow>
                 ) : filteredCountries.map((country, index) => (
@@ -605,7 +605,7 @@ export default function CountriesPage() {
                             )}
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{country.disabled ? 'Inactive' : 'Active'}</p>
+                            <p>{country.disabled ? 'Inactivo' : 'Activo'}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
@@ -621,39 +621,39 @@ export default function CountriesPage() {
                               variant="ghost"
                             >
                               <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Toggle menu</span>
+                              <span className="sr-only">Menú</span>
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => handleDetailsCountryClick(country)}>
-                                <Eye className="mr-2 h-4 w-4" /> Details
+                                <Eye className="mr-2 h-4 w-4" /> Detalles
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleEditCountryClick(country)}>
-                                <Pencil className="mr-2 h-4 w-4" /> Edit
+                                <Pencil className="mr-2 h-4 w-4" /> Editar
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleActive(country)}>
                                 {country.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                                {country.disabled ? 'Activate' : 'Deactivate'}
+                                {country.disabled ? 'Activar' : 'Desactivar'}
                             </DropdownMenuItem>
                              <AlertDialogTrigger asChild>
                                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                   <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                   <Trash2 className="mr-2 h-4 w-4" /> Eliminar
                                </DropdownMenuItem>
                             </AlertDialogTrigger>
                           </DropdownMenuContent>
                         </DropdownMenu>
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete the country
+                                    Esta acción no se puede deshacer. Esto eliminará permanentemente el país
                                     <span className="font-bold"> {country.commonName}</span>.
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDeleteCountry(country.id)}>Continue</AlertDialogAction>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDeleteCountry(country.id)}>Continuar</AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -668,47 +668,47 @@ export default function CountriesPage() {
       <Dialog open={isEditDialogOpen} onOpenChange={(isOpen) => { setIsEditDialogOpen(isOpen); if (!isOpen) setSelectedCountry(null); }}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Edit Country</DialogTitle>
-            <DialogDescription>Update the details for {selectedCountry?.commonName}.</DialogDescription>
+            <DialogTitle>Editar País</DialogTitle>
+            <DialogDescription>Actualiza los detalles de {selectedCountry?.commonName}.</DialogDescription>
           </DialogHeader>
-          <CountryForm handleSubmit={onEditCountrySubmit} onCancel={() => setIsEditDialogOpen(false)} submitButtonText="Save Changes" />
+          <CountryForm handleSubmit={onEditCountrySubmit} onCancel={() => setIsEditDialogOpen(false)} submitButtonText="Guardar Cambios" />
         </DialogContent>
       </Dialog>
       
       <Dialog open={isDetailsDialogOpen} onOpenChange={(isOpen) => { setIsDetailsDialogOpen(isOpen); if (!isOpen) setSelectedCountry(null); }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Country Details: {selectedCountry?.commonName}</DialogTitle>
+            <DialogTitle>Detalles del País: {selectedCountry?.commonName}</DialogTitle>
             <DialogDescription>
-              Viewing full details for {selectedCountry?.officialName}.
+              Viendo los detalles completos de {selectedCountry?.officialName}.
             </DialogDescription>
           </DialogHeader>
           {selectedCountry && (
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                <p className="font-medium text-muted-foreground">Region</p>
+                <p className="font-medium text-muted-foreground">Región</p>
                 <p>{selectedCountry.region}</p>
                 
-                <p className="font-medium text-muted-foreground">Main Language</p>
+                <p className="font-medium text-muted-foreground">Idioma Principal</p>
                 <p>{selectedCountry.mainLanguage}</p>
 
-                <p className="font-medium text-muted-foreground">Currency Name</p>
+                <p className="font-medium text-muted-foreground">Nombre de la Moneda</p>
                 <p>{selectedCountry.currencyName}</p>
 
-                <p className="font-medium text-muted-foreground">Currency Symbol</p>
+                <p className="font-medium text-muted-foreground">Símbolo de la Moneda</p>
                 <p>{selectedCountry.currencySymbol}</p>
 
                 <p className="font-medium text-muted-foreground">ISO Alpha-2</p>
                 <p>{selectedCountry.isoCodeAlpha2}</p>
 
-                <p className="font-medium text-muted-foreground">ISO Numeric</p>
+                <p className="font-medium text-muted-foreground">ISO Numérico</p>
                 <p>{selectedCountry.isoCodeNumeric}</p>
                 
-                <p className="font-medium text-muted-foreground">Status</p>
-                <p>{selectedCountry.disabled ? "Inactive" : "Active"}</p>
+                <p className="font-medium text-muted-foreground">Estado</p>
+                <p>{selectedCountry.disabled ? "Inactivo" : "Activo"}</p>
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Close</Button>
+            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -716,5 +716,3 @@ export default function CountriesPage() {
     </div>
   );
 }
-
-    
