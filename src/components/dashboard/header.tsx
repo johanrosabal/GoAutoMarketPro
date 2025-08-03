@@ -100,6 +100,14 @@ export function DashboardHeader() {
           <Logo className="h-6 w-6" />
           <span className="font-headline hidden sm:inline-block">Go AutoMarket Pro</span>
         </Link>
+        {userProfile && (
+            <div className="hidden lg:flex items-baseline gap-2 border-l pl-4">
+                <p className="text-sm font-medium leading-none">{userProfile?.fullName}</p>
+                <p className="text-xs text-muted-foreground capitalize">
+                    ({capitalize(userProfile?.role || '')})
+                </p>
+            </div>
+        )}
         <nav id="header-nav" className="hidden md:flex items-center gap-5 text-sm lg:gap-6">
           {filteredNavItems.map(item => (
               <Link
@@ -140,12 +148,7 @@ export function DashboardHeader() {
           <DropdownMenuContent id="user-menu-dropdown" className="w-56" align="end" forceMount>
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
-                <div className="flex items-baseline gap-2">
-                  <p className="text-sm font-medium leading-none">{userProfile?.fullName}</p>
-                  <p className="text-xs text-muted-foreground capitalize">
-                    ({capitalize(userProfile?.role || '')})
-                  </p>
-                </div>
+                <p className="text-sm font-medium leading-none lg:hidden">{userProfile?.fullName}</p>
                 <p className="text-xs leading-none text-muted-foreground">
                   {userProfile?.email}
                 </p>
