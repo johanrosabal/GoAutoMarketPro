@@ -244,7 +244,7 @@ Firebase is at the core of the backend functionality.
 | :------------------------- | :--------------------------------------- | :-------------------------------------------------------------------------------------------- |
 | `name`                     | string                                   | The name of the feature (e.g., "Color", "Transmission").                                      |
 | `description`              | string (optional)                        | A short description of the feature.                                                           |
-| `group`                    | string                                   | The group this feature belongs to (e.g., "Interior", "Engine"). Relevant for RADIO fields.    |
+| `group`                    | string                                   | Used to group mutually exclusive radio buttons. E.g., multiple features can have the group "Transmission" (Manual, Auto), but a user can only select one. |
 | `fieldType`                | string                                   | The type of form field: `TEXT`, `SELECT_SIMPLE`, `SELECT_GROUPED`, `CHECKBOX`, `RADIO`.      |
 | `icon`                     | string (optional)                        | The name of the Lucide icon to display next to the field label.                               |
 | `optionGroups`             | array of objects                         | An array of option groups for `SELECT` and `RADIO` fields: `{ label?: string, options: [{value: string}] }`. |

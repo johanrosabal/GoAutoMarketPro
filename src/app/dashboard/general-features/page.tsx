@@ -316,7 +316,9 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                         <FormItem>
                             <FormLabel>Grupo</FormLabel>
                             <FormControl><Input {...field} placeholder="Ej: Interior, Motor" /></FormControl>
-                            <FormDescription>Este campo solo es relevante para los botones de opción, para agruparlos.</FormDescription>
+                            <FormDescription>
+                                Se usa para agrupar opciones de radio. Si creas características como "FWD", "RWD", "AWD" y les asignas el mismo grupo (ej. "Tracción"), el usuario solo podrá seleccionar una de ellas.
+                            </FormDescription>
                             <FormMessage />
                         </FormItem>
                     )} />
