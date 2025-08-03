@@ -224,6 +224,16 @@ Firebase is at the core of the backend functionality.
 | `imageUrl`  | string               | URL for the type's image stored in Firebase Storage.                         | `z.string().url()`                    |
 | `disabled`  | boolean (optional)   | If `true`, the type is considered inactive in the application.               | `z.boolean().optional().default(false)`|
 
+  **`models` collection**
+  Each document has an auto-generated ID.
+
+| Field         | Type               | Description                                                                    | Validation Rules (Zod)                  |
+| :------------ | :----------------- | :----------------------------------------------------------------------------- | :-------------------------------------- |
+| `name`        | string             | The name of the model (e.g., "Corolla", "F-150").                              | `z.string().min(1)`                     |
+| `brandId`     | string             | The ID of the brand this model belongs to (from `brands` collection).          | `z.string().min(1)`                     |
+| `vehicleTypeId` | string           | The ID of the vehicle type this model belongs to (from `vehicleTypes` collection). | `z.string().min(1)`                     |
+| `disabled`    | boolean (optional) | If `true`, the model is considered inactive in the application.                | `z.boolean().optional().default(false)` |
+
 
   **`settings` collection**
   A single document `site_config` holds site-wide settings.
@@ -239,5 +249,3 @@ Firebase is at the core of the backend functionality.
   - Brand logos are stored in the `brand-logos/` directory.
   - Vehicle type images are stored in the `vehicle-type-images/` directory.
   - The site logo is stored at `site/logo`.
-
-    

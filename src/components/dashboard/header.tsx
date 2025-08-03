@@ -57,6 +57,7 @@ const managementNavItems = [
   { href: "/dashboard/accounts", label: "Accounts", icon: Wallet, roles: ["ADMIN"] },
   { href: "/dashboard/brands", label: "Marcas", icon: Tag, roles: ["ADMIN"] },
   { href: "/dashboard/vehicle-types", label: "Vehicle Types", icon: Shapes, roles: ["ADMIN"] },
+  { href: "/dashboard/models", label: "Modelos", icon: Car, roles: ["ADMIN"] },
 ];
 
 export function DashboardHeader() {
