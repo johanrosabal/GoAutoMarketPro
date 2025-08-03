@@ -188,6 +188,18 @@ export default function ProfilePage() {
 
   const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace('_', ' ');
 
+  const formatPhoneNumber = (value: string) => {
+    if (!value) return value;
+    const phoneNumber = value.replace(/[^\d]/g, '');
+    const phoneNumberLength = phoneNumber.length;
+    if (phoneNumberLength < 4) return phoneNumber;
+    if (phoneNumberLength < 7) {
+      return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3)}`;
+    }
+    return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3, 6)}-${phoneNumber.slice(6, 10)}`;
+  };
+
+
   return (
     <div className="space-y-8">
       <div>
@@ -348,7 +360,11 @@ export default function ProfilePage() {
                                                 <FormItem>
                                                     <FormLabel className="sr-only">Phone Number</FormLabel>
                                                     <FormControl>
-                                                        <Input placeholder="+1 (555) 123-4567" {...field} />
+                                                        <Input 
+                                                            placeholder="(555) 123-4567" 
+                                                            {...field}
+                                                            onChange={(e) => field.onChange(formatPhoneNumber(e.target.value))}
+                                                        />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -459,3 +475,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    
