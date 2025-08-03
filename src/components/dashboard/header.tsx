@@ -31,6 +31,7 @@ import {
   User,
   Settings,
   CreditCardIcon,
+  Globe,
 } from "lucide-react";
 import { Input } from "../ui/input";
 import { Logo } from "../icons/logo";
@@ -38,7 +39,6 @@ import { cn } from "@/lib/utils";
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, signOut, User as FirebaseUser } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { useIsMobile } from "@/hooks/use-mobile";
 
 interface UserProfile {
   fullName: string;
@@ -53,6 +53,7 @@ const navItems = [
   { href: "/dashboard/parts", label: "Parts", icon: Package, roles: ["SELLER", "AGENCY"] },
   { href: "/dashboard/services", label: "Services", icon: Wrench, roles: ["PROVIDER"] },
   { href: "/dashboard/users", label: "Manage Users", icon: Users, roles: ["AGENCY", "ADMIN"] },
+  { href: "/dashboard/countries", label: "Countries", icon: Globe, roles: ["ADMIN"] },
   { href: "/dashboard/payments", label: "Payments", icon: CreditCard, roles: ["accountant"] },
 ];
 
@@ -61,7 +62,6 @@ export function DashboardHeader() {
   const router = useRouter();
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const isMobile = useIsMobile();
   
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -131,8 +131,8 @@ export function DashboardHeader() {
             </div>
         </form>
          <div className="flex items-center gap-3">
-          {!isMobile && userProfile && (
-             <div className="text-right">
+          {userProfile && (
+             <div className="text-right hidden md:block">
                 <p className="text-sm font-semibold truncate">{userProfile.fullName}</p>
                 <p className="text-xs text-muted-foreground truncate">{capitalize(userProfile.role)}</p>
              </div>
@@ -153,9 +153,6 @@ export function DashboardHeader() {
                     <p className="text-xs leading-none text-muted-foreground">
                     {userProfile?.email}
                     </p>
-                   <p className="text-xs text-muted-foreground capitalize pt-1">
-                     Role: {capitalize(userProfile?.role || '')}
-                   </p>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
