@@ -23,7 +23,7 @@ export function AnimatedBadge({ baseText, animatedMessages, bgColor, textColor }
           textColor,
           `hover:${bgColor}`,
           `hover:${textColor}`,
-          'flex h-6 w-40 items-center justify-center'
+          'flex h-[30px] w-40 items-center justify-center rounded-none'
         )}
       >
         {baseText}
@@ -41,7 +41,7 @@ export function AnimatedBadge({ baseText, animatedMessages, bgColor, textColor }
         textColor,
         `hover:${bgColor}`,
         `hover:${textColor}`,
-        'relative h-6 w-40 flex items-center justify-center overflow-hidden'
+        'relative h-[30px] w-40 flex items-center justify-center overflow-hidden rounded-none'
       )}
     >
       <div 
@@ -49,12 +49,12 @@ export function AnimatedBadge({ baseText, animatedMessages, bgColor, textColor }
         style={{ animationDuration: animationDuration }}
       >
         {messages.map((text, index) => (
-          <div key={index} className="h-6 flex items-center justify-center">
+          <div key={index} className="h-[30px] flex items-center justify-center">
             {text}
           </div>
         ))}
          {/* Duplicate the first item at the end for a seamless loop */}
-        <div className="h-6 flex items-center justify-center">
+        <div className="h-[30px] flex items-center justify-center">
             {messages[0]}
         </div>
       </div>

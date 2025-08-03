@@ -186,7 +186,7 @@ const SpecialTagForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Spe
 
                 <div>
                   <FormLabel>Tag Preview</FormLabel>
-                  <div className="flex items-center justify-center p-4 rounded-md border border-dashed mt-2 min-h-[40px]">
+                  <div className="flex items-center justify-center p-4 border border-dashed mt-2 h-[30px]">
                      <AnimatedBadge 
                         baseText={watchedName || "Preview"} 
                         animatedMessages={watchedAnimatedMessages} 
