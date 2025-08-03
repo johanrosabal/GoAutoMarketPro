@@ -54,7 +54,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -65,6 +65,7 @@ import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace, Ban, 
 interface VehicleTypeCategory {
   id: string;
   name: string;
+  parentId?: string | null;
   disabled?: boolean;
 }
 
@@ -97,7 +98,22 @@ interface VehicleTypeFormProps {
     fileInputRef: React.RefObject<HTMLInputElement>;
 }
 
-const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories, imagePreview, handleFileChange, handleRemoveImage, fileInputRef }: VehicleTypeFormProps) => (
+const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories, imagePreview, handleFileChange, handleRemoveImage, fileInputRef }: VehicleTypeFormProps) => {
+    
+    const { parentCategories, subCategoriesByParent } = useMemo(() => {
+        const parentCategories = categories.filter(c => !c.parentId);
+        const subCategoriesByParent = new Map<string, VehicleTypeCategory[]>();
+        categories.forEach(c => {
+            if (c.parentId) {
+                const subs = subCategoriesByParent.get(c.parentId) || [];
+                subs.push(c);
+                subCategoriesByParent.set(c.parentId, subs);
+            }
+        });
+        return { parentCategories, subCategoriesByParent };
+    }, [categories]);
+
+    return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div className="space-y-4">
@@ -116,9 +132,18 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
                             <SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                            {categories.map(category => (
-                                <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>
-                            ))}
+                            {parentCategories.map(category => {
+                                const subCategories = subCategoriesByParent.get(category.id);
+                                return (
+                                    <SelectGroup key={category.id}>
+                                        <SelectLabel>{category.name}</SelectLabel>
+                                        <SelectItem value={category.id}>{category.name} (Principal)</SelectItem>
+                                        {subCategories?.map(sub => (
+                                            <SelectItem key={sub.id} value={sub.id} className="pl-8">{sub.name}</SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                );
+                            })}
                         </SelectContent>
                     </Select>
                     <FormMessage />
@@ -201,7 +226,8 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
         </DialogFooter>
       </form>
     </Form>
-));
+  );
+});
 VehicleTypeForm.displayName = "VehicleTypeForm";
 
 
