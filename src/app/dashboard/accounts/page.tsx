@@ -293,7 +293,7 @@ export default function AccountsPage() {
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const { toast } = useToast();
 
-  const defaultValues: Omit<AccountFormValues, 'balance'> & { balance: string | number } = {
+  const defaultValues: AccountFormValues = {
     bankId: "",
     accountHolderName: "",
     accountType: "",
@@ -360,7 +360,7 @@ export default function AccountsPage() {
     
     const formattedAmount = new Intl.NumberFormat("es-CR", options).format(amount);
     
-    return `${currencySymbol} ${formattedAmount}`;
+    return `${currencySymbol || ''} ${formattedAmount}`;
   };
   
   // Reset form when opening/closing dialogs or on form submission
@@ -614,3 +614,5 @@ export default function AccountsPage() {
     </div>
   );
 }
+
+    
