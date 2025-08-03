@@ -41,7 +41,7 @@ export function AnimatedBadge({ baseText, animatedMessages, bgColor, textColor }
         textColor,
         `hover:${bgColor}`,
         `hover:${textColor}`,
-        'relative h-6 w-32 flex items-center justify-center overflow-hidden'
+        'relative h-6 w-40 flex items-center justify-center overflow-hidden'
       )}
     >
         <span
