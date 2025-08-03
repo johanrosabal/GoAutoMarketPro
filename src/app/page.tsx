@@ -13,7 +13,7 @@ const mockListings: Listing[] = [
     price: 28500,
     imageUrl: "https://placehold.co/600x400",
     imageHint: "suv car",
-    tags: ["New", "Offer"],
+    tags: ["Nuevo", "Oferta"],
     location: "San Francisco, CA",
     year: 2021,
   },
@@ -24,7 +24,7 @@ const mockListings: Listing[] = [
     price: 17200,
     imageUrl: "https://placehold.co/600x400",
     imageHint: "sedan car",
-    tags: ["Used"],
+    tags: ["Usado"],
     location: "New York, NY",
     year: 2019,
   },
@@ -35,7 +35,7 @@ const mockListings: Listing[] = [
     price: 4500,
     imageUrl: "https://placehold.co/600x400",
     imageHint: "engine block",
-    tags: ["New"],
+    tags: ["Nuevo"],
     location: "Los Angeles, CA",
   },
   {
@@ -55,7 +55,7 @@ const mockListings: Listing[] = [
     price: 35000,
     imageUrl: "https://placehold.co/600x400",
     imageHint: "electric car",
-    tags: ["New"],
+    tags: ["Nuevo"],
     location: "Austin, TX",
     year: 2022,
   },
@@ -66,7 +66,7 @@ const mockListings: Listing[] = [
     price: 800,
     imageUrl: "https://placehold.co/600x400",
     imageHint: "tires",
-    tags: ["Offer"],
+    tags: ["Oferta"],
     location: "Denver, CO",
   },
   {
@@ -86,7 +86,7 @@ const mockListings: Listing[] = [
     price: 55000,
     imageUrl: "https://placehold.co/600x400",
     imageHint: "classic car",
-    tags: ["Used"],
+    tags: ["Usado"],
     location: "Detroit, MI",
     year: 1969,
   },
@@ -100,11 +100,11 @@ export default function Home() {
         <div id="home-container" className="container mx-auto px-4 py-8 md:py-16">
           <section id="hero-section" className="text-center mb-12">
             <h1 className="font-headline text-4xl md:text-6xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground/80">
-              Find Your Next Ride
+              Encuentra tu Próximo Vehículo
             </h1>
             <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-              The ultimate marketplace for vehicles, parts, and services. Buy,
-              sell, and connect with confidence on Go AutoMarket Pro.
+              El mercado definitivo para vehículos, repuestos y servicios. Compra,
+              vende y conéctate con confianza en Go AutoMarket Pro.
             </p>
           </section>
 
