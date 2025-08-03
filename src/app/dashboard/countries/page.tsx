@@ -317,6 +317,28 @@ export default function CountriesPage() {
       toast({ variant: "destructive", title: "Delete All Failed", description: "Could not delete all countries." });
     }
   }
+  
+  async function handleDeactivateAllCountries() {
+    try {
+      const querySnapshot = await getDocs(countriesCollectionRef);
+      if (querySnapshot.empty) {
+        toast({ title: "No Countries Found", description: "There are no countries to deactivate." });
+        return;
+      }
+      
+      const batch = writeBatch(db);
+      querySnapshot.docs.forEach(doc => {
+        batch.update(doc.ref, { disabled: true });
+      });
+      
+      await batch.commit();
+      
+      toast({ title: "All Countries Deactivated", description: "All countries have been set to inactive." });
+    } catch (error) {
+      console.error("Error deactivating all countries:", error);
+      toast({ variant: "destructive", title: "Deactivation Failed", description: "Could not deactivate all countries." });
+    }
+  }
 
   const uniqueRegions = useMemo(() => {
     const regions = new Set(countries.map(c => c.region));
@@ -417,6 +439,29 @@ export default function CountriesPage() {
                 <Download className="mr-2 h-4 w-4" /> Export
             </Button>
              <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button id="deactivate-all-countries-button" variant="outline">
+                  <Ban className="mr-2 h-4 w-4" /> Deactivate All
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will set all countries to inactive. This action can be reversed individually later.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDeactivateAllCountries}
+                  >
+                    Continue
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button id="delete-all-countries-button" variant="destructive">
                   <Trash2 className="mr-2 h-4 w-4" /> Delete All
