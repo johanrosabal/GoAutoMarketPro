@@ -20,6 +20,7 @@ import {
   ChevronDown,
   ListPlus,
   GalleryHorizontalEnd,
+  FolderTree,
 } from "lucide-react";
 import { Logo } from "@/components/icons/logo";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,7 @@ const managementNavItems = [
   { href: "/dashboard/banks", label: "Bancos", icon: Landmark, roles: ["ADMIN"] },
   { href: "/dashboard/accounts", label: "Cuentas", icon: Wallet, roles: ["ADMIN"] },
   { href: "/dashboard/brands", label: "Marcas", icon: Tag, roles: ["ADMIN"] },
+  { href: "/dashboard/vehicle-type-categories", label: "Cat. Tipos de Vehículo", icon: FolderTree, roles: ["ADMIN"] },
   { href: "/dashboard/vehicle-types", label: "Tipos de Vehículo", icon: Shapes, roles: ["ADMIN"] },
   { href: "/dashboard/models", label: "Modelos", icon: Car, roles: ["ADMIN"] },
   { href: "/dashboard/special-tags", label: "Etiquetas Especiales", icon: Tag, roles: ["ADMIN"] },
@@ -151,7 +153,7 @@ export function DashboardHeader() {
               <DropdownMenuContent align="start">
                 {filteredManagementNavItems.map(item => (
                   <DropdownMenuItem key={item.href} asChild>
-                    <Link href={item.href} id={`nav-link-${item.label.toLowerCase().replace(' ', '-')}`}>
+                    <Link href={item.href} id={`nav-link-${item.label.toLowerCase().replace(/[\s.]+/g, '-')}`}>
                       <item.icon className="mr-2 h-4 w-4" />
                       {item.label}
                     </Link>
