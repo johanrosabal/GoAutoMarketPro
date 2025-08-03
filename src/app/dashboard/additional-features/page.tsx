@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, memo } from "react";
@@ -176,35 +177,37 @@ export default function AdditionalFeaturesPage() {
                 <AccordionItem value={category.id} key={category.id}>
                   <div className="flex items-center justify-between pr-4">
                     <AccordionTrigger className="flex-grow">{category.name}</AccordionTrigger>
-                    <Badge variant={category.disabled ? "outline" : "default"} className="mr-4">{category.disabled ? 'Inactiva' : 'Activa'}</Badge>
-                    <AlertDialog>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button size="icon" variant="ghost"><MoreHorizontal /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent>
-                                <DropdownMenuLabel>Acciones de Categoría</DropdownMenuLabel>
-                                <DropdownMenuItem onClick={() => openCategoryModal(category)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleToggleActive('featureCategories', category)}>
-                                    {category.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                                    {category.disabled ? 'Activar' : 'Desactivar'}
-                                </DropdownMenuItem>
-                                <AlertDialogTrigger asChild>
-                                  <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
-                                </AlertDialogTrigger>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                        <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                                <AlertDialogDescription>Esta acción eliminará la categoría <span className="font-bold">{category.name}</span> y todas sus características. No se puede deshacer.</AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDelete('featureCategories', category.id, category.name)}>Continuar</AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
+                    <div className="flex items-center gap-2">
+                        <Badge variant={category.disabled ? "outline" : "default"}>{category.disabled ? 'Inactiva' : 'Activa'}</Badge>
+                        <AlertDialog>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button size="icon" variant="ghost"><MoreHorizontal /></Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    <DropdownMenuLabel>Acciones de Categoría</DropdownMenuLabel>
+                                    <DropdownMenuItem onClick={() => openCategoryModal(category)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleToggleActive('featureCategories', category)}>
+                                        {category.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
+                                        {category.disabled ? 'Activar' : 'Desactivar'}
+                                    </DropdownMenuItem>
+                                    <AlertDialogTrigger asChild>
+                                      <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                    <AlertDialogDescription>Esta acción eliminará la categoría <span className="font-bold">{category.name}</span> y todas sus características. No se puede deshacer.</AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => handleDelete('featureCategories', category.id, category.name)}>Continuar</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    </div>
                   </div>
                   <AccordionContent>
                       <div className="px-4 py-2 border rounded-md">
