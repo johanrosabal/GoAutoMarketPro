@@ -47,11 +47,11 @@ interface UserProfile {
 }
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["seller", "agency", "service_provider", "buyer", "accountant"] },
-  { href: "/dashboard/vehicles", label: "Vehicles", icon: Car, roles: ["seller", "agency"] },
-  { href: "/dashboard/parts", label: "Parts", icon: Package, roles: ["seller", "agency"] },
-  { href: "/dashboard/services", label: "Services", icon: Wrench, roles: ["service_provider"] },
-  { href: "/dashboard/users", label: "Manage Users", icon: Users, roles: ["agency"] },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["SELLER", "AGENCY", "PROVIDER", "BUYER", "ADMIN", "accountant"] },
+  { href: "/dashboard/vehicles", label: "Vehicles", icon: Car, roles: ["SELLER", "AGENCY"] },
+  { href: "/dashboard/parts", label: "Parts", icon: Package, roles: ["SELLER", "AGENCY"] },
+  { href: "/dashboard/services", label: "Services", icon: Wrench, roles: ["PROVIDER"] },
+  { href: "/dashboard/users", label: "Manage Users", icon: Users, roles: ["AGENCY", "ADMIN"] },
   { href: "/dashboard/payments", label: "Payments", icon: CreditCard, roles: ["accountant"] },
 ];
 
@@ -87,6 +87,11 @@ export function DashboardHeader() {
   const userRole = userProfile?.role || "";
   const filteredNavItems = navItems.filter(item => item.roles.includes(userRole));
   const initials = userProfile?.fullName.split(' ').map(n => n[0]).join('') || "";
+
+  const capitalize = (s: string) => {
+    if (!s) return "";
+    return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase().replace('_', ' ');
+  }
 
   return (
     <header id="dashboard-header" className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
@@ -140,7 +145,7 @@ export function DashboardHeader() {
                   {userProfile?.email}
                 </p>
                  <p className="text-xs leading-none text-muted-foreground capitalize pt-1">
-                  Role: {userProfile?.role.replace('_', ' ')}
+                  Role: {capitalize(userProfile?.role || '')}
                 </p>
               </div>
             </DropdownMenuLabel>

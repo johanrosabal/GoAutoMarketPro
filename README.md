@@ -86,7 +86,7 @@ To get the project up and running locally, follow these steps:
 
 User authentication is handled by Firebase Authentication. Users can register and log in with their email and password.
 
-- **Registration:** New users provide their full name, nickname, email, password, and select a role (`buyer`, `seller`, `agency`, `service_provider`).
+- **Registration:** New users provide their full name, nickname, email, password, and select a role (`BUYER`, `SELLER`, `AGENCY`, `PROVIDER`, `ADMIN`).
 - **Data Storage:** Upon successful registration, a new user document is created in the `users` collection in Firestore, storing their `fullName`, `nickname`, `email`, and `role`.
 
 ### User Profiles
@@ -108,12 +108,13 @@ The dashboard is the central hub for authenticated users. The navigation and con
 
 The application uses a role-based access control system to tailor the user experience. The available roles are:
 
-| Role                 | Description                                           |
-| :------------------- | :---------------------------------------------------- |
-| `buyer`              | Can browse and purchase vehicles, parts, and services.|
-| `seller`             | Can list vehicles and parts for sale.                 |
-| `agency`             | Can manage multiple sellers and their listings.       |
-| `service_provider`   | Can offer automotive services like repairs and detailing. |
+| Role     | Description                                           |
+| :------- | :---------------------------------------------------- |
+| `BUYER`    | Can browse and purchase vehicles, parts, and services.|
+| `SELLER`   | Can list vehicles and parts for sale.                 |
+| `AGENCY`   | Can manage multiple sellers and their listings.       |
+| `PROVIDER` | Can offer automotive services like repairs and detailing. |
+| `ADMIN`    | Has full access to all platform features and settings. |
 
 
 ## Firebase Integration
@@ -128,7 +129,7 @@ Firebase is at the core of the backend functionality.
     - `nickname`: string (optional)
     - `useNicknamePublicly`: boolean
     - `email`: string
-    - `role`: string (`buyer`, `seller`, etc.)
+    - `role`: string (`BUYER`, `SELLER`, etc.)
     - `photoURL`: string (optional)
     - `phoneNumbers`: array of objects (`{ number: string, isPrimary: boolean, isWhatsApp: boolean }`)
 - **Firebase Storage:**

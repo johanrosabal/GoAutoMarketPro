@@ -51,7 +51,7 @@ const profileFormSchema = z.object({
   fullName: z.string().min(1, "Full name is required."),
   nickname: z.string().optional(),
   useNicknamePublicly: z.boolean().default(false),
-  role: z.enum(["seller", "agency", "service_provider", "buyer"]),
+  role: z.enum(["BUYER", "SELLER", "AGENCY", "PROVIDER", "ADMIN"]),
   phoneNumbers: z.array(phoneSchema).optional(),
 });
 
@@ -85,7 +85,7 @@ export default function ProfilePage() {
       fullName: "",
       nickname: "",
       useNicknamePublicly: false,
-      role: "buyer",
+      role: "BUYER",
       phoneNumbers: [],
     },
   });
@@ -194,7 +194,10 @@ export default function ProfilePage() {
     setProfileImageFile(null);
   }
 
-  const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace('_', ' ');
+  const capitalize = (s: string) => {
+    if (!s) return "";
+    return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase().replace('_', ' ');
+  }
 
   const formatPhoneNumber = (value: string) => {
     if (!value) return value;
@@ -379,10 +382,11 @@ export default function ProfilePage() {
                                             </SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
-                                            <SelectItem value="buyer">Buyer</SelectItem>
-                                            <SelectItem value="seller">Seller</SelectItem>
-                                            <SelectItem value="agency">Agency</SelectItem>
-                                            <SelectItem value="service_provider">Service Provider</SelectItem>
+                                            <SelectItem value="BUYER">Buyer</SelectItem>
+                                            <SelectItem value="SELLER">Seller</SelectItem>
+                                            <SelectItem value="AGENCY">Agency</SelectItem>
+                                            <SelectItem value="PROVIDER">Service Provider</SelectItem>
+                                            <SelectItem value="ADMIN">Admin</SelectItem>
                                         </SelectContent>
                                         </Select>
                                         <FormMessage />
@@ -520,5 +524,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    

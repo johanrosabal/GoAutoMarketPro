@@ -34,7 +34,7 @@ const formSchema = z.object({
   fullName: z.string().min(1, { message: "Full name is required." }),
   nickname: z.string().min(1, { message: "Nickname is required." }),
   email: z.string().email({ message: "Please enter a valid email." }),
-  role: z.enum(["seller", "agency", "service_provider", "buyer"]),
+  role: z.enum(["BUYER", "SELLER", "AGENCY", "PROVIDER", "ADMIN"]),
   password: z
     .string()
     .min(8, { message: "Password must be at least 8 characters." }),
@@ -52,7 +52,7 @@ export function RegisterForm() {
       nickname: "",
       email: "",
       password: "",
-      role: "buyer",
+      role: "BUYER",
     },
   });
 
@@ -140,10 +140,11 @@ export function RegisterForm() {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="buyer">Buyer</SelectItem>
-                  <SelectItem value="seller">Seller</SelectItem>
-                  <SelectItem value="agency">Agency</SelectItem>
-                  <SelectItem value="service_provider">Service Provider</SelectItem>
+                  <SelectItem value="BUYER">Buyer</SelectItem>
+                  <SelectItem value="SELLER">Seller</SelectItem>
+                  <SelectItem value="AGENCY">Agency</SelectItem>
+                  <SelectItem value="PROVIDER">Service Provider</SelectItem>
+                  <SelectItem value="ADMIN">Admin</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />
@@ -188,5 +189,3 @@ export function RegisterForm() {
     </Form>
   );
 }
-
-    
