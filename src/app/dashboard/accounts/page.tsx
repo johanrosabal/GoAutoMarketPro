@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
@@ -89,7 +89,10 @@ const accountFormSchema = z.object({
   accountNumber: z.string().min(1, "Account number is required."),
   iban: z.string().min(1, "IBAN is required."),
   mobilePayment: z.string().optional(),
-  balance: z.coerce.number().positive("Balance must be a positive number."),
+  balance: z.preprocess(
+    (val) => String(val).replace(/,/g, ''),
+    z.coerce.number({invalid_type_error: "Balance must be a number."}).positive("Balance must be a positive number.")
+  ),
   disabled: z.boolean().optional().default(false),
 });
 
@@ -138,7 +141,10 @@ export default function AccountsPage() {
   // Reset form when opening/closing dialogs or on form submission
   useEffect(() => {
     if (isEditDialogOpen && selectedAccount) {
-      form.reset(selectedAccount);
+      form.reset({
+          ...selectedAccount,
+          balance: formatCurrency(selectedAccount.balance, false),
+      });
     } else {
       form.reset({
         bankId: "",
@@ -147,7 +153,7 @@ export default function AccountsPage() {
         accountNumber: "",
         iban: "",
         mobilePayment: "",
-        balance: 0.00,
+        balance: "0.00",
         disabled: false,
       });
     }
@@ -157,12 +163,29 @@ export default function AccountsPage() {
     return new Map(banks.map(b => [b.id, b.bankName]));
   }, [banks]);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount);
+  const formatCurrency = (amount: number, useSymbol = true) => {
+    const options: Intl.NumberFormatOptions = {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    };
+    if(useSymbol) {
+        options.style = 'currency';
+        options.currency = 'USD';
+    }
+    return new Intl.NumberFormat("es-CR", options).format(amount);
   };
+  
+  const formatCurrencyInput = (value: string): string => {
+    let num = value.replace(/[^\d.]/g, ''); 
+    const parts = num.split('.');
+    let integerPart = parts[0];
+    let decimalPart = parts.length > 1 ? '.' + parts[1].slice(0, 2) : '';
+
+    integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+    return integerPart + decimalPart;
+  };
+
 
   async function onAddAccountSubmit(data: AccountFormValues) {
     try {
@@ -273,13 +296,31 @@ export default function AccountsPage() {
               <FormMessage />
             </FormItem>
           )} />
-          <FormField control={form.control} name="balance" render={({ field }) => (
-            <FormItem>
-              <FormLabel>Saldo</FormLabel>
-              <FormControl><Input type="number" step="0.01" {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
+          <FormField
+            control={form.control}
+            name="balance"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Saldo</FormLabel>
+                    <FormControl>
+                        <Input
+                            {...field}
+                            type="text"
+                            onChange={(e) => {
+                                const formattedValue = formatCurrencyInput(e.target.value);
+                                field.onChange(formattedValue);
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === '-') {
+                                    e.preventDefault();
+                                }
+                            }}
+                        />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+            )}
+            />
         </div>
         <div className={isEdit ? "flex justify-end gap-2" : ""}>
           {isEdit && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
