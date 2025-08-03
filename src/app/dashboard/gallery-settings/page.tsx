@@ -5,7 +5,7 @@ import { useEffect, useState, memo, useMemo } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, arrayUnion, arrayRemove } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,10 +19,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
-import { Separator } from "@/components/ui/separator";
 
 // Types and Schemas
 interface VehicleType {
@@ -35,15 +33,13 @@ const galleryViewFormSchema = z.object({
   name: z.string().min(1, "El nombre de la vista es requerido."),
   description: z.string().optional(),
   order: z.coerce.number().int().min(0, "El orden debe ser un número positivo."),
-  applicableVehicleTypeIds: z.array(z.string()).refine(value => value.length > 0, {
-    message: "Debes seleccionar al menos un tipo de vehículo.",
-  }),
 });
 
 type GalleryViewFormValues = z.infer<typeof galleryViewFormSchema>;
 
 interface GalleryView extends GalleryViewFormValues {
     id: string;
+    applicableVehicleTypeIds: string[];
     disabled?: boolean;
 }
 
@@ -51,14 +47,13 @@ interface GalleryViewFormProps {
     form: UseFormReturn<GalleryViewFormValues>;
     onSubmit: (data: GalleryViewFormValues) => void;
     onCancel: () => void;
-    vehicleTypes: VehicleType[];
     submitButtonText: string;
 }
 
-const GalleryViewForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonText }: GalleryViewFormProps) => {
+const GalleryViewForm = memo(({ form, onSubmit, onCancel, submitButtonText }: GalleryViewFormProps) => {
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-h-[75vh] overflow-y-auto pr-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pr-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="name" render={({ field }) => (
                         <FormItem>
@@ -82,43 +77,6 @@ const GalleryViewForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitBu
                         <FormMessage />
                     </FormItem>
                 )} />
-                 <Separator className="my-4"/>
-                 <div>
-                    <h3 className="text-lg font-medium">Tipos de Vehículo Aplicables</h3>
-                     <FormField
-                        control={form.control}
-                        name="applicableVehicleTypeIds"
-                        render={() => (
-                            <FormItem>
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 py-2">
-                                {vehicleTypes.map((item) => (
-                                <FormField
-                                    key={item.id}
-                                    control={form.control}
-                                    name="applicableVehicleTypeIds"
-                                    render={({ field }) => (
-                                        <FormItem key={item.id} className="flex flex-row items-start space-x-3 space-y-0">
-                                            <FormControl>
-                                                <Checkbox
-                                                    checked={field.value?.includes(item.id)}
-                                                    onCheckedChange={(checked) => {
-                                                        return checked
-                                                        ? field.onChange([...(field.value || []), item.id])
-                                                        : field.onChange(field.value?.filter((value) => value !== item.id))
-                                                    }}
-                                                />
-                                            </FormControl>
-                                            <FormLabel className="font-normal">{item.name}</FormLabel>
-                                        </FormItem>
-                                    )}
-                                />
-                                ))}
-                            </div>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                </div>
                 <DialogFooter>
                     <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
                     <Button type="submit">{submitButtonText}</Button>
@@ -143,14 +101,13 @@ export default function GallerySettingsPage() {
       name: "",
       description: "",
       order: 0,
-      applicableVehicleTypeIds: [],
     },
   });
-
+  
   useEffect(() => {
     const typesUnsub = onSnapshot(collection(db, "vehicleTypes"), (snapshot) => {
       const typesList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as VehicleType));
-      setVehicleTypes(typesList.filter(t => !t.disabled));
+      setVehicleTypes(typesList);
     });
 
     const viewsUnsub = onSnapshot(collection(db, "galleryViews"), (snapshot) => {
@@ -173,25 +130,23 @@ export default function GallerySettingsPage() {
     if (isFormDialogOpen) {
         if (selectedView) {
             form.reset({
-                ...selectedView,
+                name: selectedView.name,
                 description: selectedView.description || "",
+                order: selectedView.order
             });
         } else {
-            form.reset({
-                name: "", description: "", order: 0,
-                applicableVehicleTypeIds: [],
-            });
+            form.reset({ name: "", description: "", order: 0 });
         }
     }
   }, [isFormDialogOpen, selectedView, form]);
 
-  const vehicleTypesMap = useMemo(() => new Map(vehicleTypes.map(t => [t.id, t.name])), [vehicleTypes]);
-
-  async function onSubmit(data: GalleryViewFormValues) {
+  async function onFormSubmit(data: GalleryViewFormValues) {
     const isEditing = !!selectedView;
-    const viewData: Omit<GalleryView, 'id'> = {
+    const viewData = {
       ...data,
       disabled: isEditing ? selectedView.disabled : false,
+      // Keep existing relations when editing
+      applicableVehicleTypeIds: isEditing ? selectedView.applicableVehicleTypeIds : []
     };
 
     try {
@@ -239,133 +194,99 @@ export default function GallerySettingsPage() {
       });
     }
   }
+
+  async function handleRelationChange(viewId: string, typeId: string, shouldExist: boolean) {
+    const viewDocRef = doc(db, "galleryViews", viewId);
+    try {
+        if (shouldExist) {
+            await updateDoc(viewDocRef, { applicableVehicleTypeIds: arrayUnion(typeId) });
+        } else {
+            await updateDoc(viewDocRef, { applicableVehicleTypeIds: arrayRemove(typeId) });
+        }
+    } catch (error) {
+        console.error("Error al actualizar la relación:", error);
+        toast({
+            variant: "destructive",
+            title: "Error de Actualización",
+            description: "No se pudo actualizar la relación."
+        });
+    }
+  }
   
   return (
     <div id="gallery-settings-page" className="space-y-8">
       <div id="gallery-settings-header" className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold font-headline">Configuración de Galería</h1>
-          <p className="text-muted-foreground">Define las vistas de imágenes requeridas para cada tipo de vehículo.</p>
+          <p className="text-muted-foreground">Define y asigna las vistas de imágenes requeridas para cada tipo de vehículo.</p>
         </div>
-        <Dialog open={isFormDialogOpen} onOpenChange={(isOpen) => { setIsFormDialogOpen(isOpen); if(!isOpen) setSelectedView(null); }}>
-            <DialogTrigger asChild>
-                <Button id="add-view-button" onClick={() => setSelectedView(null)}>
-                  <PlusCircle /> Añadir Vista
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-2xl">
-                <DialogHeader>
-                    <DialogTitle>{selectedView ? 'Editar Vista' : 'Añadir Nueva Vista'}</DialogTitle>
-                    <DialogDescription>
-                       {selectedView ? 'Actualiza los detalles de esta vista.' : 'Introduce los detalles para la nueva vista de galería.'}
-                    </DialogDescription>
-                </DialogHeader>
-                <GalleryViewForm 
-                    form={form} 
-                    onSubmit={onSubmit} 
-                    onCancel={() => setIsFormDialogOpen(false)}
-                    vehicleTypes={vehicleTypes}
-                    submitButtonText={selectedView ? 'Guardar Cambios' : 'Añadir Vista'}
-                />
-            </DialogContent>
-        </Dialog>
       </div>
 
-      <Card id="view-list-card" className="w-full">
-        <CardHeader>
-          <CardTitle>Lista de Vistas de Galería</CardTitle>
-          <CardDescription>Una lista de todas las vistas de imágenes definidas.</CardDescription>
+      <Card id="view-management-card">
+        <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Gestionar Vistas</CardTitle>
+              <CardDescription>Añade o edita las vistas de galería disponibles.</CardDescription>
+            </div>
+            <Dialog open={isFormDialogOpen} onOpenChange={(isOpen) => { setIsFormDialogOpen(isOpen); if(!isOpen) setSelectedView(null); }}>
+                <DialogTrigger asChild>
+                    <Button id="add-view-button" onClick={() => setSelectedView(null)}>
+                    <PlusCircle /> Añadir Vista
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-xl">
+                    <DialogHeader>
+                        <DialogTitle>{selectedView ? 'Editar Vista' : 'Añadir Nueva Vista'}</DialogTitle>
+                        <DialogDescription>
+                        {selectedView ? 'Actualiza los detalles de esta vista de galería.' : 'Introduce los detalles para la nueva vista de galería.'}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <GalleryViewForm 
+                        form={form} 
+                        onSubmit={onFormSubmit} 
+                        onCancel={() => setIsFormDialogOpen(false)}
+                        submitButtonText={selectedView ? 'Guardar Cambios' : 'Añadir Vista'}
+                    />
+                </DialogContent>
+            </Dialog>
         </CardHeader>
-        <CardContent>
-          <Table id="views-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[80px]">Orden</TableHead>
-                <TableHead>Nombre</TableHead>
-                <TableHead>Aplica A</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead><span className="sr-only">Acciones</span></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell><Skeleton className="h-4 w-[50px]" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-[300px]" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
-                    <TableCell><Skeleton className="h-8 w-8" /></TableCell>
-                  </TableRow>
-                ))
-              ) : galleryViews.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron vistas de galería.</TableCell>
-                </TableRow>
-              ) : (
-                galleryViews.map(view => (
-                  <TableRow key={view.id} id={`view-row-${view.id}`}>
-                    <TableCell className="font-medium text-center">{view.order}</TableCell>
-                    <TableCell>{view.name}</TableCell>
-                    <TableCell className="max-w-xs truncate">
-                        <TooltipProvider>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <div className="flex flex-wrap gap-1">
-                                        {view.applicableVehicleTypeIds.slice(0, 3).map(id => <Badge key={id} variant="secondary">{vehicleTypesMap.get(id) || 'N/A'}</Badge>)}
-                                        {view.applicableVehicleTypeIds.length > 3 && <Badge variant="outline">+{view.applicableVehicleTypeIds.length - 3} más</Badge>}
-                                    </div>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{view.applicableVehicleTypeIds.map(id => vehicleTypesMap.get(id)).join(', ')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </TooltipProvider>
-                    </TableCell>
-                    <TableCell>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger>
-                            {view.disabled ? (
-                              <Ban className="h-5 w-5 text-destructive" />
-                            ) : (
-                              <CheckCircle className="h-5 w-5 text-green-500" />
-                            )}
-                          </TooltipTrigger>
-                          <TooltipContent><p>{view.disabled ? 'Inactiva' : 'Activa'}</p></TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableCell>
-                    <TableCell>
-                      <AlertDialog>
+         <CardContent>
+            {loading ? (
+                <Skeleton className="h-20 w-full" />
+            ) : galleryViews.length === 0 ? (
+                <p className="text-sm text-center text-muted-foreground py-4">No hay vistas definidas. Añade una para empezar.</p>
+            ) : (
+            <div className="flex flex-wrap gap-4">
+                {galleryViews.map(view => (
+                     <AlertDialog key={view.id}>
                         <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button id={`view-actions-button-${view.id}`} aria-haspopup="true" size="icon" variant="ghost">
-                              <MoreHorizontal />
-                              <span className="sr-only">Menú</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => { setSelectedView(view); setIsFormDialogOpen(true); }}>
-                              <Pencil className="mr-2 h-4 w-4" /> Editar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleToggleActive(view)}>
-                              {view.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                              {view.disabled ? 'Activar' : 'Desactivar'}
-                            </DropdownMenuItem>
-                            <AlertDialogTrigger asChild>
-                              <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                              </DropdownMenuItem>
-                            </AlertDialogTrigger>
-                          </DropdownMenuContent>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" className="flex gap-2">
+                                    <span>{view.name}</span>
+                                    <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start">
+                                <DropdownMenuLabel>Acciones para {view.name}</DropdownMenuLabel>
+                                <DropdownMenuItem onClick={() => { setSelectedView(view); setIsFormDialogOpen(true); }}>
+                                    <Pencil className="mr-2 h-4 w-4" /> Editar
+                                </DropdownMenuItem>
+                                 <DropdownMenuItem onClick={() => handleToggleActive(view)}>
+                                    {view.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
+                                    {view.disabled ? 'Activar' : 'Desactivar'}
+                                </DropdownMenuItem>
+                                <AlertDialogTrigger asChild>
+                                    <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                        <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                                    </DropdownMenuItem>
+                                </AlertDialogTrigger>
+                            </DropdownMenuContent>
                         </DropdownMenu>
                         <AlertDialogContent>
                           <AlertDialogHeader>
                             <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              Esta acción no se puede deshacer. Esto eliminará permanentemente la vista <span className="font-bold">{view.name}</span>.
+                              Esta acción eliminará permanentemente la vista <span className="font-bold">{view.name}</span> y todas sus asignaciones.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
@@ -373,15 +294,78 @@ export default function GallerySettingsPage() {
                             <AlertDialogAction onClick={() => handleDeleteView(view.id)}>Continuar</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
-                      </AlertDialog>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                    </AlertDialog>
+                ))}
+            </div>
+            )}
+         </CardContent>
+      </Card>
+
+      <Card id="view-assignment-card" className="w-full">
+        <CardHeader>
+          <CardTitle>Asignación de Vistas a Tipos de Vehículo</CardTitle>
+          <CardDescription>Marca las casillas para asignar una vista a un tipo de vehículo.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="border rounded-lg overflow-x-auto">
+            <Table id="assignment-table">
+                <TableHeader>
+                <TableRow>
+                    <TableHead className="sticky left-0 bg-background/95 z-10 min-w-[150px]">Tipo de Vehículo</TableHead>
+                    {galleryViews.filter(v => !v.disabled).map(view => (
+                        <TableHead key={view.id} className="text-center">{view.name}</TableHead>
+                    ))}
+                </TableRow>
+                </TableHeader>
+                <TableBody>
+                {loading ? (
+                    Array.from({ length: 3 }).map((_, i) => (
+                    <TableRow key={i}>
+                        <TableCell className="sticky left-0 bg-background/95 z-10 min-w-[150px]"><Skeleton className="h-4 w-[120px]" /></TableCell>
+                        {galleryViews.filter(v => !v.disabled).map(view => (
+                            <TableCell key={view.id} className="text-center"><Skeleton className="h-5 w-5 mx-auto" /></TableCell>
+                        ))}
+                    </TableRow>
+                    ))
+                ) : vehicleTypes.filter(t => !t.disabled).length === 0 ? (
+                    <TableRow>
+                        <TableCell colSpan={galleryViews.length + 1} className="h-24 text-center">No hay tipos de vehículo activos para asignar.</TableCell>
+                    </TableRow>
+                ) : (
+                    vehicleTypes.filter(t => !t.disabled).map(type => (
+                    <TableRow key={type.id}>
+                        <TableCell className="font-medium sticky left-0 bg-background/95 z-10 min-w-[150px]">{type.name}</TableCell>
+                        {galleryViews.filter(v => !v.disabled).map(view => (
+                            <TableCell key={view.id} className="text-center">
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Checkbox
+                                                id={`check-${type.id}-${view.id}`}
+                                                checked={view.applicableVehicleTypeIds.includes(type.id)}
+                                                onCheckedChange={(checked) => {
+                                                    handleRelationChange(view.id, type.id, !!checked);
+                                                }}
+                                            />
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>Asignar <span className="font-semibold">{view.name}</span> a <span className="font-semibold">{type.name}</span></p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            </TableCell>
+                        ))}
+                    </TableRow>
+                    ))
+                )}
+                </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </div>
   );
 }
+
+
+    
