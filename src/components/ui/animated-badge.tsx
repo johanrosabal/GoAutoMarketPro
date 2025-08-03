@@ -1,7 +1,6 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -13,26 +12,27 @@ interface AnimatedBadgeProps {
 }
 
 export function AnimatedBadge({ baseText, animatedMessages, bgColor, textColor }: AnimatedBadgeProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isAnimating, setIsAnimating] = useState(false);
-  
   const messages = [baseText, ...animatedMessages].filter(Boolean) as string[];
 
-  useEffect(() => {
-    if (messages.length <= 1) return;
+  // If there's only one message (or none), don't animate.
+  if (messages.length <= 1) {
+    return (
+      <Badge
+        className={cn(
+          bgColor,
+          textColor,
+          `hover:${bgColor}`,
+          `hover:${textColor}`,
+          'flex h-6 w-40 items-center justify-center'
+        )}
+      >
+        {baseText}
+      </Badge>
+    );
+  }
 
-    const interval = setInterval(() => {
-      setIsAnimating(true);
-      setTimeout(() => {
-        setCurrentIndex((prevIndex) => (prevIndex + 1) % messages.length);
-        setIsAnimating(false);
-      }, 500); // Animation duration should match transition duration
-    }, 3000); // Time each message is displayed
-
-    return () => clearInterval(interval);
-  }, [messages.length]);
-  
-  const currentText = messages[currentIndex];
+  // Calculate animation duration based on the number of messages
+  const animationDuration = `${messages.length * 3}s`;
 
   return (
     <Badge
@@ -44,24 +44,20 @@ export function AnimatedBadge({ baseText, animatedMessages, bgColor, textColor }
         'relative h-6 w-40 flex items-center justify-center overflow-hidden'
       )}
     >
-        <span
-          key={currentIndex}
-          className={cn(
-            "absolute transition-transform duration-500 ease-in-out",
-            isAnimating ? "-translate-y-6" : "translate-y-0"
-          )}
-        >
-          {currentText}
-        </span>
-        <span
-          key={currentIndex + 1}
-          className={cn(
-            "absolute transition-transform duration-500 ease-in-out",
-             isAnimating ? "translate-y-0" : "translate-y-6"
-          )}
-        >
-          {messages[(currentIndex + 1) % messages.length]}
-        </span>
+      <div 
+        className="animate-text-slide"
+        style={{ animationDuration: animationDuration }}
+      >
+        {messages.map((text, index) => (
+          <div key={index} className="h-6 flex items-center justify-center">
+            {text}
+          </div>
+        ))}
+         {/* Duplicate the first item at the end for a seamless loop */}
+        <div className="h-6 flex items-center justify-center">
+            {messages[0]}
+        </div>
+      </div>
     </Badge>
   );
 }
