@@ -50,7 +50,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -143,6 +143,7 @@ const SpecialTagForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Spe
                                     }}
                                 />
                             </FormControl>
+                            <FormDescription>Base price in USD.</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -464,3 +465,4 @@ export default function SpecialTagsPage() {
     </div>
   );
 }
+
