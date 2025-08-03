@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import {
@@ -37,21 +37,34 @@ import { auth, db, storage } from "@/lib/firebase";
 import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { Camera, Edit, User, Mail, Shield, KeyRound } from "lucide-react";
+import { Camera, Edit, User, Mail, Shield, KeyRound, PlusCircle, Trash2, Smartphone, Star, MessageSquare } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+
+const phoneSchema = z.object({
+  number: z.string().min(1, "Number is required."),
+  isPrimary: z.boolean().default(false),
+  isWhatsApp: z.boolean().default(false),
+});
 
 const profileFormSchema = z.object({
   fullName: z.string().min(1, "Full name is required."),
+  nickname: z.string().optional(),
   role: z.enum(["seller", "agency", "service_provider", "buyer"]),
+  phoneNumbers: z.array(phoneSchema).optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
+type PhoneNumber = z.infer<typeof phoneSchema>;
 
 interface UserProfile {
   uid: string;
   fullName: string;
+  nickname?: string;
   email: string;
   role: string;
   photoURL?: string;
+  phoneNumbers?: PhoneNumber[];
 }
 
 export default function ProfilePage() {
@@ -68,8 +81,15 @@ export default function ProfilePage() {
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
       fullName: "",
+      nickname: "",
       role: "buyer",
+      phoneNumbers: [],
     },
+  });
+
+  const { fields, append, remove, update } = useFieldArray({
+    control: form.control,
+    name: "phoneNumbers",
   });
 
   useEffect(() => {
@@ -84,7 +104,9 @@ export default function ProfilePage() {
           setUserProfile(fullProfile);
           form.reset({
             fullName: fullProfile.fullName,
+            nickname: fullProfile.nickname || "",
             role: fullProfile.role as ProfileFormValues["role"],
+            phoneNumbers: fullProfile.phoneNumbers || [],
           });
           if(fullProfile.photoURL) {
             setImagePreviewUrl(fullProfile.photoURL);
@@ -108,6 +130,15 @@ export default function ProfilePage() {
       setImagePreviewUrl(URL.createObjectURL(file));
     }
   };
+  
+  const handlePrimaryChange = (indexToUpdate: number) => {
+    const currentValues = form.getValues('phoneNumbers') || [];
+    const updatedValues = currentValues.map((phone, index) => ({
+      ...phone,
+      isPrimary: index === indexToUpdate,
+    }));
+    form.setValue('phoneNumbers', updatedValues, { shouldDirty: true, shouldValidate: true });
+  }
 
   async function onSubmit(data: ProfileFormValues) {
     if (!user) return;
@@ -124,7 +155,9 @@ export default function ProfilePage() {
       const userDocRef = doc(db, "users", user.uid);
       const updatedProfileData = {
         fullName: data.fullName,
+        nickname: data.nickname,
         role: data.role,
+        phoneNumbers: data.phoneNumbers,
         photoURL,
       };
 
@@ -142,7 +175,12 @@ export default function ProfilePage() {
   const handleCancel = () => {
     setIsEditing(false);
     if(userProfile){
-        form.reset({ fullName: userProfile.fullName, role: userProfile.role as ProfileFormValues["role"]});
+        form.reset({ 
+            fullName: userProfile.fullName, 
+            nickname: userProfile.nickname || "",
+            role: userProfile.role as ProfileFormValues["role"],
+            phoneNumbers: userProfile.phoneNumbers || [],
+        });
         setImagePreviewUrl(userProfile.photoURL || null);
     }
     setProfileImageFile(null);
@@ -210,51 +248,11 @@ export default function ProfilePage() {
                         </>
                       )}
                     </div>
-                    {isEditing ? (
-                       <FormField
-                          control={form.control}
-                          name="fullName"
-                          render={({ field }) => (
-                            <FormItem className="w-full">
-                              <FormControl>
-                                <Input placeholder="John Doe" {...field} className="text-2xl font-bold text-center h-12" />
-                              </FormControl>
-                              <FormMessage className="text-center"/>
-                            </FormItem>
-                          )}
-                        />
-                    ) : (
-                       <h1 className="text-2xl font-bold">{userProfile.fullName}</h1>
-                    )}
-                   
-                    <p className="text-muted-foreground">{userProfile.email}</p>
                     
-                     {isEditing ? (
-                        <FormField
-                            control={form.control}
-                            name="role"
-                            render={({ field }) => (
-                            <FormItem className="mt-2 w-full">
-                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditing}>
-                                <FormControl>
-                                    <SelectTrigger className="justify-center">
-                                    <SelectValue placeholder="Select your role" />
-                                    </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    <SelectItem value="buyer">Buyer</SelectItem>
-                                    <SelectItem value="seller">Seller</SelectItem>
-                                    <SelectItem value="agency">Agency</SelectItem>
-                                    <SelectItem value="service_provider">Service Provider</SelectItem>
-                                </SelectContent>
-                                </Select>
-                                <FormMessage />
-                            </FormItem>
-                            )}
-                        />
-                     ) : (
-                        <div className="mt-2 text-sm text-muted-foreground capitalize bg-accent px-3 py-1 rounded-full">{capitalize(userProfile.role)}</div>
-                     )}
+                    <h1 className="text-2xl font-bold">{userProfile.fullName}</h1>
+                    {userProfile.nickname && <p className="text-lg text-muted-foreground">@{userProfile.nickname}</p>}
+                    <p className="text-sm text-muted-foreground">{userProfile.email}</p>
+                    <div className="mt-2 text-sm text-muted-foreground capitalize bg-accent px-3 py-1 rounded-full">{capitalize(userProfile.role)}</div>
                   </div>
 
                   <div className="md:col-span-2 space-y-6 pt-2">
@@ -280,11 +278,11 @@ export default function ProfilePage() {
                           </div>
                       </CardContent>
                     </Card>
-                     {isEditing && (
+                     {isEditing ? (
                       <Card>
                         <CardHeader>
                             <CardTitle>Edit Information</CardTitle>
-                            <CardDescription>Update your name and role below.</CardDescription>
+                            <CardDescription>Update your profile details below.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <FormField
@@ -299,7 +297,20 @@ export default function ProfilePage() {
                                     <FormMessage />
                                     </FormItem>
                                 )}
-                                />
+                            />
+                             <FormField
+                                control={form.control}
+                                name="nickname"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Nickname</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="Johnny" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
                             <FormField
                                 control={form.control}
                                 name="role"
@@ -323,8 +334,99 @@ export default function ProfilePage() {
                                     </FormItem>
                                 )}
                             />
+                            <Separator />
+                            <div>
+                               <FormLabel>Phone Numbers</FormLabel>
+                               <div className="space-y-4 pt-2">
+                               {fields.map((field, index) => (
+                                    <div key={field.id} className="flex items-end gap-2 p-3 border rounded-lg">
+                                        <div className="flex-grow space-y-2">
+                                            <FormField
+                                                control={form.control}
+                                                name={`phoneNumbers.${index}.number`}
+                                                render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel className="sr-only">Phone Number</FormLabel>
+                                                    <FormControl>
+                                                        <Input placeholder="+1 (555) 123-4567" {...field} />
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                                )}
+                                            />
+                                            <div className="flex items-center gap-6">
+                                                <FormField
+                                                    control={form.control}
+                                                    name={`phoneNumbers.${index}.isPrimary`}
+                                                    render={({ field }) => (
+                                                    <FormItem className="flex items-center gap-2 space-y-0">
+                                                        <FormControl>
+                                                           <Switch checked={field.value} onCheckedChange={() => handlePrimaryChange(index)} />
+                                                        </FormControl>
+                                                        <FormLabel className="text-xs">Primary</FormLabel>
+                                                    </FormItem>
+                                                    )}
+                                                />
+                                                <FormField
+                                                    control={form.control}
+                                                    name={`phoneNumbers.${index}.isWhatsApp`}
+                                                    render={({ field }) => (
+                                                    <FormItem className="flex items-center gap-2 space-y-0">
+                                                        <FormControl>
+                                                            <Switch checked={field.value} onCheckedChange={field.onChange}/>
+                                                        </FormControl>
+                                                        <FormLabel className="text-xs">WhatsApp</FormLabel>
+                                                    </FormItem>
+                                                    )}
+                                                />
+                                            </div>
+                                        </div>
+                                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </div>
+                                ))}
+                                <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => append({ number: "", isPrimary: fields.length === 0, isWhatsApp: false })}
+                                >
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Add Phone Number
+                                </Button>
+                               </div>
+                            </div>
+
                         </CardContent>
                       </Card>
+                    ): (
+                         <Card>
+                            <CardHeader>
+                                <CardTitle>Contact Information</CardTitle>
+                                <CardDescription>Your phone numbers for communication.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {userProfile.phoneNumbers && userProfile.phoneNumbers.length > 0 ? (
+                                    <div className="space-y-4">
+                                        {userProfile.phoneNumbers.map((phone, index) => (
+                                            <div key={index} className="flex items-center gap-4">
+                                                <Smartphone className="w-5 h-5 text-muted-foreground" />
+                                                <div className="flex-1">
+                                                    <p className="font-medium">{phone.number}</p>
+                                                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                        {phone.isPrimary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-primary"/> Primary</span>}
+                                                        {phone.isWhatsApp && <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3 text-green-500"/> WhatsApp</span>}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">No phone numbers added yet.</p>
+                                )}
+                            </CardContent>
+                         </Card>
                     )}
                   </div>
                 </div>

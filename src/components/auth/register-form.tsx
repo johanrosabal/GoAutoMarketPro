@@ -32,6 +32,7 @@ import { doc, setDoc } from "firebase/firestore";
 
 const formSchema = z.object({
   fullName: z.string().min(1, { message: "Full name is required." }),
+  nickname: z.string().min(1, { message: "Nickname is required." }),
   email: z.string().email({ message: "Please enter a valid email." }),
   role: z.enum(["seller", "agency", "service_provider", "buyer"]),
   password: z
@@ -48,6 +49,7 @@ export function RegisterForm() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       fullName: "",
+      nickname: "",
       email: "",
       password: "",
     },
@@ -58,12 +60,13 @@ export function RegisterForm() {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
-      // Save user data to Firestore
       await setDoc(doc(db, "users", user.uid), {
         fullName: values.fullName,
+        nickname: values.nickname,
         email: values.email,
         role: values.role,
         createdAt: new Date(),
+        phoneNumbers: [],
       });
 
       toast({
@@ -91,6 +94,19 @@ export function RegisterForm() {
               <FormLabel>Full Name</FormLabel>
               <FormControl>
                 <Input placeholder="John Doe" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="nickname"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Nickname</FormLabel>
+              <FormControl>
+                <Input placeholder="Johnny" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
