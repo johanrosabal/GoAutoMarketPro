@@ -154,7 +154,7 @@ export default function AccountsPage() {
     const countriesCollectionRef = collection(db, "countries");
     const unsubscribe = onSnapshot(countriesCollectionRef, (snapshot) => {
       const countryList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
-      setCountries(countryList.filter(c => !c.disabled)); // Only show active countries
+      setCountries(countryList); // Show all countries to get all currencies
     });
     return () => unsubscribe();
   }, []);
@@ -573,7 +573,3 @@ export default function AccountsPage() {
     </div>
   );
 }
-
-    
-
-    
