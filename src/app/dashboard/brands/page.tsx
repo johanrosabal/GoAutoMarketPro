@@ -175,7 +175,7 @@ export default function BrandsPage() {
     const countriesCollectionRef = collection(db, "countries");
     const unsubscribe = onSnapshot(countriesCollectionRef, (snapshot) => {
       const countryList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
-      setCountries(countryList.filter(c => !(c as any).disabled));
+      setCountries(countryList);
     });
     return () => unsubscribe();
   }, []);
