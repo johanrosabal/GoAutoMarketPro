@@ -12,6 +12,7 @@ Welcome to Go AutoMarket Pro, the ultimate marketplace for vehicles, parts, and 
   - [Authentication](#authentication)
   - [User Profiles](#user-profiles)
   - [Dashboard](#dashboard)
+  - [Country Management (Admin)](#country-management-admin)
   - [User Roles](#user-roles)
 - [Firebase Integration](#firebase-integration)
 
@@ -109,8 +110,13 @@ The dashboard is the central hub for authenticated users. The navigation and con
 For administrators, there is a dedicated page to manage country-specific information.
 
 - **Location:** ` /dashboard/countries`
-- **Functionality:** Admins can add, delete, import (from CSV), and export country data. All data is stored and updated in real-time.
-- **Data Model:** See the `countries` collection details in the Firebase Integration section.
+- **Functionality:** This page provides a comprehensive interface for managing country data. Key features include:
+  - **Add, Edit, and Delete:** Admins can manually add new countries, edit existing ones through a modal form, and delete them individually.
+  - **Bulk Operations:** Admins can delete or deactivate all countries at once, with confirmation dialogs to prevent accidental actions.
+  - **Import/Export:** Data can be imported from a CSV file and exported to a CSV file. The import function maps CSV columns to the correct Firestore fields.
+  - **Filtering:** The country list can be filtered by country name and region using interactive controls.
+  - **Real-time Updates:** The table listens for real-time changes in the Firestore database, so the data is always up to date.
+  - **Status Toggling:** Admins can activate or deactivate individual countries. Deactivated countries are marked with an icon and can be filtered out in other parts of the application.
 
 ### User Roles
 
@@ -150,5 +156,6 @@ Firebase is at the core of the backend functionality.
     - `currencyName`: string (e.g., "Colón Costarricense")
     - `currencySymbol`: string (e.g., "₡")
     - `mainLanguage`: string (e.g., "Español")
+    - `disabled`: boolean (optional) - Used to activate or deactivate the country.
 - **Firebase Storage:**
   - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.
