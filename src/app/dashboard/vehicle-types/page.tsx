@@ -61,7 +61,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace, Ban, CheckCircle, Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 // Types and Schemas
 interface VehicleTypeCategory {
@@ -133,38 +133,19 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
                     <FormMessage />
                 </FormItem>
             )} />
-            <FormField
+             <FormField
                 control={form.control}
                 name="categoryIds"
-                render={({ field }) => (
+                render={() => (
                     <FormItem>
                         <FormLabel className="text-base">Categorías</FormLabel>
                         <p className="text-sm text-muted-foreground -mt-2">
-                            Selecciona una o más categorías. Marca la casilla de la categoría principal y/o de sus subcategorías.
+                           Selecciona una o más categorías y/o subcategorías.
                         </p>
-                        <div className="p-2 border rounded-md">
-                             <div className="grid grid-cols-2 gap-4">
-                                {parentCategories.map((pCat) => (
-                                    <div key={pCat.id} className="flex flex-row items-start space-x-3 space-y-0">
-                                         <FormControl>
-                                            <Checkbox
-                                                checked={field.value?.includes(pCat.id)}
-                                                onCheckedChange={(checked) => {
-                                                return checked
-                                                    ? field.onChange([...(field.value || []), pCat.id])
-                                                    : field.onChange(field.value?.filter((value) => value !== pCat.id))
-                                                }}
-                                            />
-                                        </FormControl>
-                                        <FormLabel className="font-semibold">{pCat.name}</FormLabel>
-                                    </div>
-                                ))}
-                             </div>
-                        </div>
-
-                         <Select onValueChange={setSelectedParentCategory}>
+                        
+                        <Select onValueChange={setSelectedParentCategory}>
                             <SelectTrigger>
-                                <SelectValue placeholder="Selecciona una categoría principal para ver sus subcategorías" />
+                                <SelectValue placeholder="Selecciona una categoría para ver sus subcategorías" />
                             </SelectTrigger>
                             <SelectContent>
                                 {parentCategories.map(pCat => (
@@ -173,9 +154,31 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
                             </SelectContent>
                         </Select>
                         
-                        {selectedParentCategory && subcategoriesToShow.length > 0 && (
-                            <div className="p-4 border rounded-md space-y-2 mt-2">
-                                <h4 className="font-semibold text-sm">Subcategorías de {categories.find(c => c.id === selectedParentCategory)?.name}</h4>
+                        {selectedParentCategory && (
+                            <div className="p-4 border rounded-md space-y-4 mt-2">
+                                 <FormField
+                                    key={selectedParentCategory}
+                                    control={form.control}
+                                    name="categoryIds"
+                                    render={({ field }) => (
+                                        <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                                            <FormControl>
+                                                <Checkbox
+                                                    checked={field.value?.includes(selectedParentCategory)}
+                                                    onCheckedChange={(checked) => {
+                                                        return checked
+                                                            ? field.onChange([...(field.value || []), selectedParentCategory])
+                                                            : field.onChange(field.value?.filter((value) => value !== selectedParentCategory))
+                                                    }}
+                                                />
+                                            </FormControl>
+                                            <FormLabel className="font-semibold text-base">
+                                                Seleccionar Categoría Principal: {categories.find(c => c.id === selectedParentCategory)?.name}
+                                            </FormLabel>
+                                        </FormItem>
+                                    )}
+                                />
+                                {subcategoriesToShow.length > 0 && <h4 className="font-semibold text-sm text-muted-foreground">Subcategorías</h4>}
                                 <div className="grid grid-cols-2 gap-x-4 gap-y-2">
                                     {subcategoriesToShow.map(sCat => (
                                         <FormField
@@ -200,6 +203,7 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
                                         />
                                     ))}
                                 </div>
+                                {subcategoriesToShow.length === 0 && <p className="text-sm text-center text-muted-foreground">Esta categoría no tiene subcategorías.</p>}
                             </div>
                         )}
                         <FormMessage />
