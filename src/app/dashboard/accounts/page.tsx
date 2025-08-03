@@ -256,6 +256,7 @@ const AccountForm = memo(({ handleSubmit, onCancel, submitButtonText, showCancel
                                 <Input
                                     {...field}
                                     type="text"
+                                    className="text-right"
                                     onChange={(e) => {
                                         const formattedValue = formatCurrencyInput(e.target.value);
                                         field.onChange(formattedValue);
