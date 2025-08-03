@@ -50,7 +50,7 @@ const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldTyp
                                 {optionGroups.map((group, groupIndex) => (
                                     <SelectGroup key={groupIndex}>
                                         {group.label && <SelectLabel>{group.label}</SelectLabel>}
-                                        {group.options.map((option, optionIndex) => (
+                                        {group.options.filter(opt => opt.value).map((option, optionIndex) => (
                                             <SelectItem key={optionIndex} value={option.value}>{option.value}</SelectItem>
                                         ))}
                                     </SelectGroup>
@@ -77,7 +77,7 @@ const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldTyp
                                 <div key={groupIndex}>
                                     {group.label && <Label className="font-semibold">{group.label}</Label>}
                                     <div className="pl-2 space-y-1">
-                                    {group.options.map((option, optionIndex) => (
+                                    {group.options.filter(opt => opt.value).map((option, optionIndex) => (
                                         <div key={optionIndex} className="flex items-center space-x-2">
                                             <RadioGroupItem value={option.value} id={`${fieldId}-${groupIndex}-${optionIndex}`} />
                                             <Label htmlFor={`${fieldId}-${groupIndex}-${optionIndex}`}>{option.value}</Label>
