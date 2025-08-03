@@ -1,87 +1,48 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/icons/logo";
-import { Github, Twitter, Facebook } from "lucide-react";
+import { db } from "@/lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
 
 export function PublicFooter() {
-  return (
-    <footer id="public-footer" className="bg-secondary/50 border-t">
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          <div id="footer-branding" className="md:col-span-1">
-            <Link href="/" className="flex items-center space-x-2">
-              <Logo className="h-8 w-8" />
-              <span className="font-bold text-xl font-headline">
-                Go AutoMarket Pro
-              </span>
-            </Link>
-            <p className="mt-4 text-sm text-muted-foreground">
-              The ultimate marketplace for vehicles, parts, and services.
-            </p>
-          </div>
-          <div id="footer-links-quick" className="md:col-span-1">
-            <h3 className="font-semibold text-foreground">Quick Links</h3>
-            <ul className="mt-4 space-y-2 text-sm">
-              <li>
-                <Link href="/#hero-section" className="text-muted-foreground hover:text-primary">
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link href="/#listings-grid" className="text-muted-foreground hover:text-primary">
-                  Listings
-                </Link>
-              </li>
-              <li>
-                <Link href="/login" className="text-muted-foreground hover:text-primary">
-                  Login
-                </Link>
-              </li>
-              <li>
-                <Link href="/register" className="text-muted-foreground hover:text-primary">
-                  Register
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div id="footer-links-legal" className="md:col-span-1">
-            <h3 className="font-semibold text-foreground">Legal</h3>
-            <ul className="mt-4 space-y-2 text-sm">
-              <li>
-                <Link href="#" className="text-muted-foreground hover:text-primary">
-                  Terms of Service
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className="text-muted-foreground hover:text-primary">
-                  Privacy Policy
-                </Link>
-              </li>
-               <li>
-                <Link href="/documentation" id="documentation-link" className="text-muted-foreground hover:text-primary">
-                  Documentation
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div id="footer-socials" className="md:col-span-1">
-             <h3 className="font-semibold text-foreground">Follow Us</h3>
-             <div className="mt-4 flex space-x-4">
-                <Link href="#" className="text-muted-foreground hover:text-primary">
-                    <Github className="h-6 w-6" />
-                </Link>
-                <Link href="#" className="text-muted-foreground hover:text-primary">
-                    <Twitter className="h-6 w-6" />
-                </Link>
-                <Link href="#" className="text-muted-foreground hover:text-primary">
-                    <Facebook className="h-6 w-6" />
-                </Link>
-             </div>
-          </div>
-        </div>
-        <div id="footer-copyright" className="mt-8 border-t pt-4 text-center text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} Go AutoMarket Pro. All rights reserved.</p>
-        </div>
-      </div>
-    </footer>
-  );
+    const [siteName, setSiteName] = useState<string>("Go AutoMarket Pro");
+
+    useEffect(() => {
+        async function fetchSiteSettings() {
+          try {
+            const settingsDocRef = doc(db, "settings", "site_config");
+            const settingsDoc = await getDoc(settingsDocRef);
+            if (settingsDoc.exists()) {
+                const settingsData = settingsDoc.data();
+                if(settingsData.siteName) {
+                    setSiteName(settingsData.siteName)
+                }
+            }
+          } catch (error) {
+            console.error("Could not fetch site settings for public footer:", error);
+          }
+        }
+        fetchSiteSettings();
+    }, []);
+
+    return (
+        <footer id="public-footer" className="border-t">
+            <div className="container py-8">
+                <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+                    <div id="footer-logo-section" className="flex items-center gap-2">
+                        <Logo className="h-6 w-6" />
+                        <p className="text-sm font-semibold">&copy; {new Date().getFullYear()} {siteName}. All rights reserved.</p>
+                    </div>
+                    <div id="footer-links-section" className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <Link href="/documentation" className="hover:text-primary">Documentation</Link>
+                        <Link href="#" className="hover:text-primary">Privacy Policy</Link>
+                        <Link href="#" className="hover:text-primary">Terms of Service</Link>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    );
 }
