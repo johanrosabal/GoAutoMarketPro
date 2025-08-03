@@ -103,7 +103,7 @@ Authenticated users have a dedicated profile page where they can view and manage
 
 The dashboard is the central hub for authenticated users. The content and navigation are tailored based on the user's role.
 
-- **Role-Based Access:** Navigation links in the header are dynamically rendered based on the user's role, ensuring they only see relevant sections (e.g., "Vehicles" for sellers, "Manage Users" for agencies).
+- **Role-Based Access:** Navigation links in the header are dynamically rendered based on the user's role, ensuring they only see relevant sections (e.g., "Vehículos" for sellers, "Manage Users" for agencies).
 - **Core Pages:** Includes a main dashboard overview, vehicles management, settings, and the user profile page.
 
 ### Admin Management Pages
