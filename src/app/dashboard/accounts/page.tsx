@@ -109,6 +109,19 @@ export default function AccountsPage() {
   const form = useForm<AccountFormValues>({
     resolver: zodResolver(accountFormSchema),
   });
+  
+  const resetForm = () => {
+    form.reset({
+      bankId: "",
+      accountHolderName: "",
+      accountType: "",
+      accountNumber: "",
+      iban: "",
+      mobilePayment: "",
+      balance: 0.00,
+      disabled: false,
+    });
+  }
 
   // Fetch banks for the dropdown
   useEffect(() => {
@@ -146,16 +159,7 @@ export default function AccountsPage() {
           balance: formatCurrency(selectedAccount.balance, false) as any,
       });
     } else {
-      form.reset({
-        bankId: "",
-        accountHolderName: "",
-        accountType: "",
-        accountNumber: "",
-        iban: "",
-        mobilePayment: "",
-        balance: 0.00,
-        disabled: false,
-      });
+      resetForm();
     }
   }, [isEditDialogOpen, selectedAccount, form]);
 
@@ -218,7 +222,7 @@ export default function AccountsPage() {
     try {
       await addDoc(collection(db, "accounts"), data);
       toast({ title: "Account Added", description: `The new account has been added.` });
-      form.reset();
+      resetForm();
     } catch (error) {
       console.error("Error adding account:", error);
       toast({ variant: "destructive", title: "Add Failed", description: "Could not add the account." });
@@ -268,14 +272,14 @@ export default function AccountsPage() {
     }
   }
 
-  const AccountForm = ({ handleSubmit, onCancel, submitButtonText, isEdit = false }: { handleSubmit: any, onCancel?: () => void, submitButtonText: string, isEdit?: boolean }) => (
+  const AccountForm = ({ handleSubmit, onCancel, submitButtonText, showCancel = false }: { handleSubmit: any, onCancel?: () => void, submitButtonText: string, showCancel?: boolean }) => (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <FormField control={form.control} name="bankId" render={({ field }) => (
             <FormItem>
               <FormLabel>Banco</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
+              <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                 <FormControl>
                   <SelectTrigger><SelectValue placeholder="Selecciona un banco" /></SelectTrigger>
                 </FormControl>
@@ -361,8 +365,8 @@ export default function AccountsPage() {
             )}
             />
         </div>
-        <div className={isEdit ? "flex justify-end gap-2" : ""}>
-          {isEdit && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
+        <div className="flex justify-end gap-2">
+          {showCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
           <Button type="submit">{submitButtonText}</Button>
         </div>
       </form>
@@ -382,7 +386,12 @@ export default function AccountsPage() {
           <CardDescription>Introduce los detalles de la nueva cuenta bancaria.</CardDescription>
         </CardHeader>
         <CardContent>
-          <AccountForm handleSubmit={onAddAccountSubmit} submitButtonText="Añadir Cuenta" />
+          <AccountForm 
+            handleSubmit={onAddAccountSubmit} 
+            submitButtonText="Añadir Cuenta" 
+            onCancel={resetForm}
+            showCancel={true}
+            />
         </CardContent>
       </Card>
 
@@ -496,10 +505,12 @@ export default function AccountsPage() {
             <DialogDescription>Actualiza los detalles de la cuenta de {selectedAccount?.accountHolderName}.</DialogDescription>
           </DialogHeader>
           <div className="p-4">
-             <AccountForm handleSubmit={onEditAccountSubmit} onCancel={() => setIsEditDialogOpen(false)} submitButtonText="Guardar Cambios" isEdit={true} />
+             <AccountForm handleSubmit={onEditAccountSubmit} onCancel={() => setIsEditDialogOpen(false)} submitButtonText="Guardar Cambios" showCancel={true} />
           </div>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
+
+    
