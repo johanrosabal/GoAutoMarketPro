@@ -396,12 +396,12 @@ export default function GeneralFeaturesPage() {
                 ...selectedFeature,
                 description: selectedFeature.description || "",
                 group: selectedFeature.group || "",
-                icon: selectedFeature.icon || undefined,
+                icon: selectedFeature.icon || "",
             });
         } else {
             form.reset({
                 name: "", description: "", group: "", fieldType: "TEXT",
-                options: [], applicableVehicleTypeIds: [], icon: undefined
+                options: [], applicableVehicleTypeIds: [], icon: ""
             });
         }
     }

@@ -80,8 +80,8 @@ export function FeatureFieldPreview({ name, fieldType, options = [], icon }: Fea
   const IconComponent = icon ? lucideIcons[icon as keyof typeof lucideIcons] : null;
 
   return (
-    <div className="flex w-full max-w-md items-start gap-4">
-        <div className="flex-shrink-0 pt-1">
+    <div className="flex w-full max-w-md items-center gap-4">
+        <div className="flex-shrink-0">
             {IconComponent && React.createElement(IconComponent, { className: "h-10 w-10 text-muted-foreground" })}
         </div>
         <div className="flex-grow">
