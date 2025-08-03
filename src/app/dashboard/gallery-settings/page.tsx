@@ -126,19 +126,25 @@ export default function GallerySettingsPage() {
     };
   }, [toast]);
   
-  useEffect(() => {
-    if (isFormDialogOpen) {
-        if (selectedView) {
-            form.reset({
-                name: selectedView.name,
-                description: selectedView.description || "",
-                order: selectedView.order
-            });
-        } else {
-            form.reset({ name: "", description: "", order: 0 });
-        }
+  const handleOpenFormDialog = (view: GalleryView | null) => {
+    setSelectedView(view);
+    if (view) {
+        form.reset({
+            name: view.name,
+            description: view.description || "",
+            order: view.order,
+        });
+    } else {
+        const nextOrder = galleryViews.length > 0 ? Math.max(...galleryViews.map(v => v.order)) + 1 : 0;
+        form.reset({
+            name: "",
+            description: "",
+            order: nextOrder,
+        });
     }
-  }, [isFormDialogOpen, selectedView, form]);
+    setIsFormDialogOpen(true);
+  };
+
 
   async function onFormSubmit(data: GalleryViewFormValues) {
     const isEditing = !!selectedView;
@@ -230,7 +236,7 @@ export default function GallerySettingsPage() {
             </div>
             <Dialog open={isFormDialogOpen} onOpenChange={(isOpen) => { setIsFormDialogOpen(isOpen); if(!isOpen) setSelectedView(null); }}>
                 <DialogTrigger asChild>
-                    <Button id="add-view-button" onClick={() => setSelectedView(null)}>
+                    <Button id="add-view-button" onClick={() => handleOpenFormDialog(null)}>
                     <PlusCircle /> Añadir Vista
                     </Button>
                 </DialogTrigger>
@@ -268,7 +274,7 @@ export default function GallerySettingsPage() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start">
                                 <DropdownMenuLabel>Acciones para {view.name}</DropdownMenuLabel>
-                                <DropdownMenuItem onClick={() => { setSelectedView(view); setIsFormDialogOpen(true); }}>
+                                <DropdownMenuItem onClick={() => handleOpenFormDialog(view)}>
                                     <Pencil className="mr-2 h-4 w-4" /> Editar
                                 </DropdownMenuItem>
                                  <DropdownMenuItem onClick={() => handleToggleActive(view)}>
@@ -366,6 +372,3 @@ export default function GallerySettingsPage() {
     </div>
   );
 }
-
-
-    
