@@ -1,0 +1,173 @@
+# Go AutoMarket Pro
+
+Welcome to Go AutoMarket Pro, the ultimate marketplace for vehicles, parts, and services. This project is a robust web application built with modern technologies to provide a seamless experience for buyers, sellers, agencies, and service providers in the automotive industry.
+
+## Table of Contents
+
+- [Project Overview](#project-overview)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Key Features](#key-features)
+  - [Authentication](#authentication)
+  - [User Profiles](#user-profiles)
+  - [Dashboard](#dashboard)
+  - [Country Management (Admin)](#country-management-admin)
+  - [User Roles](#user-roles)
+- [Firebase Integration](#firebase-integration)
+
+## Project Overview
+
+Go AutoMarket Pro is a Next.js application designed to serve as a central hub for all things automotive. It features a public-facing marketplace for browsing listings and a secure, role-based dashboard for users to manage their activities.
+
+## Tech Stack
+
+This project is built on a modern, powerful tech stack:
+
+- **Framework:** [Next.js](https://nextjs.org/) (with App Router)
+- **Language:** [TypeScript](https://www.typescriptlang.org/)
+- **Styling:** [Tailwind CSS](https://tailwindcss.com/)
+- **UI Components:** [ShadCN UI](https://ui.shadcn.com/)
+- **Backend & Database:** [Firebase](https://firebase.google.com/) (Authentication, Firestore, Storage)
+- **Form Management:** [React Hook Form](https://react-hook-form.com/) & [Zod](https://zod.dev/) for validation
+- **Icons:** [Lucide React](https://lucide.dev/guide/packages/lucide-react)
+
+## Project Structure
+
+The project follows a standard Next.js App Router structure.
+
+```
+/
+├── public/                 # Static assets
+├── src/
+│   ├── app/                # Application routes
+│   │   ├── (public)/       # Routes accessible to everyone (e.g., home, login)
+│   │   ├── dashboard/      # Protected routes for authenticated users
+│   │   ├── globals.css     # Global styles
+│   │   └── layout.tsx      # Root layout
+│   ├── components/         # Reusable components
+│   │   ├── auth/           # Authentication-related components
+│   │   ├── dashboard/      # Dashboard-specific components
+│   │   ├── public/         # Components for public pages
+│   │   └── ui/             # ShadCN UI components
+│   ├── hooks/              # Custom React hooks (e.g., useToast)
+│   ├── lib/                # Libraries and utility functions
+│   │   ├── firebase.ts     # Firebase configuration and initialization
+│   │   ├── types.ts        # TypeScript type definitions
+│   │   └── utils.ts        # Utility functions (e.g., cn for classnames)
+├── ...                     # Configuration files (tailwind.config.ts, next.config.ts, etc.)
+└── README.md
+```
+
+## Getting Started
+
+To get the project up and running locally, follow these steps:
+
+1.  **Clone the repository:**
+    ```bash
+    git clone <repository-url>
+    ```
+2.  **Install dependencies:**
+    ```bash
+    npm install
+    ```
+3.  **Set up Firebase:**
+    - Create a Firebase project in the [Firebase Console](https://console.firebase.google.com/).
+    - Enable Authentication (Email/Password), Firestore, and Storage.
+    - Get your Firebase project configuration and add it to `src/lib/firebase.ts`.
+4.  **Run the development server:**
+    ```bash
+    npm run dev
+    ```
+    The application will be available at `http://localhost:3000`.
+
+## Key Features
+
+### Authentication
+
+User authentication is handled by Firebase Authentication. Users can register and log in with their email and password.
+
+- **Registration:** New users provide their full name, nickname, email, password, and select a role (`BUYER`, `SELLER`, `AGENCY`, `PROVIDER`, `ADMIN`).
+- **Data Storage:** Upon successful registration, a new user document is created in the `users` collection in Firestore, storing their `fullName`, `nickname`, `email`, and `role`.
+- **Validation:** User input is validated using Zod. For example, passwords must be at least 8 characters long.
+
+### User Profiles
+
+Authenticated users have a dedicated profile page where they can view and manage their information.
+
+- **View Information:** Displays the user's photo, name (or nickname), email, role, and unique user ID (UID).
+- **Edit Information:** Users can update their profile picture, full name, nickname, and role. They can also manage a list of phone numbers, specifying which is primary and which is linked to WhatsApp.
+- **Display Name Preference:** A switch allows users to decide whether to display their nickname publicly instead of their full name.
+
+### Dashboard
+
+The dashboard is the central hub for authenticated users. The content and navigation are tailored based on the user's role.
+
+- **Role-Based Access:** Navigation links in the header are dynamically rendered based on the user's role, ensuring they only see relevant sections (e.g., "Vehicles" for sellers, "Manage Users" for agencies).
+- **Core Pages:** Includes a main dashboard overview, vehicles management, settings, and the user profile page.
+
+### Country Management (Admin)
+
+For administrators, there is a dedicated page to manage country-specific information.
+
+- **Location:** ` /dashboard/countries`
+- **Functionality:** This page provides a comprehensive interface for managing country data. Key features include:
+  - **Add, Edit, and Delete:** Admins can manually add new countries, edit existing ones through a modal form, and delete them individually.
+  - **Bulk Operations:** Admins can delete or deactivate all countries at once, with confirmation dialogs to prevent accidental actions.
+  - **Import/Export:** Data can be imported from a CSV file and exported to a CSV file. The import function maps CSV columns to the correct Firestore fields.
+  - **Filtering:** The country list can be filtered by country name and region using interactive controls.
+  - **Real-time Updates:** The table listens for real-time changes in the Firestore database, so the data is always up to date.
+  - **Status Toggling:** Admins can activate or deactivate individual countries. Deactivated countries are marked with an icon and can be filtered out in other parts of the application.
+
+### User Roles
+
+The application uses a role-based access control system to tailor the user experience. The available roles are:
+
+| Role     | Description                                           |
+| :------- | :---------------------------------------------------- |
+| `BUYER`    | Can browse and purchase vehicles, parts, and services.|
+| `SELLER`   | Can list vehicles and parts for sale.                 |
+| `AGENCY`   | Can manage multiple sellers and their listings.       |
+| `PROVIDER` | Can offer automotive services like repairs and detailing. |
+| `ADMIN`    | Has full access to all platform features and settings. |
+
+
+## Firebase Integration
+
+Firebase is at the core of the backend functionality.
+
+- **`firebase.ts`:** The `src/lib/firebase.ts` file initializes and exports the necessary Firebase services (Auth, Firestore, Storage). It's configured to be a singleton, ensuring a single Firebase instance across the app.
+- **Firestore Data Model:**
+
+  **`users` collection**
+  Each document is keyed by the user's UID from Firebase Authentication.
+
+| Field                 | Type                                                                       | Description                                                                  | Validation Rules (Zod)                                                                    |
+| :-------------------- | :------------------------------------------------------------------------- | :--------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| `uid`                 | string                                                                     | User's unique ID from Firebase Authentication.                               | `N/A (Generated by Firebase)`                                                             |
+| `fullName`            | string                                                                     | The full name of the user.                                                   | `z.string().min(1)`                                                                       |
+| `nickname`            | string (optional)                                                          | A public-facing nickname.                                                    | `z.string().min(1)` on register, `z.string().optional()` on profile edit.               |
+| `useNicknamePublicly` | boolean                                                                    | If `true`, the nickname is displayed publicly instead of the full name.      | `z.boolean().default(false)`                                                              |
+| `email`               | string                                                                     | The user's email address.                                                    | `z.string().email()`                                                                      |
+| `role`                | string                                                                     | User role (e.g., `BUYER`, `SELLER`, `ADMIN`).                                | `z.enum(["BUYER", "SELLER", "AGENCY", "PROVIDER", "ADMIN"])`                                |
+| `photoURL`            | string (optional)                                                          | URL for the user's profile picture stored in Firebase Storage.               | `N/A`                                                                                     |
+| `phoneNumbers`        | array of objects                                                           | List of phone numbers: `{ number: string, isPrimary: boolean, isWhatsApp: boolean }`. | `z.array(z.object({ number: z.string().min(1), isPrimary: z.boolean(), isWhatsApp: z.boolean() }))` |
+| `disabled`            | boolean (optional)                                                         | If `true`, the user's access to the platform is blocked.                     | `N/A` (Handled internally)                                                                  |
+
+  **`countries` collection**
+  Each document has an auto-generated ID.
+
+| Field            | Type                 | Description                                                           | Validation Rules (Zod)                |
+| :--------------- | :------------------- | :-------------------------------------------------------------------- | :------------------------------------ |
+| `commonName`     | string               | Common name of the country (e.g., "Costa Rica").                      | `z.string().min(1)`                   |
+| `officialName`   | string               | Official name of the country (e.g., "República de Costa Rica").       | `z.string().min(1)`                   |
+| `region`         | string               | The geographical region (e.g., "América Central").                    | `z.string().min(1)`                   |
+| `isoCodeNumeric` | string               | The 3-digit numeric ISO code (e.g., "188").                           | `z.string().min(1)`                   |
+| `isoCodeAlpha2`  | string               | The 2-letter alpha ISO code (e.g., "CR").                             | `z.string().min(2).max(2)`            |
+| `currencyName`   | string               | The name of the primary currency (e.g., "Colón Costarricense").       | `z.string().min(1)`                   |
+| `currencySymbol` | string               | The symbol for the currency (e.g., "₡").                              | `z.string().min(1)`                   |
+| `mainLanguage`   | string               | The primary language spoken (e.g., "Español").                        | `z.string().min(1)`                   |
+| `disabled`       | boolean (optional)   | If `true`, the country is considered inactive in the application.     | `z.boolean().optional().default(false)`|
+
+- **Firebase Storage:**
+  - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.
