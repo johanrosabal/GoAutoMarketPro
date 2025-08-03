@@ -65,6 +65,8 @@ export default function CountriesPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
+  const [countryFilter, setCountryFilter] = useState("");
+  const [regionFilter, setRegionFilter] = useState("");
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const countriesCollectionRef = collection(db, "countries");
@@ -291,6 +293,11 @@ export default function CountriesPage() {
     }
   }
 
+  const filteredCountries = countries.filter(country => {
+    const countryMatch = country.commonName.toLowerCase().includes(countryFilter.toLowerCase());
+    const regionMatch = country.region.toLowerCase().includes(regionFilter.toLowerCase());
+    return countryMatch && regionMatch;
+  });
 
   const CountryForm = ({ handleSubmit, onCancel, submitButtonText }: { handleSubmit: any, onCancel: () => void, submitButtonText: string }) => (
       <Form {...form}>
@@ -422,8 +429,26 @@ export default function CountriesPage() {
 
       <Card id="country-list-card">
         <CardHeader>
-          <CardTitle>Country Data</CardTitle>
-          <CardDescription>A list of countries and their relevant information.</CardDescription>
+            <div className="flex justify-between items-center">
+                <div>
+                    <CardTitle>Country Data</CardTitle>
+                    <CardDescription>A list of countries and their relevant information.</CardDescription>
+                </div>
+                <div className="flex gap-2">
+                    <Input 
+                        placeholder="Filter by Country..." 
+                        value={countryFilter}
+                        onChange={(e) => setCountryFilter(e.target.value)}
+                        className="max-w-sm"
+                    />
+                    <Input 
+                        placeholder="Filter by Region..." 
+                        value={regionFilter}
+                        onChange={(e) => setRegionFilter(e.target.value)}
+                        className="max-w-sm"
+                    />
+                </div>
+            </div>
         </CardHeader>
         <CardContent>
           <Table id="countries-table">
@@ -451,13 +476,13 @@ export default function CountriesPage() {
                       <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                     </TableRow>
                   ))
-                ) : countries.length === 0 ? (
+                ) : filteredCountries.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="h-24 text-center">
                       No countries found. Add a new country to get started.
                     </TableCell>
                   </TableRow>
-                ) : countries.map(country => (
+                ) : filteredCountries.map(country => (
                   <TableRow key={country.id} id={`country-row-${country.id}`}>
                     <TableCell>
                         <p className="font-medium">{country.commonName}</p>
