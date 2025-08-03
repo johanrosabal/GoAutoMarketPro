@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 
@@ -57,6 +57,7 @@ export default function AdditionalFeaturesPage() {
   const [loading, setLoading] = useState(true);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isFeatureModalOpen, setIsFeatureModalOpen] = useState(false);
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<FeatureCategory | null>(null);
   const [selectedFeature, setSelectedFeature] = useState<AdditionalFeature | null>(null);
   const { toast } = useToast();
@@ -95,6 +96,13 @@ export default function AdditionalFeaturesPage() {
     featureForm.reset(feature || { name: "", description: "" });
     setIsFeatureModalOpen(true);
   };
+  
+  const openDetailsModal = (feature: AdditionalFeature, category: FeatureCategory) => {
+    setSelectedCategory(category);
+    setSelectedFeature(feature);
+    setIsDetailsModalOpen(true);
+  };
+
 
   const handleCategorySubmit = async (data: CategoryFormValues) => {
     try {
@@ -251,6 +259,7 @@ export default function AdditionalFeaturesPage() {
                                                       </DropdownMenuTrigger>
                                                       <DropdownMenuContent>
                                                           <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                                                          <DropdownMenuItem onClick={() => openDetailsModal(feature, category)}><Eye className="mr-2 h-4 w-4" /> Ver Detalles</DropdownMenuItem>
                                                           <DropdownMenuItem onClick={() => openFeatureModal(feature, category)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
                                                           <DropdownMenuItem onClick={() => handleToggleActive('additionalFeatures', feature)}>
                                                               {feature.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
@@ -335,6 +344,24 @@ export default function AdditionalFeaturesPage() {
             </form>
           </Form>
         </DialogContent>
+      </Dialog>
+      
+      {/* Details Modal */}
+      <Dialog open={isDetailsModalOpen} onOpenChange={setIsDetailsModalOpen}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>Detalles de Característica</DialogTitle>
+                  <DialogDescription>Viendo detalles para <span className="font-bold">{selectedFeature?.name}</span> en la categoría <span className="font-bold">{selectedCategory?.name}</span>.</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2">
+                  <p><span className="font-semibold">Nombre:</span> {selectedFeature?.name}</p>
+                  <p><span className="font-semibold">Descripción:</span> {selectedFeature?.description || "N/A"}</p>
+                   <p><span className="font-semibold">Estado:</span> {selectedFeature?.disabled ? "Inactiva" : "Activa"}</p>
+              </div>
+              <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsDetailsModalOpen(false)}>Cerrar</Button>
+              </DialogFooter>
+          </DialogContent>
       </Dialog>
     </div>
   );
