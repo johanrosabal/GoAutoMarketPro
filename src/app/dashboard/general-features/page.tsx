@@ -59,7 +59,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge, Palette, Cog, Calendar, Users, Fuel, Car, Wrench, MapPin, Sparkles, Wind, Thermometer, Speaker, type LucideIcon, icons as lucideIcons, GaugeCircle, Paintbrush, Settings, UsersRound, GasPump, CarFront, CarTaxiFront, Truck, Bike, Motorcycle, Ship, Plane, AirVent, Sun, Moon, Snowflake, Battery, BatteryCharging, Bluetooth, Usb, Siren, Key, Lock, Unlock, Shield, ShieldCheck, Camera, Video, Volume2, Mic, Radio } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge, Palette, Cog, Calendar, Users, Fuel, Car, Wrench, MapPin, Sparkles, Wind, Thermometer, Speaker, type LucideIcon, icons as lucideIcons, GaugeCircle, Paintbrush, Settings, UsersRound, CarFront, CarTaxiFront, Truck, Bike, Ship, Plane, AirVent, Sun, Moon, Snowflake, Battery, BatteryCharging, Bluetooth, Usb, Siren, Key, Lock, Unlock, Shield, ShieldCheck, Camera, Video, Volume2, Mic, Radio } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
 
@@ -91,14 +91,6 @@ const featureFormSchema = z.object({
 }, {
     message: "Select and Radio field types must have at least two options.",
     path: ["options"],
-}).refine(data => {
-    if (data.fieldType === 'RADIO' && (!data.group || data.group.trim() === '')) {
-        return false;
-    }
-    return true;
-}, {
-    message: "Group is required for Radio field type.",
-    path: ["group"],
 });
 
 
@@ -116,7 +108,6 @@ const iconList: { name: keyof typeof lucideIcons, icon: LucideIcon }[] = [
     { name: 'CarTaxiFront', icon: CarTaxiFront },
     { name: 'Truck', icon: Truck },
     { name: 'Bike', icon: Bike },
-    { name: 'Motorcycle', icon: Motorcycle },
     { name: 'Ship', icon: Ship },
     { name: 'Plane', icon: Plane },
     { name: 'Cog', icon: Cog },
@@ -127,7 +118,6 @@ const iconList: { name: keyof typeof lucideIcons, icon: LucideIcon }[] = [
     { name: 'Palette', icon: Palette },
     { name: 'Paintbrush', icon: Paintbrush },
     { name: 'Fuel', icon: Fuel },
-    { name: 'GasPump', icon: GasPump },
     { name: 'Battery', icon: Battery },
     { name: 'BatteryCharging', icon: BatteryCharging },
     { name: 'Wind', icon: Wind },
