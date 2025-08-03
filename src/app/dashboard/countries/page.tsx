@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MoreHorizontal, PlusCircle } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Upload, Download } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface Country {
@@ -89,9 +89,17 @@ export default function CountriesPage() {
             View and manage country information.
           </p>
         </div>
-        <Button id="add-country-button">
-          <PlusCircle className="mr-2 h-4 w-4" /> Add Country
-        </Button>
+        <div className="flex items-center gap-2">
+            <Button id="import-countries-button" variant="outline">
+                <Upload className="mr-2 h-4 w-4" /> Import
+            </Button>
+            <Button id="export-countries-button" variant="outline">
+                <Download className="mr-2 h-4 w-4" /> Export
+            </Button>
+            <Button id="add-country-button">
+            <PlusCircle className="mr-2 h-4 w-4" /> Add Country
+            </Button>
+        </div>
       </div>
 
       <Card id="country-list-card">
