@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, getDocs, addDoc, doc, deleteDoc, writeBatch } from "firebase/firestore";
+import { collection, getDocs, addDoc, doc, deleteDoc, writeBatch, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -124,36 +124,45 @@ export default function CountriesPage() {
     },
   });
 
-  const fetchCountries = async () => {
-    setLoading(true);
+  const seedInitialData = async () => {
     try {
-      const querySnapshot = await getDocs(countriesCollectionRef);
-      if (querySnapshot.empty) {
-        // Seed initial data if the collection is empty
-        const batch = writeBatch(db);
-        initialCountries.forEach(countryData => {
-            const docRef = doc(countriesCollectionRef);
-            batch.set(docRef, countryData);
-        });
-        await batch.commit();
-        // Refetch after seeding
-        const seededSnapshot = await getDocs(countriesCollectionRef);
-        const countriesList = seededSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
-        setCountries(countriesList);
-      } else {
-        const countriesList = querySnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
-        setCountries(countriesList);
-      }
+      const batch = writeBatch(db);
+      initialCountries.forEach(countryData => {
+        const docRef = doc(countriesCollectionRef);
+        batch.set(docRef, countryData);
+      });
+      await batch.commit();
+      console.log("Initial country data seeded.");
     } catch (error) {
-      console.error("Error fetching countries:", error);
-      toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch country data." });
-    } finally {
-      setLoading(false);
+      console.error("Error seeding initial data:", error);
+      toast({ variant: "destructive", title: "Seeding Failed", description: "Could not seed initial country data." });
     }
   };
 
+
   useEffect(() => {
-    fetchCountries();
+    setLoading(true);
+    const unsubscribe = onSnapshot(countriesCollectionRef, 
+      (querySnapshot) => {
+        if (querySnapshot.empty) {
+          // If the collection is empty, seed initial data.
+          // The listener will automatically pick up the newly added data.
+          seedInitialData();
+        } else {
+          const countriesList = querySnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
+          setCountries(countriesList);
+        }
+        setLoading(false);
+      }, 
+      (error) => {
+        console.error("Error fetching countries in real-time:", error);
+        toast({ variant: "destructive", title: "Fetch Failed", description: "Could not fetch country data." });
+        setLoading(false);
+      }
+    );
+  
+    // Cleanup subscription on component unmount
+    return () => unsubscribe();
   }, []);
 
   const handleExport = () => {
@@ -240,7 +249,6 @@ export default function CountriesPage() {
             await batch.commit();
             
             toast({ title: "Import Successful", description: `${importedData.length} countries imported.` });
-            fetchCountries(); // Refresh list
 
         } catch (error) {
              console.error("Failed to parse or import CSV:", error);
@@ -260,7 +268,6 @@ export default function CountriesPage() {
       toast({ title: "Country Added", description: `${data.commonName} has been added.` });
       setIsAddDialogOpen(false);
       form.reset();
-      fetchCountries();
     } catch(error) {
       console.error("Error adding country: ", error);
       toast({ variant: "destructive", title: "Add Failed", description: "Could not add the country." });
@@ -272,7 +279,6 @@ export default function CountriesPage() {
         const countryDocRef = doc(db, "countries", countryId);
         await deleteDoc(countryDocRef);
         toast({ title: "Country Deleted", description: "The country has been removed." });
-        fetchCountries();
     } catch (error) {
         console.error("Error deleting country: ", error);
         toast({ variant: "destructive", title: "Delete Failed", description: "Could not delete the country." });
@@ -295,7 +301,6 @@ export default function CountriesPage() {
       await batch.commit();
       
       toast({ title: "All Countries Deleted", description: "All country data has been removed." });
-      fetchCountries(); // Refresh the list
     } catch (error) {
       console.error("Error deleting all countries:", error);
       toast({ variant: "destructive", title: "Delete All Failed", description: "Could not delete all countries." });
@@ -527,3 +532,5 @@ export default function CountriesPage() {
   );
 
       
+
+    
