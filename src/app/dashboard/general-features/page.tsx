@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState, memo, useMemo } from "react";
-import { useForm, useFieldArray, type UseFormReturn, useWatch } from "react-hook-form";
+import { useForm, useFieldArray, type UseFormReturn, useWatch, useFormContext } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
@@ -307,7 +307,10 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                                             <X className="h-4 w-4 text-destructive" />
                                         </Button>
                                     </div>
-                                    <OptionsArray name={`optionGroups.${groupIndex}.options` as 'optionGroups.0.options'} />
+                                    <OptionsArray
+                                        control={form.control}
+                                        name={`optionGroups.${groupIndex}.options` as 'optionGroups.0.options'}
+                                    />
                                 </div>
                             ))}
                              <Button type="button" variant="outline" size="sm" onClick={() => append({ label: '', options: [{value: ''}] })}>
@@ -380,11 +383,11 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
     );
 };
 
-const OptionsArray = ({ name }: { name: `optionGroups.${number}.options` }) => {
+const OptionsArray = ({ name, control }: { name: `optionGroups.${number}.options`, control: any }) => {
     const { fields, append, remove } = useFieldArray({
+        control,
         name: name,
     });
-    const { control } = useFormContext();
 
     return (
         <div className="space-y-2 pl-4 border-l-2">
@@ -672,3 +675,4 @@ export default function GeneralFeaturesPage() {
     </div>
   );
 }
+
