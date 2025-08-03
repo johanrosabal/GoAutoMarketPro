@@ -43,24 +43,24 @@ interface UserProfile {
 }
 
 const mainNavItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["SELLER", "AGENCY", "PROVIDER", "BUYER", "ADMIN", "accountant"] },
-  { href: "/dashboard/vehicles", label: "Vehicles", icon: Car, roles: ["SELLER", "AGENCY"] },
-  { href: "/dashboard/parts", label: "Parts", icon: Package, roles: ["SELLER", "AGENCY"] },
-  { href: "/dashboard/services", label: "Services", icon: Wrench, roles: ["PROVIDER"] },
-  { href: "/dashboard/users", label: "Manage Users", icon: Users, roles: ["AGENCY", "ADMIN"] },
-  { href: "/dashboard/payments", label: "Payments", icon: CreditCard, roles: ["accountant"] },
+  { href: "/dashboard", label: "Panel de Control", icon: LayoutDashboard, roles: ["SELLER", "AGENCY", "PROVIDER", "BUYER", "ADMIN", "accountant"] },
+  { href: "/dashboard/vehicles", label: "Vehículos", icon: Car, roles: ["SELLER", "AGENCY"] },
+  { href: "/dashboard/parts", label: "Repuestos", icon: Package, roles: ["SELLER", "AGENCY"] },
+  { href: "/dashboard/services", label: "Servicios", icon: Wrench, roles: ["PROVIDER"] },
+  { href: "/dashboard/users", label: "Gestionar Usuarios", icon: Users, roles: ["AGENCY", "ADMIN"] },
+  { href: "/dashboard/payments", label: "Pagos", icon: CreditCard, roles: ["accountant"] },
 ];
 
 const managementNavItems = [
-  { href: "/dashboard/countries", label: "Countries", icon: Globe, roles: ["ADMIN"] },
-  { href: "/dashboard/banks", label: "Banks", icon: Landmark, roles: ["ADMIN"] },
-  { href: "/dashboard/accounts", label: "Accounts", icon: Wallet, roles: ["ADMIN"] },
+  { href: "/dashboard/countries", label: "Países", icon: Globe, roles: ["ADMIN"] },
+  { href: "/dashboard/banks", label: "Bancos", icon: Landmark, roles: ["ADMIN"] },
+  { href: "/dashboard/accounts", label: "Cuentas", icon: Wallet, roles: ["ADMIN"] },
   { href: "/dashboard/brands", label: "Marcas", icon: Tag, roles: ["ADMIN"] },
-  { href: "/dashboard/vehicle-types", label: "Vehicle Types", icon: Shapes, roles: ["ADMIN"] },
+  { href: "/dashboard/vehicle-types", label: "Tipos de Vehículo", icon: Shapes, roles: ["ADMIN"] },
   { href: "/dashboard/models", label: "Modelos", icon: Car, roles: ["ADMIN"] },
-  { href: "/dashboard/special-tags", label: "Special Tags", icon: Tag, roles: ["ADMIN"] },
-  { href: "/dashboard/subscription-plans", label: "Subscription Plans", icon: Wallet, roles: ["ADMIN"] },
-  { href: "/dashboard/general-features", label: "General Features", icon: Shapes, roles: ["ADMIN"] },
+  { href: "/dashboard/special-tags", label: "Etiquetas Especiales", icon: Tag, roles: ["ADMIN"] },
+  { href: "/dashboard/subscription-plans", label: "Planes de Suscripción", icon: Wallet, roles: ["ADMIN"] },
+  { href: "/dashboard/general-features", label: "Características Generales", icon: Shapes, roles: ["ADMIN"] },
 ];
 
 export function DashboardHeader() {
@@ -129,7 +129,7 @@ export function DashboardHeader() {
               <Link
                   key={item.href}
                   href={item.href}
-                  id={`nav-link-${item.label.toLowerCase().replace(' ', '-')}`}
+                  id={`nav-link-${item.label.toLowerCase().replace(/ /g, '-')}`}
                   className={cn(
                       "transition-colors hover:text-foreground",
                       pathname === item.href ? "text-foreground" : "text-muted-foreground"
@@ -149,7 +149,7 @@ export function DashboardHeader() {
               <DropdownMenuContent align="start">
                 {filteredManagementNavItems.map(item => (
                   <DropdownMenuItem key={item.href} asChild>
-                    <Link href={item.href} id={`nav-link-${item.label.toLowerCase().replace(' ', '-')}`}>
+                    <Link href={item.href} id={`nav-link-${item.label.toLowerCase().replace(/ /g, '-')}`}>
                       <item.icon className="mr-2 h-4 w-4" />
                       {item.label}
                     </Link>
@@ -167,7 +167,7 @@ export function DashboardHeader() {
                 <Input
                 id="header-search-input"
                 type="search"
-                placeholder="Search products..."
+                placeholder="Buscar productos..."
                 className="pl-8 w-full"
                 />
             </div>
