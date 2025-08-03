@@ -32,7 +32,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 
 interface Country {
@@ -555,7 +555,7 @@ export default function CountriesPage() {
                       <TableCell><Skeleton className="h-4 w-[80px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
-                      <TableCell><Skeleton className="h-6 w-[80px] rounded-full" /></TableCell>
+                      <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
                       <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                     </TableRow>
                   ))
@@ -586,9 +586,20 @@ export default function CountriesPage() {
                     </TableCell>
                     <TableCell>{country.mainLanguage}</TableCell>
                     <TableCell>
-                      <Badge variant={country.disabled ? 'destructive' : 'default'}>
-                        {country.disabled ? 'Inactive' : 'Active'}
-                      </Badge>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger>
+                            {country.disabled ? (
+                              <Ban className="h-5 w-5 text-destructive" />
+                            ) : (
+                              <CheckCircle className="h-5 w-5 text-green-500" />
+                            )}
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>{country.disabled ? 'Inactive' : 'Active'}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
                     </TableCell>
                     <TableCell>
                       <AlertDialog>
