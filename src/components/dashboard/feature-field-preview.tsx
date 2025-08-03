@@ -8,7 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { icons as lucideIcons, type LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 interface FeatureFieldPreviewProps {
   name: string;
@@ -91,4 +90,3 @@ export function FeatureFieldPreview({ name, fieldType, options = [], icon }: Fea
     </div>
   );
 }
-
