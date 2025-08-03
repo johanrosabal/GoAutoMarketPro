@@ -61,6 +61,8 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
+
 
 // Types and Schemas
 interface VehicleType {
@@ -120,9 +122,8 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
         name: "options"
     });
 
-    const fieldType = useWatch({
+    const watchedValues = useWatch({
       control: form.control,
-      name: "fieldType"
     });
     
     return (
@@ -161,7 +162,7 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
                     </FormItem>
                 )} />
 
-                {fieldType === 'RADIO' && (
+                {watchedValues.fieldType === 'RADIO' && (
                     <FormField control={form.control} name="group" render={({ field }) => (
                         <FormItem>
                             <FormLabel>Group</FormLabel>
@@ -172,10 +173,10 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
                     )} />
                 )}
                 
-                {(fieldType === 'SELECT' || fieldType === 'RADIO') && (
+                {(watchedValues.fieldType === 'SELECT' || watchedValues.fieldType === 'RADIO') && (
                     <div>
                          <Separator className="my-4"/>
-                        <h3 className="text-lg font-medium mb-2">Options for {fieldType.toLowerCase()}</h3>
+                        <h3 className="text-lg font-medium mb-2">Options for {watchedValues.fieldType.toLowerCase()}</h3>
                         <div className="space-y-3">
                             {fields.map((field, index) => (
                                 <div key={field.id} className="flex items-center gap-2">
@@ -201,6 +202,19 @@ const FeatureForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButton
                         <FormMessage>{form.formState.errors.options?.message}</FormMessage>
                     </div>
                 )}
+                 <Separator className="my-4"/>
+
+                <div>
+                    <h3 className="text-lg font-medium">Field Preview</h3>
+                     <div className="mt-2 p-4 border rounded-md bg-muted/50 min-h-[100px] flex items-center justify-center">
+                        <FeatureFieldPreview
+                            name={watchedValues.name || "Field Name"}
+                            fieldType={watchedValues.fieldType}
+                            options={watchedValues.options}
+                        />
+                    </div>
+                </div>
+
                  <Separator className="my-4"/>
                  <div>
                     <h3 className="text-lg font-medium">Applicable Vehicle Types</h3>
@@ -316,7 +330,7 @@ export default function GeneralFeaturesPage() {
     const isEditing = !!selectedFeature;
     const featureData: Omit<VehicleFeature, 'id'> = {
       ...data,
-      group: data.fieldType === 'RADIO' ? data.group! : '',
+      group: data.fieldType === 'RADIO' ? data.group : '',
       options: (data.fieldType === 'SELECT' || data.fieldType === 'RADIO') ? data.options : [],
       disabled: isEditing ? selectedFeature.disabled : false,
     };
@@ -324,7 +338,7 @@ export default function GeneralFeaturesPage() {
     try {
       if (isEditing) {
         const featureDocRef = doc(db, "vehicleFeatures", selectedFeature.id);
-        await updateDoc(featureDocRef, featureData);
+        await updateDoc(featureDocRef, featureData as any);
         toast({ title: "Feature Updated", description: `${data.name} has been updated.` });
       } else {
         await addDoc(collection(db, "vehicleFeatures"), featureData);
