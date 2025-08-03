@@ -1,3 +1,4 @@
+
 # Go AutoMarket Pro
 
 Welcome to Go AutoMarket Pro, the ultimate marketplace for vehicles, parts, and services. This project is a robust web application built with modern technologies to provide a seamless experience for buyers, sellers, agencies, and service providers in the automotive industry.
@@ -187,6 +188,15 @@ Firebase is at the core of the backend functionality.
 | `bankUser`       | string               | A user associated with the bank account.                              | `z.string().min(1)`                   |
 | `disabled`       | boolean (optional)   | If `true`, the bank is considered inactive in the application.        | `z.boolean().optional().default(false)`|
 
+  **`settings` collection**
+  A single document `site_config` holds site-wide settings.
+
+| Field      | Type   | Description                                            | Validation Rules (Zod) |
+| :--------- | :----- | :----------------------------------------------------- | :--------------------- |
+| `siteName` | string | The public name of the website.                        | `z.string().min(1)`    |
+| `logoUrl`  | string | The URL of the site logo stored in Firebase Storage.   | `z.string().url()`     |
+
 
 - **Firebase Storage:**
   - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.
+  - The site logo is stored at `site/logo`.
