@@ -248,69 +248,71 @@ export default function CountriesPage() {
                   <PlusCircle className="mr-2 h-4 w-4" /> Add Country
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-md">
+              <DialogContent className="sm:max-w-xl">
                 <DialogHeader>
                   <DialogTitle>Add New Country</DialogTitle>
                   <DialogDescription>Enter the details for the new country.</DialogDescription>
                 </DialogHeader>
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onAddCountrySubmit)} className="grid gap-4 py-4">
-                    <FormField control={form.control} name="commonName" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Common Name</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}/>
-                     <FormField control={form.control} name="officialName" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Official Name</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}/>
-                     <FormField control={form.control} name="region" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Region</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}/>
-                     <FormField control={form.control} name="isoCodeNumeric" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>ISO Numeric</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}/>
-                     <FormField control={form.control} name="isoCodeAlpha2" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>ISO Alpha-2</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}/>
-                     <FormField control={form.control} name="currencyName" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Currency Name</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}/>
-                     <FormField control={form.control} name="currencySymbol" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Currency Symbol</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}/>
-                    <FormField control={form.control} name="mainLanguage" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Main Language</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}/>
+                  <form onSubmit={form.handleSubmit(onAddCountrySubmit)} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField control={form.control} name="commonName" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Common Name</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}/>
+                      <FormField control={form.control} name="officialName" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Official Name</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}/>
+                      <FormField control={form.control} name="region" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Region</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}/>
+                       <FormField control={form.control} name="mainLanguage" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Main Language</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}/>
+                      <FormField control={form.control} name="isoCodeAlpha2" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>ISO Alpha-2</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}/>
+                      <FormField control={form.control} name="isoCodeNumeric" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>ISO Numeric</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}/>
+                      <FormField control={form.control} name="currencyName" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Currency Name</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}/>
+                      <FormField control={form.control} name="currencySymbol" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Currency Symbol</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}/>
+                    </div>
                     <DialogFooter>
                       <Button type="button" variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
                       <Button type="submit">Save Country</Button>
