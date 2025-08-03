@@ -80,6 +80,7 @@ const featureFormSchema = z.object({
   fieldType: z.enum(['TEXT', 'SELECT', 'CHECKBOX', 'RADIO']),
   icon: z.string().optional(),
   options: z.array(optionSchema).optional(),
+  useInputMask: z.boolean().default(false).optional(),
   applicableVehicleTypeIds: z.array(z.string()).refine(value => value.length > 0, {
     message: "You must select at least one vehicle type.",
   }),
@@ -241,6 +242,29 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                         </FormItem>
                     )}
                 />
+
+                {watchedValues.fieldType === 'TEXT' && (
+                    <FormField
+                        control={form.control}
+                        name="useInputMask"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                <div className="space-y-0.5">
+                                    <FormLabel>Mascara de entrada</FormLabel>
+                                    <FormDescription>
+                                        Separador de Miles y Decimales
+                                    </FormDescription>
+                                </div>
+                                <FormControl>
+                                    <Checkbox
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                    />
+                                </FormControl>
+                            </FormItem>
+                        )}
+                    />
+                )}
                 
                 {watchedValues.fieldType === 'RADIO' && (
                     <FormField control={form.control} name="group" render={({ field }) => (
@@ -363,6 +387,7 @@ export default function GeneralFeaturesPage() {
       fieldType: 'TEXT',
       options: [],
       icon: undefined,
+      useInputMask: false,
       applicableVehicleTypeIds: [],
     },
   });
@@ -397,11 +422,12 @@ export default function GeneralFeaturesPage() {
                 description: selectedFeature.description || "",
                 group: selectedFeature.group || "",
                 icon: selectedFeature.icon || "",
+                useInputMask: selectedFeature.useInputMask || false,
             });
         } else {
             form.reset({
                 name: "", description: "", group: "", fieldType: "TEXT",
-                options: [], applicableVehicleTypeIds: [], icon: ""
+                options: [], applicableVehicleTypeIds: [], icon: "", useInputMask: false,
             });
         }
     }
@@ -415,6 +441,7 @@ export default function GeneralFeaturesPage() {
       ...data,
       group: data.fieldType === 'RADIO' ? data.group : '',
       options: (data.fieldType === 'SELECT' || data.fieldType === 'RADIO') ? data.options : [],
+      useInputMask: data.fieldType === 'TEXT' ? data.useInputMask : false,
       disabled: isEditing ? selectedFeature.disabled : false,
     };
 
