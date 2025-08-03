@@ -114,7 +114,8 @@ For administrators, a comprehensive set of management pages are available under 
 -   **Banks (`/dashboard/banks`)**: Manage bank information, linking each bank to a country. Includes details like SWIFT/BIC, address, and contact information.
 -   **Accounts (`/dashboard/accounts`)**: Manage individual bank accounts, linking them to a specific bank and defining currency, balance, and account details.
 -   **Brands (`/dashboard/brands`)**: Manage vehicle brands, including their name, logo (uploaded to Firebase Storage), and country of origin.
--   **Vehicle Types (`/dashboard/vehicle-types`)**: Define different classes of vehicles (e.g., Sedan, SUV, Truck). Each type has a name, description, and a representative image.
+-   **Vehicle Type Categories (`/dashboard/vehicle-type-categories`)**: Manage categories for vehicle types (e.g., "Passenger Cars", "Commercial Vehicles").
+-   **Vehicle Types (`/dashboard/vehicle-types`)**: Define different classes of vehicles (e.g., Sedan, SUV, Truck) and assign them to a category. Each type has a name, description, and a representative image.
 -   **Models (`/dashboard/models`)**: Link brands with vehicle types to create specific models (e.g., Toyota Corolla, Ford F-150). Includes a start year and an optional end year for the model.
 -   **General Features (`/dashboard/general-features`)**: Create custom dynamic fields for vehicle listings. Define a feature's name, field type (text, select, checkbox, radio), an optional icon, and assign it to applicable vehicle types. Allows for hierarchical option groups for select and radio fields.
 -   **Additional Features (`/dashboard/additional-features`)**: Manage categories of optional features (e.g., Security, Comfort) and the specific features within each category (e.g., ABS Brakes, Sunroof).
@@ -216,6 +217,15 @@ Firebase is at the core of the backend functionality.
 | `countryId` | string               | The ID of the country of origin (from `countries` collection).                 |
 | `disabled`  | boolean (optional)   | If `true`, the brand is considered inactive in the application.              |
 
+  **`vehicleTypeCategories` collection**
+  Each document has an auto-generated ID.
+
+| Field       | Type                 | Description                                                                  |
+| :---------- | :------------------- | :--------------------------------------------------------------------------- |
+| `name`      | string               | The name of the category (e.g., "Passenger Cars").                           |
+| `description` | string             | A short description of the category.                                         |
+| `disabled`  | boolean (optional)   | If `true`, the category is considered inactive in the application.           |
+
   **`vehicleTypes` collection**
   Each document has an auto-generated ID.
 
@@ -224,6 +234,7 @@ Firebase is at the core of the backend functionality.
 | `name`      | string               | The name of the vehicle type (e.g., "Sedan").                                |
 | `description` | string             | A short description of the vehicle type.                                     |
 | `imageUrl`  | string               | URL for the type's image stored in Firebase Storage.                         |
+| `categoryId`| string               | ID from the `vehicleTypeCategories` collection.                              |
 | `disabled`  | boolean (optional)   | If `true`, the type is considered inactive in the application.               |
 
   **`vehicleFeatures` collection**
@@ -234,7 +245,7 @@ Firebase is at the core of the backend functionality.
 | `name`                     | string                                   | The name of the feature (e.g., "Color", "Transmission").                                      |
 | `description`              | string (optional)                        | A short description of the feature.                                                           |
 | `group`                    | string                                   | The group this feature belongs to (e.g., "Interior", "Engine"). Relevant for RADIO fields.    |
-| `fieldType`                | string                                   | The type of form field: `TEXT`, `SELECT`, `CHECKBOX`, `RADIO`.                                |
+| `fieldType`                | string                                   | The type of form field: `TEXT`, `SELECT_SIMPLE`, `SELECT_GROUPED`, `CHECKBOX`, `RADIO`.      |
 | `icon`                     | string (optional)                        | The name of the Lucide icon to display next to the field label.                               |
 | `optionGroups`             | array of objects                         | An array of option groups for `SELECT` and `RADIO` fields: `{ label?: string, options: [{value: string}] }`. |
 | `applicableVehicleTypeIds` | array of strings                         | An array of IDs from the `vehicleTypes` collection to which this feature applies.             |

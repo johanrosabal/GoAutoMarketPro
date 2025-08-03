@@ -19,6 +19,8 @@ import {
   Shapes,
   ChevronDown,
   ListPlus,
+  GalleryHorizontalEnd,
+  FolderTree,
 } from "lucide-react";
 import { Logo } from "@/components/icons/logo";
 import { cn } from "@/lib/utils";
@@ -55,12 +57,14 @@ const managementNavItems = [
   { href: "/dashboard/banks", label: "Bancos", icon: Landmark, roles: ["ADMIN"] },
   { href: "/dashboard/accounts", label: "Cuentas", icon: Wallet, roles: ["ADMIN"] },
   { href: "/dashboard/brands", label: "Marcas", icon: Tag, roles: ["ADMIN"] },
+  { href: "/dashboard/vehicle-type-categories", label: "Cat. Tipos de Vehículo", icon: FolderTree, roles: ["ADMIN"] },
   { href: "/dashboard/vehicle-types", label: "Tipos de Vehículo", icon: Shapes, roles: ["ADMIN"] },
   { href: "/dashboard/models", label: "Modelos", icon: Car, roles: ["ADMIN"] },
   { href: "/dashboard/special-tags", label: "Etiquetas Especiales", icon: Tag, roles: ["ADMIN"] },
   { href: "/dashboard/subscription-plans", label: "Planes de Suscripción", icon: Wallet, roles: ["ADMIN"] },
   { href: "/dashboard/general-features", label: "Características Generales", icon: Shapes, roles: ["ADMIN"] },
   { href: "/dashboard/additional-features", label: "Características Adicionales", icon: ListPlus, roles: ["ADMIN"] },
+  { href: "/dashboard/gallery-settings", label: "Configuración de Galería", icon: GalleryHorizontalEnd, roles: ["ADMIN"] },
 ];
 
 export function DashboardHeader() {

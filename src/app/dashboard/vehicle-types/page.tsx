@@ -39,7 +39,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -54,25 +53,33 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace, Ban, CheckCircle, Eye } from "lucide-react";
-import { Separator } from "@/components/ui/separator";
 
 // Types and Schemas
+interface VehicleTypeCategory {
+  id: string;
+  name: string;
+  disabled?: boolean;
+}
+
 interface VehicleType {
   id: string;
   name: string;
   description: string;
   imageUrl: string;
+  categoryId: string;
   disabled?: boolean;
 }
 
 const vehicleTypeFormSchema = z.object({
   name: z.string().min(1, "El nombre del tipo es requerido."),
   description: z.string().min(1, "La descripción es requerida."),
+  categoryId: z.string().min(1, "La categoría es requerida."),
   image: z.any().optional(),
 });
 
@@ -82,13 +89,14 @@ interface VehicleTypeFormProps {
     form: UseFormReturn<VehicleTypeFormValues>;
     onSubmit: (data: VehicleTypeFormValues) => void;
     setIsFormDialogOpen: (isOpen: boolean) => void;
+    categories: VehicleTypeCategory[];
     imagePreview: string | null;
     handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     handleRemoveImage: () => void;
     fileInputRef: React.RefObject<HTMLInputElement>;
 }
 
-const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, imagePreview, handleFileChange, handleRemoveImage, fileInputRef }: VehicleTypeFormProps) => (
+const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories, imagePreview, handleFileChange, handleRemoveImage, fileInputRef }: VehicleTypeFormProps) => (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div className="space-y-4">
@@ -96,6 +104,22 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, imagePrevie
                 <FormItem>
                     <FormLabel>Nombre</FormLabel>
                     <FormControl><Input {...field} placeholder="Ej: Sedán, SUV" /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={form.control} name="categoryId" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Categoría</FormLabel>
+                     <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
+                        <FormControl>
+                            <SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            {categories.map(category => (
+                                <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                     <FormMessage />
                 </FormItem>
             )} />
@@ -182,6 +206,7 @@ VehicleTypeForm.displayName = "VehicleTypeForm";
 
 export default function VehicleTypesPage() {
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
+  const [categories, setCategories] = useState<VehicleTypeCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
@@ -194,8 +219,17 @@ export default function VehicleTypesPage() {
 
   const form = useForm<VehicleTypeFormValues>({
     resolver: zodResolver(vehicleTypeFormSchema),
-    defaultValues: { name: "", description: "" },
+    defaultValues: { name: "", description: "", categoryId: "" },
   });
+
+  // Fetch categories
+  useEffect(() => {
+    const categoriesUnsub = onSnapshot(collection(db, "vehicleTypeCategories"), (snapshot) => {
+        const categoriesList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as VehicleTypeCategory));
+        setCategories(categoriesList.filter(c => !c.disabled));
+    });
+    return () => categoriesUnsub();
+  }, []);
 
   // Fetch vehicle types in real-time
   useEffect(() => {
@@ -223,15 +257,18 @@ export default function VehicleTypesPage() {
       form.reset({
         name: selectedType.name,
         description: selectedType.description,
+        categoryId: selectedType.categoryId,
       });
       setImagePreview(selectedType.imageUrl);
     } else if (!selectedType) {
-      form.reset({ name: "", description: "" });
+      form.reset({ name: "", description: "", categoryId: "" });
       setImagePreview(null);
       setImageFile(null);
     }
   }, [isFormDialogOpen, isDetailsDialogOpen, selectedType, form]);
 
+
+  const categoryMap = useMemo(() => new Map(categories.map(c => [c.id, c.name])), [categories]);
 
   const filteredTypes = useMemo(() => {
     return vehicleTypes.filter(type => 
@@ -283,13 +320,14 @@ export default function VehicleTypesPage() {
       const typeData = {
         name: data.name,
         description: data.description,
+        categoryId: data.categoryId,
         imageUrl: imageUrl,
         disabled: isEditing ? selectedType.disabled : false,
       };
 
       if (isEditing) {
         const typeDocRef = doc(db, "vehicleTypes", selectedType.id);
-        await updateDoc(typeDocRef, typeData);
+        await updateDoc(typeDocRef, typeData as any);
         toast({ title: "Tipo de Vehículo Actualizado", description: `${data.name} ha sido actualizado.` });
       } else {
         if (!imageUrl) {
@@ -371,6 +409,7 @@ export default function VehicleTypesPage() {
                     form={form} 
                     onSubmit={onSubmit} 
                     setIsFormDialogOpen={setIsFormDialogOpen} 
+                    categories={categories}
                     imagePreview={imagePreview}
                     handleFileChange={handleFileChange}
                     handleRemoveImage={handleRemoveImage}
@@ -403,7 +442,7 @@ export default function VehicleTypesPage() {
               <TableRow>
                 <TableHead className="w-[100px]">Imagen</TableHead>
                 <TableHead>Nombre</TableHead>
-                <TableHead>Descripción</TableHead>
+                <TableHead>Categoría</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
@@ -414,7 +453,7 @@ export default function VehicleTypesPage() {
                   <TableRow key={i}>
                     <TableCell><Skeleton className="h-12 w-12 rounded-md" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-[250px]" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                   </TableRow>
@@ -437,7 +476,7 @@ export default function VehicleTypesPage() {
                       />
                     </TableCell>
                     <TableCell className="font-medium">{type.name}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground max-w-sm truncate">{type.description}</TableCell>
+                    <TableCell>{categoryMap.get(type.categoryId) || 'N/A'}</TableCell>
                     <TableCell>
                       <TooltipProvider>
                         <Tooltip>
@@ -524,10 +563,12 @@ export default function VehicleTypesPage() {
                         data-ai-hint="vehicle type"
                     />
                 </div>
-                 <Separator />
                 <div className="grid grid-cols-3 gap-x-4 gap-y-2 text-sm">
                     <p className="font-medium text-muted-foreground col-span-1">Nombre</p>
                     <p className="col-span-2">{selectedType.name}</p>
+
+                    <p className="font-medium text-muted-foreground col-span-1">Categoría</p>
+                    <p className="col-span-2">{categoryMap.get(selectedType.categoryId) || 'N/A'}</p>
                     
                     <p className="font-medium text-muted-foreground col-span-1">Descripción</p>
                     <p className="col-span-2">{selectedType.description}</p>
