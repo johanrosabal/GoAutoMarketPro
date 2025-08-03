@@ -120,7 +120,19 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
     }, [categories]);
 
     const subcategoriesToShow = selectedParentCategory ? subCategoriesByParent.get(selectedParentCategory) || [] : [];
-    const parentCategoryForCheckbox = selectedParentCategory ? parentCategories.find(p => p.id === selectedParentCategory) : null;
+    
+    // Auto-select parent when a child is selected
+    useEffect(() => {
+        const {categoryIds} = form.getValues();
+        if(!selectedParentCategory || !categoryIds) return;
+
+        const parentIsSelected = categoryIds.includes(selectedParentCategory);
+        const childIsSelected = subcategoriesToShow.some(sub => categoryIds.includes(sub.id));
+
+        if(childIsSelected && !parentIsSelected) {
+            form.setValue('categoryIds', [...categoryIds, selectedParentCategory]);
+        }
+    }, [form.watch('categoryIds'), selectedParentCategory, subcategoriesToShow, form]);
 
 
     return (
@@ -140,8 +152,8 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
                 render={() => (
                     <FormItem>
                         <FormLabel className="text-base">Categorías</FormLabel>
-                        <p className="text-sm text-muted-foreground -mt-2">
-                           Selecciona una categoría para ver las opciones. Puedes seleccionar múltiples.
+                         <p className="text-sm text-muted-foreground -mt-2">
+                           Selecciona una categoría para ver las subcategorías. Un tipo puede pertenecer a varias.
                         </p>
                         
                         <Select onValueChange={setSelectedParentCategory}>
@@ -155,60 +167,43 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
                             </SelectContent>
                         </Select>
                         
-                        {selectedParentCategory && parentCategoryForCheckbox && (
+                        {selectedParentCategory && (
                             <div className="p-4 border rounded-md space-y-4 mt-2">
-                                <h4 className="font-semibold text-sm text-muted-foreground">Opciones para {parentCategoryForCheckbox.name}</h4>
-                                <div className="space-y-2">
-                                    {/* Checkbox for the parent category itself */}
-                                    <FormField
-                                        key={parentCategoryForCheckbox.id}
-                                        control={form.control}
-                                        name="categoryIds"
-                                        render={({ field }) => (
-                                            <FormItem className="flex flex-row items-start space-x-3 space-y-0 font-semibold">
-                                                <FormControl>
-                                                    <Checkbox
-                                                        checked={field.value?.includes(parentCategoryForCheckbox.id)}
-                                                        onCheckedChange={(checked) => {
-                                                            return checked
-                                                                ? field.onChange([...(field.value || []), parentCategoryForCheckbox.id])
-                                                                : field.onChange(field.value?.filter((value) => value !== parentCategoryForCheckbox.id))
-                                                        }}
-                                                    />
-                                                </FormControl>
-                                                <FormLabel className="font-semibold">
-                                                    {parentCategoryForCheckbox.name} (Categoría Principal)
-                                                </FormLabel>
-                                            </FormItem>
-                                        )}
-                                    />
-                                    {/* Checkboxes for subcategories */}
-                                    <div className="pl-6 grid grid-cols-2 gap-x-4 gap-y-2">
-                                        {subcategoriesToShow.map(sCat => (
-                                            <FormField
-                                                key={sCat.id}
-                                                control={form.control}
-                                                name="categoryIds"
-                                                render={({ field: subField }) => (
-                                                    <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-                                                        <FormControl>
-                                                            <Checkbox
-                                                                checked={subField.value?.includes(sCat.id)}
-                                                                onCheckedChange={(checked) => {
-                                                                    return checked
-                                                                        ? subField.onChange([...(subField.value || []), sCat.id])
-                                                                        : subField.onChange(subField.value?.filter((value) => value !== sCat.id))
-                                                                }}
-                                                            />
-                                                        </FormControl>
-                                                        <FormLabel className="font-normal">{sCat.name}</FormLabel>
-                                                    </FormItem>
-                                                )}
-                                            />
-                                        ))}
-                                    </div>
-                                    {subcategoriesToShow.length === 0 && <p className="pl-6 text-sm text-center text-muted-foreground">Esta categoría no tiene subcategorías.</p>}
+                                <h4 className="font-semibold text-sm text-muted-foreground">Subcategorías de {parentCategories.find(p=>p.id === selectedParentCategory)?.name}</h4>
+                                 <div className="pl-2 grid grid-cols-2 gap-x-4 gap-y-2">
+                                    {subcategoriesToShow.map(sCat => (
+                                        <FormField
+                                            key={sCat.id}
+                                            control={form.control}
+                                            name="categoryIds"
+                                            render={({ field: subField }) => (
+                                                <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                                                    <FormControl>
+                                                        <Checkbox
+                                                            checked={subField.value?.includes(sCat.id)}
+                                                            onCheckedChange={(checked) => {
+                                                                const currentValues = subField.value || [];
+                                                                // Add parent and subcategory
+                                                                if (checked) {
+                                                                    const newValues = [...currentValues, sCat.id];
+                                                                    if (!newValues.includes(selectedParentCategory)) {
+                                                                        newValues.push(selectedParentCategory);
+                                                                    }
+                                                                     subField.onChange(newValues);
+                                                                } else {
+                                                                    // Remove just the subcategory
+                                                                     subField.onChange(currentValues.filter((value) => value !== sCat.id));
+                                                                }
+                                                            }}
+                                                        />
+                                                    </FormControl>
+                                                    <FormLabel className="font-normal">{sCat.name}</FormLabel>
+                                                </FormItem>
+                                            )}
+                                        />
+                                    ))}
                                 </div>
+                                {subcategoriesToShow.length === 0 && <p className="pl-6 text-sm text-center text-muted-foreground">Esta categoría no tiene subcategorías.</p>}
                             </div>
                         )}
                         <FormMessage />
@@ -689,5 +684,3 @@ export default function VehicleTypesPage() {
     </div>
   );
 }
-
-    
