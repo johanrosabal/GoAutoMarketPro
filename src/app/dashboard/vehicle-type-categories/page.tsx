@@ -5,7 +5,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, query, where, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,18 +57,23 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 // Types and Schemas
 interface VehicleTypeCategory {
   id: string;
   name: string;
   description: string;
+  parentId?: string | null;
   disabled?: boolean;
 }
 
 const categoryFormSchema = z.object({
   name: z.string().min(1, "El nombre de la categoría es requerido."),
   description: z.string().min(1, "La descripción es requerida."),
+  parentId: z.string().optional().nullable(),
 });
 
 type CategoryFormValues = z.infer<typeof categoryFormSchema>;
@@ -79,12 +84,11 @@ export default function VehicleTypeCategoriesPage() {
   const [loading, setLoading] = useState(true);
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<VehicleTypeCategory | null>(null);
-  const [nameFilter, setNameFilter] = useState("");
   const { toast } = useToast();
 
   const form = useForm<CategoryFormValues>({
     resolver: zodResolver(categoryFormSchema),
-    defaultValues: { name: "", description: "" },
+    defaultValues: { name: "", description: "", parentId: null },
   });
 
   // Fetch categories in real-time
@@ -102,25 +106,37 @@ export default function VehicleTypeCategoriesPage() {
     });
     return () => unsubscribe();
   }, [toast]);
-
-  // Reset form and states when dialog closes or selection changes
-  useEffect(() => {
-    if (isFormDialogOpen && selectedCategory) {
+  
+  const handleOpenFormDialog = (category: VehicleTypeCategory | null, parentId: string | null = null) => {
+    setSelectedCategory(category);
+    if(category) {
       form.reset({
-        name: selectedCategory.name,
-        description: selectedCategory.description,
+        name: category.name,
+        description: category.description,
+        parentId: category.parentId,
       });
     } else {
-      form.reset({ name: "", description: "" });
+      form.reset({
+        name: "",
+        description: "",
+        parentId: parentId,
+      });
     }
-  }, [isFormDialogOpen, selectedCategory, form]);
-
-
-  const filteredCategories = useMemo(() => {
-    return categories.filter(category => 
-      category.name.toLowerCase().includes(nameFilter.toLowerCase())
-    );
-  }, [categories, nameFilter]);
+    setIsFormDialogOpen(true);
+  };
+  
+  const { parentCategories, subCategoriesByParent } = useMemo(() => {
+    const parentCategories = categories.filter(c => !c.parentId);
+    const subCategoriesByParent = new Map<string, VehicleTypeCategory[]>();
+    categories.forEach(c => {
+        if(c.parentId) {
+            const subs = subCategoriesByParent.get(c.parentId) || [];
+            subs.push(c);
+            subCategoriesByParent.set(c.parentId, subs);
+        }
+    });
+    return { parentCategories, subCategoriesByParent };
+  }, [categories]);
 
   async function onSubmit(data: CategoryFormValues) {
     const isEditing = !!selectedCategory;
@@ -131,6 +147,10 @@ export default function VehicleTypeCategoriesPage() {
       };
 
       if (isEditing) {
+        if (selectedCategory.id === data.parentId) {
+            toast({ variant: "destructive", title: "Error de Lógica", description: "Una categoría no puede ser su propio padre." });
+            return;
+        }
         const typeDocRef = doc(db, "vehicleTypeCategories", selectedCategory.id);
         await updateDoc(typeDocRef, categoryData);
         toast({ title: "Categoría Actualizada", description: `${data.name} ha sido actualizada.` });
@@ -147,6 +167,17 @@ export default function VehicleTypeCategoriesPage() {
 
   async function handleDelete(category: VehicleTypeCategory) {
     try {
+       if (!category.parentId) {
+        const subCategories = subCategoriesByParent.get(category.id);
+        if (subCategories && subCategories.length > 0) {
+            toast({
+              variant: "destructive",
+              title: "Acción Bloqueada",
+              description: "No se puede eliminar una categoría que contiene subcategorías.",
+            });
+            return;
+        }
+      }
       await deleteDoc(doc(db, "vehicleTypeCategories", category.id));
       toast({ title: "Categoría Eliminada", description: "La categoría ha sido eliminada." });
     } catch (error) {
@@ -179,155 +210,202 @@ export default function VehicleTypeCategoriesPage() {
       <div id="categories-header" className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold font-headline">Categorías de Tipos de Vehículo</h1>
-          <p className="text-muted-foreground">Añade y gestiona las categorías para los tipos de vehículo.</p>
+          <p className="text-muted-foreground">Añade y gestiona las categorías y subcategorías para los tipos de vehículo.</p>
         </div>
-        <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
-            <DialogTrigger asChild>
-                <Button id="add-category-button" onClick={() => { setSelectedCategory(null); form.reset(); }}>
-                  <PlusCircle /> Añadir Categoría
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>{selectedCategory ? 'Editar Categoría' : 'Añadir Nueva Categoría'}</DialogTitle>
-                    <DialogDescription>
-                       {selectedCategory ? 'Actualiza los detalles de esta categoría.' : 'Introduce los detalles para la nueva categoría.'}
-                    </DialogDescription>
-                </DialogHeader>
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                        <FormField control={form.control} name="name" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Nombre</FormLabel>
-                                <FormControl><Input {...field} placeholder="Ej: Vehículos de Pasajeros" /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
-                        <FormField control={form.control} name="description" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Descripción</FormLabel>
-                                <FormControl><Textarea {...field} placeholder="Una breve descripción de la categoría." /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
-                            <Button type="submit">Guardar</Button>
-                        </DialogFooter>
-                    </form>
-                </Form>
-            </DialogContent>
-        </Dialog>
+        <Button id="add-category-button" onClick={() => handleOpenFormDialog(null)}>
+            <PlusCircle /> Añadir Categoría
+        </Button>
       </div>
 
       <Card id="category-list-card" className="w-full">
         <CardHeader>
-          <div className="flex justify-between items-center">
-            <div>
-              <CardTitle>Lista de Categorías</CardTitle>
-              <CardDescription>Una lista de todas las categorías de tipos de vehículo.</CardDescription>
-            </div>
-            <div className="flex gap-2">
-              <Input
-                placeholder="Filtrar por Nombre..."
-                value={nameFilter}
-                onChange={(e) => setNameFilter(e.target.value)}
-                className="max-w-sm"
-              />
-            </div>
-          </div>
+            <CardTitle>Jerarquía de Categorías</CardTitle>
+            <CardDescription>Una lista de todas las categorías y sus subcategorías.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Table id="categories-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nombre</TableHead>
-                <TableHead>Descripción</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead><span className="sr-only">Acciones</span></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-[250px]" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
-                    <TableCell><Skeleton className="h-8 w-8" /></TableCell>
-                  </TableRow>
-                ))
-              ) : filteredCategories.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="h-24 text-center">No se encontraron categorías.</TableCell>
-                </TableRow>
-              ) : (
-                filteredCategories.map(category => (
-                  <TableRow key={category.id} id={`category-row-${category.id}`}>
-                    <TableCell className="font-medium">{category.name}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground max-w-sm truncate">{category.description}</TableCell>
-                    <TableCell>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger>
-                            {category.disabled ? (
-                              <Ban className="h-5 w-5 text-destructive" />
-                            ) : (
-                              <CheckCircle className="h-5 w-5 text-green-500" />
-                            )}
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>{category.disabled ? 'Inactiva' : 'Activa'}</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableCell>
-                    <TableCell>
-                      <AlertDialog>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button id={`category-actions-button-${category.id}`} aria-haspopup="true" size="icon" variant="ghost">
-                              <MoreHorizontal />
-                              <span className="sr-only">Menú</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => { setSelectedCategory(category); setIsFormDialogOpen(true); }}>
-                              <Pencil className="mr-2 h-4 w-4" /> Editar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleToggleActive(category)}>
-                              {category.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                              {category.disabled ? 'Activar' : 'Desactivar'}
-                            </DropdownMenuItem>
-                            <AlertDialogTrigger asChild>
-                              <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                              </DropdownMenuItem>
-                            </AlertDialogTrigger>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Esta acción no se puede deshacer. Esto eliminará permanentemente la categoría <span className="font-bold">{category.name}</span>.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDelete(category)}>Continuar</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+            {loading ? (
+                <div className="space-y-2">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                </div>
+            ) : parentCategories.length === 0 ? (
+                <p className="text-center text-muted-foreground py-10">
+                  No hay categorías definidas.
+                </p>
+            ) : (
+                <Accordion type="multiple" className="w-full">
+                    {parentCategories.map((category) => {
+                        const subCategories = subCategoriesByParent.get(category.id) || [];
+                        return (
+                        <AccordionItem value={category.id} key={category.id}>
+                            <div className="flex items-center justify-between pr-4 border-b">
+                                <AccordionTrigger className="flex-grow text-lg">{category.name}</AccordionTrigger>
+                                <div className="flex items-center gap-2">
+                                    <Badge variant={category.disabled ? "outline" : "default"}>{category.disabled ? 'Inactiva' : 'Activa'}</Badge>
+                                    <AlertDialog>
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button size="icon" variant="ghost"><MoreHorizontal /></Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent>
+                                                <DropdownMenuLabel>Acciones de Categoría</DropdownMenuLabel>
+                                                <DropdownMenuItem onClick={() => handleOpenFormDialog(null, category.id)}><PlusCircle className="mr-2 h-4 w-4" /> Añadir Subcategoría</DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => handleOpenFormDialog(category)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => handleToggleActive(category)}>
+                                                    {category.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
+                                                    {category.disabled ? 'Activar' : 'Desactivar'}
+                                                </DropdownMenuItem>
+                                                <AlertDialogTrigger asChild>
+                                                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                                                </AlertDialogTrigger>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                                <AlertDialogDescription>Esta acción eliminará la categoría <span className="font-bold">{category.name}</span>. No se puede deshacer.</AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                <AlertDialogAction onClick={() => handleDelete(category)}>Continuar</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                </div>
+                            </div>
+                             <AccordionContent>
+                                <div className="px-4 py-2 border rounded-md mt-2">
+                                    <h4 className="font-semibold mb-2">Subcategorías en {category.name}</h4>
+                                     <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                            <TableHead>Nombre</TableHead>
+                                            <TableHead>Descripción</TableHead>
+                                            <TableHead>Estado</TableHead>
+                                            <TableHead className="text-right">Acciones</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {subCategories.map(sub => (
+                                                <TableRow key={sub.id}>
+                                                    <TableCell>{sub.name}</TableCell>
+                                                    <TableCell>{sub.description}</TableCell>
+                                                    <TableCell>
+                                                        <TooltipProvider>
+                                                            <Tooltip>
+                                                            <TooltipTrigger>
+                                                                {sub.disabled ? (
+                                                                <Ban className="h-5 w-5 text-destructive" />
+                                                                ) : (
+                                                                <CheckCircle className="h-5 w-5 text-green-500" />
+                                                                )}
+                                                            </TooltipTrigger>
+                                                            <TooltipContent><p>{sub.disabled ? 'Inactiva' : 'Activa'}</p></TooltipContent>
+                                                            </Tooltip>
+                                                        </TooltipProvider>
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                         <AlertDialog>
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger asChild>
+                                                                    <Button size="icon" variant="ghost"><MoreHorizontal /></Button>
+                                                                </DropdownMenuTrigger>
+                                                                <DropdownMenuContent>
+                                                                    <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                                                                    <DropdownMenuItem onClick={() => handleOpenFormDialog(sub, sub.parentId)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleToggleActive(sub)}>
+                                                                        {sub.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
+                                                                        {sub.disabled ? 'Activar' : 'Desactivar'}
+                                                                    </DropdownMenuItem>
+                                                                    <AlertDialogTrigger asChild>
+                                                                        <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                                                                    </AlertDialogTrigger>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader>
+                                                                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                                                    <AlertDialogDescription>Esta acción eliminará la subcategoría <span className="font-bold">{sub.name}</span>.</AlertDialogDescription>
+                                                                </AlertDialogHeader>
+                                                                <AlertDialogFooter>
+                                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                                    <AlertDialogAction onClick={() => handleDelete(sub)}>Continuar</AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                     </Table>
+                                    {subCategories.length === 0 && (
+                                        <p className="text-sm text-muted-foreground text-center py-4">No hay subcategorías aquí.</p>
+                                    )}
+                                </div>
+                            </AccordionContent>
+                        </AccordionItem>
+                    )})}
+                </Accordion>
+            )}
         </CardContent>
       </Card>
+      
+      <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
+          <DialogContent className="sm:max-w-lg">
+              <DialogHeader>
+                  <DialogTitle>{selectedCategory ? 'Editar' : 'Añadir'} Categoría</DialogTitle>
+                  <DialogDescription>Completa los detalles de la categoría.</DialogDescription>
+              </DialogHeader>
+              <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                       <FormField
+                            control={form.control}
+                            name="parentId"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Categoría Padre (Opcional)</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value || ""} value={field.value || ""}>
+                                    <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Selecciona una categoría padre para crear una subcategoría" />
+                                    </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="">Ninguna (Categoría Principal)</SelectItem>
+                                        {parentCategories.map((cat) => (
+                                             <SelectItem key={cat.id} value={cat.id} disabled={selectedCategory?.id === cat.id}>
+                                                {cat.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                      <FormField control={form.control} name="name" render={({ field }) => (
+                          <FormItem>
+                              <FormLabel>Nombre</FormLabel>
+                              <FormControl><Input {...field} placeholder="Ej: Vehículos de Pasajeros" /></FormControl>
+                              <FormMessage />
+                          </FormItem>
+                      )} />
+                      <FormField control={form.control} name="description" render={({ field }) => (
+                          <FormItem>
+                              <FormLabel>Descripción</FormLabel>
+                              <FormControl><Textarea {...field} placeholder="Una breve descripción de la categoría." /></FormControl>
+                              <FormMessage />
+                          </FormItem>
+                      )} />
+                      <DialogFooter>
+                          <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
+                          <Button type="submit">Guardar</Button>
+                      </DialogFooter>
+                  </form>
+              </Form>
+          </DialogContent>
+      </Dialog>
     </div>
   );
 }

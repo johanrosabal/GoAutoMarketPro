@@ -114,7 +114,7 @@ For administrators, a comprehensive set of management pages are available under 
 -   **Banks (`/dashboard/banks`)**: Manage bank information, linking each bank to a country. Includes details like SWIFT/BIC, address, and contact information.
 -   **Accounts (`/dashboard/accounts`)**: Manage individual bank accounts, linking them to a specific bank and defining currency, balance, and account details.
 -   **Brands (`/dashboard/brands`)**: Manage vehicle brands, including their name, logo (uploaded to Firebase Storage), and country of origin.
--   **Vehicle Type Categories (`/dashboard/vehicle-type-categories`)**: Manage categories for vehicle types (e.g., "Passenger Cars", "Commercial Vehicles").
+-   **Vehicle Type Categories (`/dashboard/vehicle-type-categories`)**: Manage categories for vehicle types (e.g., "Passenger Cars", "Commercial Vehicles"). Supports nested subcategories.
 -   **Vehicle Types (`/dashboard/vehicle-types`)**: Define different classes of vehicles (e.g., Sedan, SUV, Truck) and assign them to a category. Each type has a name, description, and a representative image.
 -   **Models (`/dashboard/models`)**: Link brands with vehicle types to create specific models (e.g., Toyota Corolla, Ford F-150). Includes a start year and an optional end year for the model.
 -   **General Features (`/dashboard/general-features`)**: Create custom dynamic fields for vehicle listings. Define a feature's name, field type (text, select, checkbox, radio), an optional icon, and assign it to applicable vehicle types. Allows for hierarchical option groups for select and radio fields.
@@ -224,6 +224,7 @@ Firebase is at the core of the backend functionality.
 | :---------- | :------------------- | :--------------------------------------------------------------------------- |
 | `name`      | string               | The name of the category (e.g., "Passenger Cars").                           |
 | `description` | string             | A short description of the category.                                         |
+| `parentId`  | string (optional)    | The ID of the parent category, if this is a subcategory.                     |
 | `disabled`  | boolean (optional)   | If `true`, the category is considered inactive in the application.           |
 
   **`vehicleTypes` collection**
