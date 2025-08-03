@@ -104,6 +104,14 @@ The dashboard is the central hub for authenticated users. The navigation and con
 - **Role-Based Access:** Navigation links in the header are dynamically rendered based on the user's role, ensuring they only see relevant sections (e.g., "Vehicles" for sellers, "Manage Users" for agencies).
 - **Core Pages:** Includes a main dashboard overview, vehicles management, settings, and the user profile page.
 
+### Country Management (Admin)
+
+For administrators, there is a dedicated page to manage country-specific information.
+
+- **Location:** ` /dashboard/countries`
+- **Functionality:** Admins can add, delete, import (from CSV), and export country data. All data is stored and updated in real-time.
+- **Data Model:** See the `countries` collection details in the Firebase Integration section.
+
 ### User Roles
 
 The application uses a role-based access control system to tailor the user experience. The available roles are:
@@ -132,5 +140,15 @@ Firebase is at the core of the backend functionality.
     - `role`: string (`BUYER`, `SELLER`, etc.)
     - `photoURL`: string (optional)
     - `phoneNumbers`: array of objects (`{ number: string, isPrimary: boolean, isWhatsApp: boolean }`)
+    - `disabled`: boolean (optional) - Used to block or unblock user access.
+  - **`countries` collection:** Stores country-specific information managed by administrators. Each document has an auto-generated ID.
+    - `commonName`: string (e.g., "Costa Rica")
+    - `officialName`: string (e.g., "República de Costa Rica")
+    - `region`: string (e.g., "América Central")
+    - `isoCodeNumeric`: string (e.g., "188")
+    - `isoCodeAlpha2`: string (e.g., "CR")
+    - `currencyName`: string (e.g., "Colón Costarricense")
+    - `currencySymbol`: string (e.g., "₡")
+    - `mainLanguage`: string (e.g., "Español")
 - **Firebase Storage:**
   - Profile pictures are stored in the `profile-pictures/` directory, with each file named after the user's UID to ensure uniqueness and easy retrieval.
