@@ -137,13 +137,13 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPr
                             onChange={handleFileChange} 
                         />
                         {logoPreview ? (
-                            <div className="group relative w-32 h-32">
+                            <div className="group relative w-48 h-48">
                                 <Image
                                     src={logoPreview}
                                     alt="Logo Preview"
-                                    width={128}
-                                    height={128}
-                                    className="h-32 w-32 rounded-lg object-contain border"
+                                    width={192}
+                                    height={192}
+                                    className="h-48 w-48 rounded-lg object-contain border"
                                 />
                                 <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black bg-opacity-60 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
                                     <Button
@@ -168,18 +168,21 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPr
                             </div>
                         ) : (
                             <div
-                                className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted"
+                                className="flex flex-col items-center justify-center w-48 h-48 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted"
                                 onClick={() => fileInputRef.current?.click()}
                             >
                                 <div className="flex flex-col items-center justify-center pt-5 pb-6">
                                     <UploadCloud className="w-10 h-10 mb-3 text-muted-foreground" />
                                     <p className="mb-2 text-sm text-muted-foreground">
-                                        <span className="font-semibold">Click to upload</span> or drag and drop
+                                        <span className="font-semibold">Click to upload</span>
                                     </p>
                                     <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF</p>
                                 </div>
                             </div>
                         )}
+                        <p className="text-xs text-muted-foreground mt-2">
+                           Recommended size: 256x256px. Max 2MB.
+                        </p>
                     </div>
                 </FormControl>
                 <FormMessage />
@@ -291,11 +294,13 @@ export default function BrandsPage() {
       }
 
       if (logoFile) {
+        if (isEditing && selectedBrand?.logoUrl && selectedBrand.logoUrl.includes("firebasestorage")) {
+             const oldLogoRef = ref(storage, selectedBrand.logoUrl);
+             await deleteObject(oldLogoRef).catch(err => console.warn("Could not delete old logo, it may not exist.", err));
+        }
         const storageRef = ref(storage, `brand-logos/${Date.now()}-${logoFile.name}`);
         await uploadBytes(storageRef, logoFile);
         logoUrl = await getDownloadURL(storageRef);
-      } else if (!isEditing && !logoUrl) {
-        logoUrl = ""; // No logo provided for new brand
       }
 
       const brandData = {
