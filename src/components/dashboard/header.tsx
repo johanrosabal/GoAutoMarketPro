@@ -48,18 +48,18 @@ export function DashboardHeader() {
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
-      <div className="flex items-center gap-x-4">
+      <div className="flex items-center gap-4">
         <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
           <Logo className="h-6 w-6" />
-          <span className="font-headline hidden sm:inline-block">Go AutoMarket Pro</span>
+          <span className="font-headline whitespace-nowrap hidden sm:inline-block">Go AutoMarket Pro</span>
         </Link>
-        <nav className="flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6">
+        <nav className="hidden md:flex items-center gap-5 text-sm lg:gap-6">
           {filteredNavItems.map(item => (
               <Link
                   key={item.href}
                   href={item.href}
                   className={cn(
-                      "transition-colors hover:text-foreground hidden md:inline-block",
+                      "transition-colors hover:text-foreground",
                       pathname === item.href ? "text-foreground" : "text-muted-foreground"
                   )}
               >
@@ -68,7 +68,7 @@ export function DashboardHeader() {
           ))}
         </nav>
       </div>
-      <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
+      <div className="flex flex-1 items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
         <form className="ml-auto flex-1 sm:flex-initial">
             <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
