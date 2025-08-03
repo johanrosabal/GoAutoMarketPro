@@ -62,7 +62,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye } from "lucide-react";
 
 // Types and Schemas
 interface Country {
@@ -110,6 +110,7 @@ export default function BanksPage() {
   const [loading, setLoading] = useState(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedBank, setSelectedBank] = useState<Bank | null>(null);
   const [bankFilter, setBankFilter] = useState("");
   const [countryFilter, setCountryFilter] = useState("");
@@ -148,6 +149,12 @@ export default function BanksPage() {
   }, [toast]);
   
   // Reset form when opening/closing dialogs
+  useEffect(() => {
+    if (!isAddDialogOpen && !isEditDialogOpen && !isDetailsDialogOpen) {
+      setSelectedBank(null);
+    }
+  }, [isAddDialogOpen, isEditDialogOpen, isDetailsDialogOpen]);
+  
   useEffect(() => {
     if (isEditDialogOpen && selectedBank) {
       form.reset(selectedBank);
@@ -476,16 +483,19 @@ export default function BanksPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                             <DropdownMenuItem onClick={() => { setSelectedBank(bank); setIsDetailsDialogOpen(true); }}>
+                              <Eye className="mr-2 h-4 w-4" /> Details
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => { setSelectedBank(bank); setIsEditDialogOpen(true); }}>
-                              <Pencil /> Edit
+                              <Pencil className="mr-2 h-4 w-4" /> Edit
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleActive(bank)}>
-                              {bank.disabled ? <CheckCircle /> : <Ban />}
+                              {bank.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
                               {bank.disabled ? 'Activate' : 'Deactivate'}
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 /> Delete
+                                <Trash2 className="mr-2 h-4 w-4" /> Delete
                               </DropdownMenuItem>
                             </AlertDialogTrigger>
                           </DropdownMenuContent>
@@ -521,6 +531,59 @@ export default function BanksPage() {
           <BankForm handleSubmit={onEditBankSubmit} onCancel={() => setIsEditDialogOpen(false)} submitButtonText="Save Changes" />
         </DialogContent>
       </Dialog>
+      
+      <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Bank Details: {selectedBank?.bankName}</DialogTitle>
+            <DialogDescription>
+              Viewing full details for {selectedBank?.bankName}.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedBank && (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm max-h-[60vh] overflow-y-auto pr-4">
+                <p className="font-medium text-muted-foreground">Country</p>
+                <p>{countriesMap.get(selectedBank.countryId) || 'N/A'}</p>
+
+                <p className="font-medium text-muted-foreground">SWIFT/BIC</p>
+                <p>{selectedBank.swiftBic}</p>
+                
+                <p className="font-medium text-muted-foreground">Routing Number</p>
+                <p>{selectedBank.routingNumber || 'N/A'}</p>
+
+                <p className="font-medium text-muted-foreground">Address</p>
+                <p>{selectedBank.address}</p>
+                
+                <p className="font-medium text-muted-foreground">Phone</p>
+                <p>{selectedBank.phone}</p>
+
+                <p className="font-medium text-muted-foreground">Email</p>
+                <p>{selectedBank.email}</p>
+
+                <p className="font-medium text-muted-foreground">Website</p>
+                <a href={selectedBank.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{selectedBank.website}</a>
+
+                <p className="font-medium text-muted-foreground">Contact Person</p>
+                <p>{selectedBank.contactPerson}</p>
+                
+                <p className="font-medium text-muted-foreground">Contact Email</p>
+                <p>{selectedBank.contactEmail}</p>
+
+                <p className="font-medium text-muted-foreground">Bank User</p>
+                <p>{selectedBank.bankUser}</p>
+                
+                <p className="font-medium text-muted-foreground">Status</p>
+                <p>{selectedBank.disabled ? "Inactive" : "Active"}</p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+
+      
