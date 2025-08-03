@@ -186,6 +186,29 @@ export default function AccountsPage() {
     return integerPart + decimalPart;
   };
 
+  const formatPhoneNumber = (value: string) => {
+    if (!value) return value;
+    const phoneNumber = value.replace(/[^\d]/g, "");
+    const countryCode = phoneNumber.slice(0, 3);
+    const middle = phoneNumber.slice(3, 7);
+    const last = phoneNumber.slice(7, 11);
+    const extension = phoneNumber.slice(11, 14);
+
+    if (phoneNumber.length > 11) {
+      return `(${countryCode}) ${middle}-${last}-${extension}`;
+    }
+    if (phoneNumber.length > 7) {
+      return `(${countryCode}) ${middle}-${last}`;
+    }
+    if (phoneNumber.length > 3) {
+      return `(${countryCode}) ${middle}`;
+    }
+    if (phoneNumber.length > 0) {
+      return `(${countryCode}`;
+    }
+    return "";
+  };
+
 
   async function onAddAccountSubmit(data: AccountFormValues) {
     try {
@@ -289,13 +312,25 @@ export default function AccountsPage() {
               <FormMessage />
             </FormItem>
           )} />
-          <FormField control={form.control} name="mobilePayment" render={({ field }) => (
-            <FormItem>
-              <FormLabel>Pago Móvil</FormLabel>
-              <FormControl><Input {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
+          <FormField
+            control={form.control}
+            name="mobilePayment"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Pago Móvil</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    onChange={(e) => {
+                      const formatted = formatPhoneNumber(e.target.value);
+                      field.onChange(formatted);
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <FormField
             control={form.control}
             name="balance"
@@ -464,3 +499,5 @@ export default function AccountsPage() {
     </div>
   );
 }
+
+    
