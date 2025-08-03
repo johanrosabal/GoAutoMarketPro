@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils";
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, signOut, User as FirebaseUser } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 interface UserProfile {
   fullName: string;
@@ -60,6 +61,7 @@ export function DashboardHeader() {
   const router = useRouter();
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const isMobile = useIsMobile();
   
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -100,14 +102,6 @@ export function DashboardHeader() {
           <Logo className="h-6 w-6" />
           <span className="font-headline hidden sm:inline-block">Go AutoMarket Pro</span>
         </Link>
-        {userProfile && (
-            <div className="hidden lg:flex items-baseline gap-2 border-l pl-4">
-                <p className="text-sm font-medium leading-none">{userProfile?.fullName}</p>
-                <p className="text-xs text-muted-foreground capitalize">
-                    ({capitalize(userProfile?.role || '')})
-                </p>
-            </div>
-        )}
         <nav id="header-nav" className="hidden md:flex items-center gap-5 text-sm lg:gap-6">
           {filteredNavItems.map(item => (
               <Link
@@ -124,62 +118,77 @@ export function DashboardHeader() {
           ))}
         </nav>
       </div>
-      <div id="header-right-section" className="flex flex-1 items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
-        <form className="ml-auto flex-1 sm:flex-initial">
+      <div id="header-right-section" className="flex flex-1 items-center justify-end gap-4">
+        <form className="flex-1 sm:flex-initial max-w-xs ml-auto">
             <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                 id="header-search-input"
                 type="search"
                 placeholder="Search products..."
-                className="pl-8 sm:w-[300px] md:w-[200px] lg:w-[300px]"
+                className="pl-8 w-full"
                 />
             </div>
         </form>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button id="user-menu-button" variant="ghost" className="relative h-8 w-8 rounded-full">
-              <Avatar className="h-9 w-9">
-                <AvatarImage src={userProfile?.photoURL || `https://placehold.co/100x100.png`} alt={userProfile?.fullName} data-ai-hint="person avatar"/>
-                <AvatarFallback>{initials}</AvatarFallback>
-              </Avatar>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent id="user-menu-dropdown" className="w-56" align="end" forceMount>
-            <DropdownMenuLabel className="font-normal">
-              <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none lg:hidden">{userProfile?.fullName}</p>
-                <p className="text-xs leading-none text-muted-foreground">
-                  {userProfile?.email}
-                </p>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-               <DropdownMenuItem asChild>
-                <Link id="user-menu-profile-link" href="/dashboard/profile">
-                  <User className="mr-2 h-4 w-4" />
-                  <span>Profile</span>
-                </Link>
+         <div className="flex items-center gap-3">
+          {!isMobile && userProfile && (
+             <div className="text-right">
+                <p className="text-sm font-semibold truncate">{userProfile.fullName}</p>
+                <p className="text-xs text-muted-foreground truncate">{userProfile.email}</p>
+             </div>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button id="user-menu-button" variant="ghost" className="relative h-10 w-10 rounded-full">
+                <Avatar className="h-10 w-10">
+                  <AvatarImage src={userProfile?.photoURL || `https://placehold.co/100x100.png`} alt={userProfile?.fullName} data-ai-hint="person avatar"/>
+                  <AvatarFallback>{initials}</AvatarFallback>
+                </Avatar>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent id="user-menu-dropdown" className="w-56" align="end" forceMount>
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex flex-col space-y-1">
+                  {isMobile && userProfile && (
+                    <>
+                      <p className="text-sm font-medium leading-none">{userProfile.fullName}</p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {userProfile.email}
+                      </p>
+                    </>
+                  )}
+                   <p className="text-xs text-muted-foreground capitalize">
+                     Role: {capitalize(userProfile?.role || '')}
+                   </p>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                 <DropdownMenuItem asChild>
+                  <Link id="user-menu-profile-link" href="/dashboard/profile">
+                    <User className="mr-2 h-4 w-4" />
+                    <span>Profile</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem id="user-menu-billing-link">
+                  <CreditCardIcon className="mr-2 h-4 w-4" />
+                  <span>Billing</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link id="user-menu-settings-link" href="/dashboard/settings">
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Settings</span>
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem id="user-menu-logout-button" onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Logout</span>
               </DropdownMenuItem>
-              <DropdownMenuItem id="user-menu-billing-link">
-                <CreditCardIcon className="mr-2 h-4 w-4" />
-                <span>Billing</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link id="user-menu-settings-link" href="/dashboard/settings">
-                  <Settings className="mr-2 h-4 w-4" />
-                  <span>Settings</span>
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem id="user-menu-logout-button" onClick={handleLogout}>
-              <LogOut className="mr-2 h-4 w-4" />
-              <span>Logout</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            </DropdownMenuContent>
+          </DropdownMenu>
+         </div>
       </div>
     </header>
   );
