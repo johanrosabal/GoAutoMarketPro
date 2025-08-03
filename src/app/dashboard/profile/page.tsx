@@ -147,12 +147,12 @@ export default function ProfilePage() {
   }
 
   async function onSubmit(data: ProfileFormValues) {
-    if (!user) return;
-    
-    let photoURL = userProfile?.photoURL;
+    if (!user || !userProfile) return;
+
+    let photoURL = userProfile.photoURL;
 
     try {
-       if (profileImageFile) {
+      if (profileImageFile) {
         const storageRef = ref(storage, `profile-pictures/${user.uid}`);
         await uploadBytes(storageRef, profileImageFile);
         photoURL = await getDownloadURL(storageRef);
@@ -166,19 +166,24 @@ export default function ProfilePage() {
         role: data.role,
         phoneNumbers: data.phoneNumbers,
         photoURL,
-        email: user.email, // Ensure email is preserved
+        email: userProfile.email, // Preserve existing email
+        uid: userProfile.uid,       // Preserve existing UID
       };
 
       await setDoc(userDocRef, updatedProfileData, { merge: true });
-      
-      setUserProfile(prev => prev ? { ...prev, ...updatedProfileData } : null);
+
+      // Update the local state with the complete profile data
+      setUserProfile(updatedProfileData);
+
       toast({ title: "Profile Updated", description: "Your profile has been successfully updated." });
       setIsEditing(false);
       setProfileImageFile(null);
     } catch (error) {
-      toast({ variant: "destructive", title: "Update Failed", description: "Could not update your profile." });
+      console.error("Error updating profile:", error);
+      toast({ variant: "destructive", title: "Update Failed", description: "Could not update your profile. Please try again." });
     }
   }
+
 
   const handleCancel = () => {
     setIsEditing(false);
