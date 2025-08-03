@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -31,6 +31,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 interface Country {
@@ -293,9 +294,15 @@ export default function CountriesPage() {
     }
   }
 
+  const uniqueRegions = useMemo(() => {
+    const regions = new Set(countries.map(c => c.region));
+    return Array.from(regions).sort();
+  }, [countries]);
+
+
   const filteredCountries = countries.filter(country => {
     const countryMatch = country.commonName.toLowerCase().includes(countryFilter.toLowerCase());
-    const regionMatch = country.region.toLowerCase().includes(regionFilter.toLowerCase());
+    const regionMatch = regionFilter ? country.region === regionFilter : true;
     return countryMatch && regionMatch;
   });
 
@@ -441,12 +448,17 @@ export default function CountriesPage() {
                         onChange={(e) => setCountryFilter(e.target.value)}
                         className="max-w-sm"
                     />
-                    <Input 
-                        placeholder="Filter by Region..." 
-                        value={regionFilter}
-                        onChange={(e) => setRegionFilter(e.target.value)}
-                        className="max-w-sm"
-                    />
+                    <Select value={regionFilter} onValueChange={(value) => setRegionFilter(value === "all" ? "" : value)}>
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="Filter by Region..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Regions</SelectItem>
+                            {uniqueRegions.map(region => (
+                                <SelectItem key={region} value={region}>{region}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </div>
             </div>
         </CardHeader>
@@ -562,5 +574,3 @@ export default function CountriesPage() {
     </div>
   );
 }
-
-    
