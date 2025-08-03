@@ -134,7 +134,7 @@ export function DashboardHeader() {
           {!isMobile && userProfile && (
              <div className="text-right">
                 <p className="text-sm font-semibold truncate">{userProfile.fullName}</p>
-                <p className="text-xs text-muted-foreground truncate">{userProfile.email}</p>
+                <p className="text-xs text-muted-foreground truncate">{capitalize(userProfile.role)}</p>
              </div>
           )}
           <DropdownMenu>
@@ -149,15 +149,11 @@ export function DashboardHeader() {
             <DropdownMenuContent id="user-menu-dropdown" className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  {isMobile && userProfile && (
-                    <>
-                      <p className="text-sm font-medium leading-none">{userProfile.fullName}</p>
-                      <p className="text-xs leading-none text-muted-foreground">
-                        {userProfile.email}
-                      </p>
-                    </>
-                  )}
-                   <p className="text-xs text-muted-foreground capitalize">
+                    <p className="text-sm font-medium leading-none">{userProfile?.fullName}</p>
+                    <p className="text-xs leading-none text-muted-foreground">
+                    {userProfile?.email}
+                    </p>
+                   <p className="text-xs text-muted-foreground capitalize pt-1">
                      Role: {capitalize(userProfile?.role || '')}
                    </p>
                 </div>
