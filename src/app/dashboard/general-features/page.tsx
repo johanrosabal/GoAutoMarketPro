@@ -59,7 +59,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge, Palette, Cog, Calendar, Users, Fuel, Car, Wrench, MapPin, Sparkles, Wind, Thermometer, Speaker, type LucideIcon, icons as lucideIcons, GaugeCircle, Paintbrush, Settings, UsersRound, CarFront, CarTaxiFront, Truck, Bike, Ship, Plane, AirVent, Sun, Moon, Snowflake, Battery, BatteryCharging, Bluetooth, Usb, Siren, Key, Lock, Unlock, Shield, ShieldCheck, Camera, Video, Volume2, Mic, Radio } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge, Palette, Cog, Calendar, Users, Fuel, Car, Wrench, MapPin, Sparkles, Wind, Thermometer, Speaker, type LucideIcon, icons as lucideIcons, GaugeCircle, Paintbrush, Settings, UsersRound, CarFront, CarTaxiFront, Truck, Bike, Ship, Plane, AirVent, Sun, Moon, Snowflake, Battery, BatteryCharging, Bluetooth, Usb, Siren, Key, Lock, Unlock, Shield, ShieldCheck, Camera, Video, Volume2, Mic, Radio, Eye } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -473,6 +473,7 @@ export default function GeneralFeaturesPage() {
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedFeature, setSelectedFeature] = useState<VehicleFeature | null>(null);
   const { toast } = useToast();
 
@@ -552,6 +553,16 @@ export default function GeneralFeaturesPage() {
         default: return fieldType;
     }
   }
+
+  const getMaskTypeLabel = (maskType: VehicleFeature['maskType']) => {
+    switch (maskType) {
+      case 'numeric': return 'Numérica';
+      case 'alphanumeric_8': return 'Alfanumérica (8 caracteres)';
+      case 'none':
+      default:
+        return 'Ninguna';
+    }
+  };
 
 
   async function onSubmit(data: FeatureFormValues) {
@@ -708,6 +719,9 @@ export default function GeneralFeaturesPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                             <DropdownMenuItem onClick={() => { setSelectedFeature(feature); setIsDetailsDialogOpen(true); }}>
+                              <Eye className="mr-2 h-4 w-4" /> Ver Detalles
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => { setSelectedFeature(feature); setIsFormDialogOpen(true); }}>
                               <Pencil className="mr-2 h-4 w-4" /> Editar
                             </DropdownMenuItem>
@@ -743,6 +757,77 @@ export default function GeneralFeaturesPage() {
           </Table>
         </CardContent>
       </Card>
+      
+      <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
+          <DialogContent className="sm:max-w-2xl">
+              <DialogHeader>
+                  <DialogTitle>Detalles de la Característica</DialogTitle>
+                  <DialogDescription>Viendo detalles para <span className="font-bold">{selectedFeature?.name}</span>.</DialogDescription>
+              </DialogHeader>
+               {selectedFeature && (
+                <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-4">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                      <p className="font-medium text-muted-foreground">Nombre</p>
+                      <p>{selectedFeature.name}</p>
+                      <p className="font-medium text-muted-foreground">Descripción</p>
+                      <p>{selectedFeature.description || 'N/A'}</p>
+                      <p className="font-medium text-muted-foreground">Icono</p>
+                      <p>{selectedFeature.icon || 'N/A'}</p>
+                      <p className="font-medium text-muted-foreground">Tipo de Campo</p>
+                      <p>{getFieldTypeLabel(selectedFeature.fieldType)}</p>
+                       {selectedFeature.fieldType === 'RADIO' && (
+                         <>
+                           <p className="font-medium text-muted-foreground">Grupo de Radio</p>
+                           <p>{selectedFeature.group || 'N/A'}</p>
+                         </>
+                       )}
+                       {selectedFeature.fieldType === 'TEXT' && (
+                         <>
+                           <p className="font-medium text-muted-foreground">Tipo de Máscara</p>
+                           <p>{getMaskTypeLabel(selectedFeature.maskType)}</p>
+                         </>
+                       )}
+                      <p className="font-medium text-muted-foreground">Estado</p>
+                      <p>{selectedFeature.disabled ? 'Inactiva' : 'Activa'}</p>
+                  </div>
+
+                  {(selectedFeature.fieldType.startsWith('SELECT') || selectedFeature.fieldType === 'RADIO') && selectedFeature.optionGroups && selectedFeature.optionGroups.length > 0 && (
+                    <div>
+                      <Separator className="my-2"/>
+                      <h4 className="font-medium text-sm mb-2">Opciones</h4>
+                      <ul className="list-disc pl-5 text-sm space-y-1">
+                        {selectedFeature.optionGroups.map((group, groupIndex) => (
+                           <React.Fragment key={groupIndex}>
+                              {group.label && <li className="font-semibold list-none -ml-5 mt-2">{group.label}</li>}
+                               {group.options.map((option, optionIndex) => (
+                                 <li key={optionIndex} className={group.label ? "ml-4" : ""}>{option.value}</li>
+                               ))}
+                           </React.Fragment>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div>
+                    <Separator className="my-2"/>
+                    <h4 className="font-medium text-sm mb-2">Aplicable a Tipos de Vehículo</h4>
+                    <div className="flex flex-wrap gap-1">
+                      {selectedFeature.applicableVehicleTypeIds.length > 0 ? (
+                        selectedFeature.applicableVehicleTypeIds.map(id => (
+                          <Badge key={id} variant="secondary">{vehicleTypesMap.get(id) || id}</Badge>
+                        ))
+                      ) : (
+                        <p className="text-sm text-muted-foreground">No asignado a ningún tipo de vehículo.</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+              <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Cerrar</Button>
+              </DialogFooter>
+          </DialogContent>
+      </Dialog>
     </div>
   );
 }
