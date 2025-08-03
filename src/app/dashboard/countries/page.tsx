@@ -1,7 +1,10 @@
 
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,6 +25,9 @@ import { MoreHorizontal, PlusCircle, Upload, Download } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+
 
 interface Country {
     id: string;
@@ -35,7 +41,7 @@ interface Country {
     mainLanguage: string;
 }
 
-const mockCountries: Country[] = [
+const initialCountries: Country[] = [
     {
         id: "1",
         commonName: "Costa Rica",
@@ -82,10 +88,39 @@ const mockCountries: Country[] = [
     },
 ];
 
+const countryFormSchema = z.object({
+  commonName: z.string().min(1, "Common name is required."),
+  officialName: z.string().min(1, "Official name is required."),
+  region: z.string().min(1, "Region is required."),
+  isoCodeNumeric: z.string().min(1, "Numeric ISO code is required."),
+  isoCodeAlpha2: z.string().min(2, "Alpha-2 ISO code must be 2 characters.").max(2, "Alpha-2 ISO code must be 2 characters."),
+  currencyName: z.string().min(1, "Currency name is required."),
+  currencySymbol: z.string().min(1, "Currency symbol is required."),
+  mainLanguage: z.string().min(1, "Main language is required."),
+});
+
+type CountryFormValues = z.infer<typeof countryFormSchema>;
+
+
 export default function CountriesPage() {
+  const [countries, setCountries] = useState<Country[]>(initialCountries);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const form = useForm<CountryFormValues>({
+    resolver: zodResolver(countryFormSchema),
+    defaultValues: {
+      commonName: "",
+      officialName: "",
+      region: "",
+      isoCodeNumeric: "",
+      isoCodeAlpha2: "",
+      currencyName: "",
+      currencySymbol: "",
+      mainLanguage: "",
+    },
+  });
 
   const handleExport = () => {
     try {
@@ -95,7 +130,7 @@ export default function CountriesPage() {
         "currencySymbol", "mainLanguage"
       ];
       
-      const rows = mockCountries.map(country => 
+      const rows = countries.map(country => 
         [
           country.id,
           `"${country.commonName.replace(/"/g, '""')}"`,
@@ -151,25 +186,25 @@ export default function CountriesPage() {
             }
             
             const headers = lines[0].split(',').map(h => h.trim());
-            const data = lines.slice(1).map(line => {
+            const importedData: Country[] = lines.slice(1).map((line, index) => {
                 const values = line.split(',');
-                return headers.reduce((obj, header, index) => {
+                const countryObject = headers.reduce((obj, header, index) => {
                     const value = values[index];
                     (obj as any)[header] = value ? value.trim().replace(/"/g, '') : '';
                     return obj;
-                }, {});
+                }, {} as any);
+                countryObject.id = `imported-${Date.now()}-${index}`;
+                return countryObject as Country;
             });
 
-            console.log("Imported data:", data); // For now, just log it
-            // Here you would typically update the state: setMockCountries(prev => [...prev, ...newData]);
+            setCountries(prev => [...prev, ...importedData]);
             
-            toast({ title: "Import Successful", description: `${data.length} countries imported.` });
+            toast({ title: "Import Successful", description: `${importedData.length} countries imported.` });
 
         } catch (error) {
              console.error("Failed to parse CSV:", error);
              toast({ variant: "destructive", title: "Import Failed", description: "Could not parse the CSV file." });
         } finally {
-            // Reset file input so the same file can be selected again
             if(fileInputRef.current) {
                 fileInputRef.current.value = "";
             }
@@ -177,6 +212,17 @@ export default function CountriesPage() {
     };
     reader.readAsText(file);
   };
+
+  function onAddCountrySubmit(data: CountryFormValues) {
+    const newCountry: Country = {
+        id: `manual-${Date.now()}`,
+        ...data,
+    };
+    setCountries(prev => [...prev, newCountry]);
+    toast({ title: "Country Added", description: `${data.commonName} has been added.` });
+    setIsAddDialogOpen(false);
+    form.reset();
+  }
 
 
   return (
@@ -196,9 +242,83 @@ export default function CountriesPage() {
             <Button id="export-countries-button" variant="outline" onClick={handleExport}>
                 <Download className="mr-2 h-4 w-4" /> Export
             </Button>
-            <Button id="add-country-button">
-            <PlusCircle className="mr-2 h-4 w-4" /> Add Country
-            </Button>
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+              <DialogTrigger asChild>
+                <Button id="add-country-button">
+                  <PlusCircle className="mr-2 h-4 w-4" /> Add Country
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Add New Country</DialogTitle>
+                  <DialogDescription>Enter the details for the new country.</DialogDescription>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onAddCountrySubmit)} className="grid gap-4 py-4">
+                    <FormField control={form.control} name="commonName" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Common Name</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}/>
+                     <FormField control={form.control} name="officialName" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Official Name</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}/>
+                     <FormField control={form.control} name="region" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Region</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}/>
+                     <FormField control={form.control} name="isoCodeNumeric" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>ISO Numeric</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}/>
+                     <FormField control={form.control} name="isoCodeAlpha2" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>ISO Alpha-2</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}/>
+                     <FormField control={form.control} name="currencyName" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Currency Name</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}/>
+                     <FormField control={form.control} name="currencySymbol" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Currency Symbol</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}/>
+                    <FormField control={form.control} name="mainLanguage" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Main Language</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}/>
+                    <DialogFooter>
+                      <Button type="button" variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
+                      <Button type="submit">Save Country</Button>
+                    </DialogFooter>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
         </div>
       </div>
 
@@ -222,7 +342,7 @@ export default function CountriesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-                {mockCountries.map(country => (
+                {countries.map(country => (
                   <TableRow key={country.id} id={`country-row-${country.id}`}>
                     <TableCell>
                         <p className="font-medium">{country.commonName}</p>
