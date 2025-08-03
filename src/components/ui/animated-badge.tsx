@@ -14,33 +14,25 @@ interface AnimatedBadgeProps {
 
 export function AnimatedBadge({ baseText, animatedMessages, bgColor, textColor }: AnimatedBadgeProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [currentText, setCurrentText] = useState(baseText);
-  const [isFading, setIsFading] = useState(false);
-
+  const [isAnimating, setIsAnimating] = useState(false);
+  
   const messages = [baseText, ...animatedMessages].filter(Boolean) as string[];
 
   useEffect(() => {
-    if (messages.length <= 1) {
-        setCurrentText(baseText);
-        return;
-    };
+    if (messages.length <= 1) return;
 
     const interval = setInterval(() => {
-      setIsFading(true);
+      setIsAnimating(true);
       setTimeout(() => {
         setCurrentIndex((prevIndex) => (prevIndex + 1) % messages.length);
-        setIsFading(false);
-      }, 500); // fade duration
-    }, 3000); // display duration
+        setIsAnimating(false);
+      }, 500); // Animation duration should match transition duration
+    }, 3000); // Time each message is displayed
 
     return () => clearInterval(interval);
-  }, [messages, baseText]);
-
-  useEffect(() => {
-    if (messages.length > 0) {
-      setCurrentText(messages[currentIndex]);
-    }
-  }, [currentIndex, messages]);
+  }, [messages.length]);
+  
+  const currentText = messages[currentIndex];
 
   return (
     <Badge
@@ -49,15 +41,27 @@ export function AnimatedBadge({ baseText, animatedMessages, bgColor, textColor }
         textColor,
         `hover:${bgColor}`,
         `hover:${textColor}`,
-        'transition-opacity',
-        'duration-500',
-        { 'opacity-0': isFading, 'opacity-100': !isFading }
+        'relative h-6 w-24 flex items-center justify-center overflow-hidden'
       )}
     >
-      <span style={{ display: 'inline-block', minWidth: '3rem', textAlign: 'center' }}>
-        {currentText}
-      </span>
+        <span
+          key={currentIndex}
+          className={cn(
+            "absolute transition-transform duration-500 ease-in-out",
+            isAnimating ? "-translate-y-6" : "translate-y-0"
+          )}
+        >
+          {currentText}
+        </span>
+        <span
+          key={currentIndex + 1}
+          className={cn(
+            "absolute transition-transform duration-500 ease-in-out",
+             isAnimating ? "translate-y-0" : "translate-y-6"
+          )}
+        >
+          {messages[(currentIndex + 1) % messages.length]}
+        </span>
     </Badge>
   );
 }
-
