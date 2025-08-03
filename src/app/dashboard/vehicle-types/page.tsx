@@ -58,7 +58,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace, Ban, CheckCircle } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace, Ban, CheckCircle, Eye } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
 
 // Types and Schemas
 interface VehicleType {
@@ -183,6 +184,7 @@ export default function VehicleTypesPage() {
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<VehicleType | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -213,22 +215,23 @@ export default function VehicleTypesPage() {
 
   // Reset form and states when dialog closes or selection changes
   useEffect(() => {
-    if (!isFormDialogOpen) {
+    if (!isFormDialogOpen && !isDetailsDialogOpen) {
       setSelectedType(null);
-      form.reset({ name: "", description: "" });
-      setImageFile(null);
-      setImagePreview(null);
-    } else if (selectedType) {
+    }
+
+    if (isFormDialogOpen && selectedType) {
       form.reset({
         name: selectedType.name,
         description: selectedType.description,
       });
       setImagePreview(selectedType.imageUrl);
-    } else {
+    } else if (!selectedType) {
       form.reset({ name: "", description: "" });
       setImagePreview(null);
+      setImageFile(null);
     }
-  }, [isFormDialogOpen, selectedType, form]);
+  }, [isFormDialogOpen, isDetailsDialogOpen, selectedType, form]);
+
 
   const filteredTypes = useMemo(() => {
     return vehicleTypes.filter(type => 
@@ -377,7 +380,7 @@ export default function VehicleTypesPage() {
         </Dialog>
       </div>
 
-      <Card id="type-list-card">
+      <Card id="type-list-card" className="w-full">
         <CardHeader>
           <div className="flex justify-between items-center">
             <div>
@@ -462,6 +465,9 @@ export default function VehicleTypesPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                             <DropdownMenuItem onClick={() => { setSelectedType(type); setIsDetailsDialogOpen(true); }}>
+                              <Eye className="mr-2 h-4 w-4" /> Details
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => { setSelectedType(type); setIsFormDialogOpen(true); }}>
                               <Pencil className="mr-2 h-4 w-4" /> Edit
                             </DropdownMenuItem>
@@ -497,6 +503,45 @@ export default function VehicleTypesPage() {
           </Table>
         </CardContent>
       </Card>
+      
+      <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Vehicle Type Details</DialogTitle>
+            <DialogDescription>
+              Viewing full details for {selectedType?.name}.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedType && (
+            <div className="space-y-4">
+                <div className="rounded-lg border overflow-hidden">
+                    <Image
+                        src={selectedType.imageUrl || 'https://placehold.co/400x300.png?text=No+Image'}
+                        alt={`${selectedType.name} image`}
+                        width={400}
+                        height={300}
+                        className="w-full h-auto object-contain"
+                        data-ai-hint="vehicle type"
+                    />
+                </div>
+                 <Separator />
+                <div className="grid grid-cols-3 gap-x-4 gap-y-2 text-sm">
+                    <p className="font-medium text-muted-foreground col-span-1">Name</p>
+                    <p className="col-span-2">{selectedType.name}</p>
+                    
+                    <p className="font-medium text-muted-foreground col-span-1">Description</p>
+                    <p className="col-span-2">{selectedType.description}</p>
+                    
+                    <p className="font-medium text-muted-foreground col-span-1">Status</p>
+                    <p className="col-span-2">{selectedType.disabled ? "Inactive" : "Active"}</p>
+                </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
