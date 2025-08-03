@@ -20,15 +20,13 @@ interface OptionGroup {
 
 interface FeatureFieldPreviewProps {
   name: string;
-  fieldType: 'TEXT' | 'SELECT' | 'CHECKBOX' | 'RADIO';
+  fieldType: 'TEXT' | 'SELECT_SIMPLE' | 'SELECT_GROUPED' | 'CHECKBOX' | 'RADIO';
   optionGroups?: OptionGroup[];
   icon?: string;
 }
 
 const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldType'], optionGroups: FeatureFieldPreviewProps['optionGroups']) => {
     const fieldId = `preview-${name.replace(/\s+/g, '-').toLowerCase()}`;
-    const hasGroups = optionGroups && optionGroups.length > 0 && optionGroups.some(g => g.label);
-    const allOptions = optionGroups?.flatMap(g => g.options) || [];
     
     switch (fieldType) {
         case 'TEXT':
@@ -38,7 +36,8 @@ const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldTyp
                     <Input id={fieldId} type="text" placeholder={`Ej: 99,000`} disabled />
                 </div>
             );
-        case 'SELECT':
+        case 'SELECT_SIMPLE':
+        case 'SELECT_GROUPED':
             return (
                 <div className="space-y-2 text-left w-full">
                     <Label htmlFor={fieldId}>{name}</Label>
