@@ -59,7 +59,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge, Palette, Cog, Calendar, Users, Fuel, Car, Wrench, MapPin, Sparkles, Wind, Thermometer, Speaker, type LucideIcon, icons as lucideIcons } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge, Palette, Cog, Calendar, Users, Fuel, Car, Wrench, MapPin, Sparkles, Wind, Thermometer, Speaker, type LucideIcon, icons as lucideIcons, GaugeCircle, Paintbrush, Settings, UsersRound, GasPump, CarFront, CarTaxiFront, Truck, Bike, Motorcycle, Ship, Plane, AirVent, Sun, Moon, Snowflake, Battery, BatteryCharging, Bluetooth, Usb, Siren, Key, Lock, Unlock, Shield, ShieldCheck, Camera, Video, Volume2, Mic, Radio } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
 
@@ -111,11 +111,50 @@ interface VehicleFeature extends FeatureFormValues {
 
 
 const iconList: { name: keyof typeof lucideIcons, icon: LucideIcon }[] = [
-    { name: 'Gauge', icon: Gauge }, { name: 'Palette', icon: Palette }, { name: 'Cog', icon: Cog },
-    { name: 'Calendar', icon: Calendar }, { name: 'Users', icon: Users }, { name: 'Fuel', icon: Fuel },
-    { name: 'Car', icon: Car }, { name: 'Wrench', icon: Wrench }, { name: 'MapPin', icon: MapPin },
-    { name: 'Sparkles', icon: Sparkles }, { name: 'Wind', icon: Wind }, { name: 'Thermometer', icon: Thermometer },
+    { name: 'Car', icon: Car },
+    { name: 'CarFront', icon: CarFront },
+    { name: 'CarTaxiFront', icon: CarTaxiFront },
+    { name: 'Truck', icon: Truck },
+    { name: 'Bike', icon: Bike },
+    { name: 'Motorcycle', icon: Motorcycle },
+    { name: 'Ship', icon: Ship },
+    { name: 'Plane', icon: Plane },
+    { name: 'Cog', icon: Cog },
+    { name: 'Settings', icon: Settings },
+    { name: 'Wrench', icon: Wrench },
+    { name: 'Gauge', icon: Gauge },
+    { name: 'GaugeCircle', icon: GaugeCircle },
+    { name: 'Palette', icon: Palette },
+    { name: 'Paintbrush', icon: Paintbrush },
+    { name: 'Fuel', icon: Fuel },
+    { name: 'GasPump', icon: GasPump },
+    { name: 'Battery', icon: Battery },
+    { name: 'BatteryCharging', icon: BatteryCharging },
+    { name: 'Wind', icon: Wind },
+    { name: 'AirVent', icon: AirVent },
+    { name: 'Thermometer', icon: Thermometer },
+    { name: 'Sun', icon: Sun },
+    { name: 'Moon', icon: Moon },
+    { name: 'Snowflake', icon: Snowflake },
+    { name: 'Calendar', icon: Calendar },
+    { name: 'Users', icon: Users },
+    { name: 'UsersRound', icon: UsersRound },
+    { name: 'MapPin', icon: MapPin },
+    { name: 'Sparkles', icon: Sparkles },
     { name: 'Speaker', icon: Speaker },
+    { name: 'Volume2', icon: Volume2 },
+    { name: 'Mic', icon: Mic },
+    { name: 'Radio', icon: Radio },
+    { name: 'Bluetooth', icon: Bluetooth },
+    { name: 'Usb', icon: Usb },
+    { name: 'Siren', icon: Siren },
+    { name: 'Key', icon: Key },
+    { name: 'Lock', icon: Lock },
+    { name: 'Unlock', icon: Unlock },
+    { name: 'Shield', icon: Shield },
+    { name: 'ShieldCheck', icon: ShieldCheck },
+    { name: 'Camera', icon: Camera },
+    { name: 'Video', icon: Video },
 ];
 
 const IconSelector = ({ value, onChange }: { value?: string, onChange: (value: string) => void }) => {
