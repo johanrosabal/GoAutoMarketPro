@@ -15,75 +15,78 @@ interface FeatureFieldPreviewProps {
   icon?: string;
 }
 
+const renderField = (name: string, fieldType: FeatureFieldPreviewProps['fieldType'], options: FeatureFieldPreviewProps['options']) => {
+    const fieldId = `preview-${name.replace(/\s+/g, '-').toLowerCase()}`;
+    const validOptions = options?.filter(opt => opt && opt.value && opt.value.trim() !== "") || [];
+    
+    switch (fieldType) {
+        case 'TEXT':
+        return (
+            <div className="space-y-2 text-left">
+                <Label htmlFor={fieldId}>{name}</Label>
+                <Input id={fieldId} type="text" placeholder={`Ej: 99,000`} disabled />
+            </div>
+        );
+        case 'SELECT':
+        return (
+            <div className="space-y-2 text-left">
+                <Label htmlFor={fieldId}>{name}</Label>
+                <Select disabled>
+                    <SelectTrigger id={fieldId}>
+                    <SelectValue placeholder={`Select ${name}`} />
+                    </SelectTrigger>
+                    {validOptions.length > 0 && (
+                        <SelectContent>
+                            {validOptions.map((option, index) => (
+                                <SelectItem key={index} value={option.value}>{option.value}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    )}
+                </Select>
+            </div>
+        );
+        case 'CHECKBOX':
+        return (
+            <div className="flex items-center space-x-2 pt-4">
+                <Checkbox id={fieldId} disabled />
+                <Label htmlFor={fieldId}>{name}</Label>
+            </div>
+        );
+        case 'RADIO':
+        return (
+            <div className="space-y-2 text-left">
+                <Label>{name}</Label>
+                {validOptions.length > 0 ? (
+                    <RadioGroup id={fieldId} disabled className="pl-2 pt-2">
+                        {validOptions.map((option, index) => (
+                            <div key={index} className="flex items-center space-x-2">
+                                <RadioGroupItem value={option.value} id={`${fieldId}-${index}`} />
+                                <Label htmlFor={`${fieldId}-${index}`}>{option.value}</Label>
+                            </div>
+                        ))}
+                    </RadioGroup>
+                ) : (
+                    <p className="text-sm text-muted-foreground pt-2">Add options to see radio buttons</p>
+                )}
+            </div>
+        );
+        default:
+        return null;
+    }
+}
+
+
 export function FeatureFieldPreview({ name, fieldType, options = [], icon }: FeatureFieldPreviewProps) {
-  const fieldId = `preview-${name.replace(/\s+/g, '-').toLowerCase()}`;
-  const validOptions = options.filter(opt => opt && opt.value && opt.value.trim() !== "");
   const Icon = icon ? (icons[icon as keyof typeof icons] as LucideIcon) : null;
 
-  switch (fieldType) {
-    case 'TEXT':
-      return (
-        <div className="w-full max-w-sm space-y-2 text-left">
-          <Label htmlFor={fieldId} className="flex items-center gap-2">
-            {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
-            <span>{name}</span>
-          </Label>
-          <Input id={fieldId} type="text" placeholder={`Ej: 99,000`} disabled />
+  return (
+    <div className="flex w-full max-w-md items-start gap-4">
+        <div className="flex-shrink-0 pt-1">
+            {Icon && <Icon className="h-10 w-10 text-muted-foreground" />}
         </div>
-      );
-    case 'SELECT':
-      return (
-        <div className="w-full max-w-sm space-y-2 text-left">
-          <Label htmlFor={fieldId} className="flex items-center gap-2">
-            {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
-            <span>{name}</span>
-          </Label>
-          <Select disabled>
-            <SelectTrigger id={fieldId}>
-              <SelectValue placeholder={`Select ${name}`} />
-            </SelectTrigger>
-            {validOptions.length > 0 && (
-                <SelectContent>
-                    {validOptions.map((option, index) => (
-                        <SelectItem key={index} value={option.value}>{option.value}</SelectItem>
-                    ))}
-                </SelectContent>
-            )}
-          </Select>
+        <div className="flex-grow">
+           {renderField(name, fieldType, options)}
         </div>
-      );
-    case 'CHECKBOX':
-      return (
-        <div className="flex items-center space-x-2">
-          <Checkbox id={fieldId} disabled />
-          <Label htmlFor={fieldId} className="flex items-center gap-2">
-            {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
-            <span>{name}</span>
-          </Label>
-        </div>
-      );
-    case 'RADIO':
-      return (
-        <div className="w-full max-w-sm space-y-2 text-left">
-            <Label className="flex items-center gap-2 mb-2">
-                {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
-                <span>{name}</span>
-            </Label>
-            {validOptions.length > 0 ? (
-                <RadioGroup id={fieldId} disabled className="pl-6">
-                    {validOptions.map((option, index) => (
-                         <div key={index} className="flex items-center space-x-2">
-                            <RadioGroupItem value={option.value} id={`${fieldId}-${index}`} />
-                            <Label htmlFor={`${fieldId}-${index}`}>{option.value}</Label>
-                        </div>
-                    ))}
-                </RadioGroup>
-            ) : (
-                <p className="text-sm text-muted-foreground pl-6">Add options to see radio buttons</p>
-            )}
-        </div>
-      );
-    default:
-      return null;
-  }
+    </div>
+  );
 }
