@@ -20,25 +20,25 @@ export function FeatureFieldPreview({ name, fieldType, options = [], icon }: Fea
   const validOptions = options.filter(opt => opt.value.trim() !== "");
   const Icon = icon ? (icons[icon as keyof typeof icons] as LucideIcon) : null;
 
-  const renderLabel = () => (
-    <Label htmlFor={fieldId} className="flex items-center gap-2">
+  const renderLabelContent = () => (
+    <>
         {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
         {name}
-    </Label>
+    </>
   );
 
   switch (fieldType) {
     case 'TEXT':
       return (
         <div className="w-full max-w-sm space-y-2 text-left">
-          {renderLabel()}
+          <Label htmlFor={fieldId} className="flex items-center gap-2">{renderLabelContent()}</Label>
           <Input id={fieldId} type="text" placeholder={`Ej: 99,000`} disabled />
         </div>
       );
     case 'SELECT':
       return (
         <div className="w-full max-w-sm space-y-2 text-left">
-          {renderLabel()}
+          <Label htmlFor={fieldId} className="flex items-center gap-2">{renderLabelContent()}</Label>
           <Select disabled>
             <SelectTrigger id={fieldId}>
               <SelectValue placeholder={`Select ${name}`} />
@@ -57,13 +57,13 @@ export function FeatureFieldPreview({ name, fieldType, options = [], icon }: Fea
       return (
         <div className="flex items-center space-x-2">
           <Checkbox id={fieldId} disabled />
-          {renderLabel()}
+          <Label htmlFor={fieldId} className="flex items-center gap-2">{renderLabelContent()}</Label>
         </div>
       );
     case 'RADIO':
       return (
         <div className="w-full max-w-sm space-y-2 text-left">
-            {renderLabel()}
+            <Label className="flex items-center gap-2 mb-2">{renderLabelContent()}</Label>
             {validOptions.length > 0 ? (
                 <RadioGroup id={fieldId} disabled>
                     {validOptions.map((option, index) => (
