@@ -8,8 +8,8 @@ export default function DashboardLayout({
   return (
     <div id="dashboard-layout" className="min-h-screen">
       <DashboardHeader />
-      <main id="dashboard-main-content" className="p-4 sm:p-6 lg:p-8">
-        <div className="mx-auto max-w-screen-2xl">{children}</div>
+      <main id="dashboard-main-content" className="mx-auto w-full max-w-screen-2xl p-4 sm:p-6 lg:p-8">
+        {children}
       </main>
     </div>
   );
