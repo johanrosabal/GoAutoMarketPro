@@ -12,6 +12,7 @@ Welcome to Go AutoMarket Pro, the ultimate marketplace for vehicles, parts, and 
   - [Authentication](#authentication)
   - [User Profiles](#user-profiles)
   - [Dashboard](#dashboard)
+  - [User Roles](#user-roles)
 - [Firebase Integration](#firebase-integration)
 
 ## Project Overview
@@ -102,6 +103,18 @@ The dashboard is the central hub for authenticated users. The navigation and con
 
 - **Role-Based Access:** Navigation links in the header are dynamically rendered based on the user's role, ensuring they only see relevant sections (e.g., "Vehicles" for sellers, "Manage Users" for agencies).
 - **Core Pages:** Includes a main dashboard overview, vehicles management, settings, and the user profile page.
+
+### User Roles
+
+The application uses a role-based access control system to tailor the user experience. The available roles are:
+
+| Role                 | Description                                           |
+| :------------------- | :---------------------------------------------------- |
+| `buyer`              | Can browse and purchase vehicles, parts, and services.|
+| `seller`             | Can list vehicles and parts for sale.                 |
+| `agency`             | Can manage multiple sellers and their listings.       |
+| `service_provider`   | Can offer automotive services like repairs and detailing. |
+
 
 ## Firebase Integration
 
