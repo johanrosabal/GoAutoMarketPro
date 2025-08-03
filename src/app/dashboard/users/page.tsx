@@ -26,12 +26,20 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 
+interface PhoneNumber {
+  number: string;
+  isPrimary: boolean;
+  isWhatsApp: boolean;
+}
+
 interface User {
   id: string;
   fullName: string;
+  nickname?: string;
   email: string;
   role: string;
   photoURL?: string;
+  phoneNumbers?: PhoneNumber[];
 }
 
 export default function UsersPage() {
@@ -87,6 +95,8 @@ export default function UsersPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>User</TableHead>
+                <TableHead className="hidden lg:table-cell">Nickname</TableHead>
+                <TableHead className="hidden md:table-cell">Primary Phone</TableHead>
                 <TableHead className="hidden md:table-cell">Role</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
@@ -106,6 +116,8 @@ export default function UsersPage() {
                         </div>
                       </div>
                     </TableCell>
+                    <TableCell className="hidden lg:table-cell"><Skeleton className="h-4 w-[100px]" /></TableCell>
+                    <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-[120px]" /></TableCell>
                     <TableCell className="hidden md:table-cell">
                       <Skeleton className="h-6 w-[80px] rounded-full" />
                     </TableCell>
@@ -115,7 +127,9 @@ export default function UsersPage() {
                   </TableRow>
                 ))
               ) : (
-                users.map(user => (
+                users.map(user => {
+                  const primaryPhone = user.phoneNumbers?.find(p => p.isPrimary)?.number;
+                  return (
                   <TableRow key={user.id} id={`user-row-${user.id}`}>
                     <TableCell>
                       <div className="flex items-center gap-4">
@@ -129,6 +143,8 @@ export default function UsersPage() {
                         </div>
                       </div>
                     </TableCell>
+                    <TableCell className="hidden lg:table-cell">{user.nickname || 'N/A'}</TableCell>
+                    <TableCell className="hidden md:table-cell">{primaryPhone || 'N/A'}</TableCell>
                     <TableCell className="hidden md:table-cell">
                       <Badge variant="outline">{capitalize(user.role)}</Badge>
                     </TableCell>
@@ -153,7 +169,8 @@ export default function UsersPage() {
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -162,3 +179,4 @@ export default function UsersPage() {
     </div>
   );
 }
+
