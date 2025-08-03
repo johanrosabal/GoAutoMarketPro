@@ -127,7 +127,7 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPr
             <FormItem>
                 <FormLabel>Brand Logo</FormLabel>
                 <FormControl>
-                    <>
+                    <div>
                         <Input 
                             id="logo-upload" 
                             type="file" 
@@ -180,7 +180,7 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPr
                                 </div>
                             </div>
                         )}
-                    </>
+                    </div>
                 </FormControl>
                 <FormMessage />
             </FormItem>
@@ -466,3 +466,5 @@ export default function BrandsPage() {
     </div>
   );
 }
+
+    
