@@ -115,7 +115,7 @@ For administrators, a comprehensive set of management pages are available under 
 -   **Accounts (`/dashboard/accounts`)**: Manage individual bank accounts, linking them to a specific bank and defining currency, balance, and account details.
 -   **Brands (`/dashboard/brands`)**: Manage vehicle brands, including their name, logo (uploaded to Firebase Storage), and country of origin.
 -   **Vehicle Types (`/dashboard/vehicle-types`)**: Define different classes of vehicles (e.g., Sedan, SUV, Truck). Each type has a name, description, and a representative image.
--   **Models (`/dashboard/models`)**: Link brands with vehicle types to create specific models (e.g., Toyota Corolla, Ford F-150).
+-   **Models (`/dashboard/models`)**: Link brands with vehicle types to create specific models (e.g., Toyota Corolla, Ford F-150). Includes a start year for the model.
 -   **General Features (`/dashboard/general-features`)**: Create custom dynamic fields for vehicle listings. Define a feature's name, field type (text, select, checkbox, radio), an optional icon, and assign it to applicable vehicle types. Allows for hierarchical option groups for select and radio fields.
 -   **Additional Features (`/dashboard/additional-features`)**: Manage categories of optional features (e.g., Security, Comfort) and the specific features within each category (e.g., ABS Brakes, Sunroof).
 -   **Special Tags (`/dashboard/special-tags`)**: Create and manage descriptive tags (e.g., Urgent, New) that can be applied to vehicle listings. Tags can have custom colors and animated text effects.
@@ -248,6 +248,7 @@ Firebase is at the core of the backend functionality.
 | `name`        | string             | The name of the model (e.g., "Corolla", "F-150").                              |
 | `brandId`     | string             | The ID of the brand this model belongs to (from `brands` collection).          |
 | `vehicleTypeId` | string           | The ID of the vehicle type this model belongs to (from `vehicleTypes` collection). |
+| `startYear`   | number             | The year the model's manufacturing started.                                    |
 | `disabled`    | boolean (optional) | If `true`, the model is considered inactive in the application.                |
 
   **`specialTags` collection**

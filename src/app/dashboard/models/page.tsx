@@ -57,7 +57,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -80,6 +80,7 @@ interface Model {
   name: string;
   brandId: string;
   vehicleTypeId: string;
+  startYear: number;
   disabled?: boolean;
 }
 
@@ -87,6 +88,7 @@ const modelFormSchema = z.object({
   name: z.string().min(1, "El nombre del modelo es requerido."),
   brandId: z.string().min(1, "La marca es requerida."),
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
+  startYear: z.coerce.number().int().min(1900, "El año debe ser válido.").max(new Date().getFullYear() + 1, `El año no puede ser superior a ${new Date().getFullYear() + 1}.`),
 });
 
 type ModelFormValues = z.infer<typeof modelFormSchema>;
@@ -143,6 +145,21 @@ const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submit
                         <FormMessage />
                     </FormItem>
                 )} />
+                 <FormField control={form.control} name="startYear" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Año de Inicio</FormLabel>
+                        <FormControl>
+                            <Input 
+                                type="number" 
+                                {...field} 
+                                onChange={e => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
+                                placeholder="Ej: 2021" 
+                            />
+                        </FormControl>
+                        <FormDescription>Año en que el modelo empezó a fabricarse.</FormDescription>
+                        <FormMessage />
+                    </FormItem>
+                )} />
             </div>
             <DialogFooter>
                 <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
@@ -166,7 +183,7 @@ export default function ModelsPage() {
 
   const form = useForm<ModelFormValues>({
     resolver: zodResolver(modelFormSchema),
-    defaultValues: { name: "", brandId: "", vehicleTypeId: "" },
+    defaultValues: { name: "", brandId: "", vehicleTypeId: "", startYear: new Date().getFullYear() },
   });
 
   // Fetch related data
@@ -208,9 +225,10 @@ export default function ModelsPage() {
                 name: selectedModel.name,
                 brandId: selectedModel.brandId,
                 vehicleTypeId: selectedModel.vehicleTypeId,
+                startYear: selectedModel.startYear,
             });
         } else {
-            form.reset({ name: "", brandId: "", vehicleTypeId: "" });
+            form.reset({ name: "", brandId: "", vehicleTypeId: "", startYear: new Date().getFullYear() });
         }
     }
   }, [isFormDialogOpen, selectedModel, form]);
@@ -344,6 +362,7 @@ export default function ModelsPage() {
                 <TableHead>Nombre</TableHead>
                 <TableHead>Marca</TableHead>
                 <TableHead>Tipo de Vehículo</TableHead>
+                <TableHead>Año</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
@@ -355,13 +374,14 @@ export default function ModelsPage() {
                     <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-[80px]" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                   </TableRow>
                 ))
               ) : filteredModels.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron modelos.</TableCell>
+                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron modelos.</TableCell>
                 </TableRow>
               ) : (
                 filteredModels.map(model => (
@@ -369,6 +389,7 @@ export default function ModelsPage() {
                     <TableCell className="font-medium">{model.name}</TableCell>
                     <TableCell>{brandsMap.get(model.brandId) || 'N/A'}</TableCell>
                     <TableCell>{typesMap.get(model.vehicleTypeId) || 'N/A'}</TableCell>
+                    <TableCell>{model.startYear}</TableCell>
                     <TableCell>
                       <TooltipProvider>
                         <Tooltip>
@@ -449,6 +470,8 @@ export default function ModelsPage() {
               <p>{brandsMap.get(selectedModel.brandId) || 'N/A'}</p>
               <p className="font-medium text-muted-foreground">Tipo de Vehículo</p>
               <p>{typesMap.get(selectedModel.vehicleTypeId) || 'N/A'}</p>
+              <p className="font-medium text-muted-foreground">Año de Inicio</p>
+              <p>{selectedModel.startYear}</p>
               <p className="font-medium text-muted-foreground">Estado</p>
               <p>{selectedModel.disabled ? "Inactivo" : "Activo"}</p>
             </div>
