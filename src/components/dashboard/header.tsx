@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Car,
@@ -46,16 +47,33 @@ export function DashboardHeader() {
   const router = useRouter();
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [siteName, setSiteName] = useState<string>("Go AutoMarket Pro");
   
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
         setUser(currentUser);
+        // Fetch user profile
         const userDocRef = doc(db, "users", currentUser.uid);
         const userDoc = await getDoc(userDocRef);
         if (userDoc.exists()) {
           setUserProfile(userDoc.data() as UserProfile);
         }
+        
+        // Fetch site settings
+        const settingsDocRef = doc(db, "settings", "site_config");
+        const settingsDoc = await getDoc(settingsDocRef);
+        if (settingsDoc.exists()) {
+            const settingsData = settingsDoc.data();
+            if(settingsData.logoUrl) {
+                setLogoUrl(settingsData.logoUrl);
+            }
+            if(settingsData.siteName) {
+                setSiteName(settingsData.siteName)
+            }
+        }
+
       } else {
         setUser(null);
         setUserProfile(null);
@@ -77,8 +95,12 @@ export function DashboardHeader() {
     <header id="dashboard-header" className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
       <div id="header-left-section" className="flex items-center gap-4">
         <Link href="/dashboard" id="header-logo-link" className="flex items-center gap-2 font-semibold whitespace-nowrap">
-          <Logo className="h-6 w-6" />
-          <span className="font-headline hidden sm:inline-block">Go AutoMarket Pro</span>
+           {logoUrl ? (
+             <Image src={logoUrl} alt="Site Logo" width={24} height={24} className="h-6 w-6 object-contain" data-ai-hint="site logo"/>
+           ) : (
+             <Logo className="h-6 w-6" />
+           )}
+          <span className="font-headline hidden sm:inline-block">{siteName}</span>
         </Link>
         <nav id="header-nav" className="hidden md:flex items-center gap-5 text-sm lg:gap-6">
           {filteredNavItems.map(item => (
