@@ -74,7 +74,7 @@ const optionSchema = z.object({ value: z.string().min(1, "Option cannot be empty
 const featureFormSchema = z.object({
   name: z.string().min(1, "Feature name is required."),
   description: z.string().optional(),
-  group: z.string().min(1, "Group is required."),
+  group: z.string().optional(),
   fieldType: z.enum(['TEXT', 'SELECT', 'CHECKBOX', 'RADIO']),
   options: z.array(optionSchema).optional(),
   applicableVehicleTypeIds: z.array(z.string()).refine(value => value.length > 0, {
@@ -88,6 +88,14 @@ const featureFormSchema = z.object({
 }, {
     message: "Select and Radio field types must have at least two options.",
     path: ["options"],
+}).refine(data => {
+    if (data.fieldType === 'RADIO' && (!data.group || data.group.trim() === '')) {
+        return false;
+    }
+    return true;
+}, {
+    message: "Group is required for Radio field type.",
+    path: ["group"],
 });
 
 
@@ -308,7 +316,7 @@ export default function GeneralFeaturesPage() {
     const isEditing = !!selectedFeature;
     const featureData: Omit<VehicleFeature, 'id'> = {
       ...data,
-      group: data.fieldType === 'RADIO' ? data.group : '',
+      group: data.fieldType === 'RADIO' ? data.group! : '',
       options: (data.fieldType === 'SELECT' || data.fieldType === 'RADIO') ? data.options : [],
       disabled: isEditing ? selectedFeature.disabled : false,
     };
