@@ -429,15 +429,15 @@ export default function ModelsPage() {
             <DialogDescription>Viewing full details for {selectedModel?.name}.</DialogDescription>
           </DialogHeader>
           {selectedModel && (
-            <div className="grid grid-cols-3 gap-4 text-sm">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
               <p className="font-medium text-muted-foreground">Name</p>
-              <p className="col-span-2">{selectedModel.name}</p>
+              <p>{selectedModel.name}</p>
               <p className="font-medium text-muted-foreground">Brand</p>
-              <p className="col-span-2">{brandsMap.get(selectedModel.brandId) || 'N/A'}</p>
+              <p>{brandsMap.get(selectedModel.brandId) || 'N/A'}</p>
               <p className="font-medium text-muted-foreground">Vehicle Type</p>
-              <p className="col-span-2">{typesMap.get(selectedModel.vehicleTypeId) || 'N/A'}</p>
+              <p>{typesMap.get(selectedModel.vehicleTypeId) || 'N/A'}</p>
               <p className="font-medium text-muted-foreground">Status</p>
-              <p className="col-span-2">{selectedModel.disabled ? "Inactive" : "Active"}</p>
+              <p>{selectedModel.disabled ? "Inactive" : "Active"}</p>
             </div>
           )}
           <DialogFooter>
