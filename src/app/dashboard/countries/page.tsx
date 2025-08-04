@@ -48,6 +48,11 @@ interface Country {
     disabled?: boolean;
 }
 
+interface Brand {
+    id: string;
+    countryId: string;
+}
+
 const countryFormSchema = z.object({
   commonName: z.string().min(1, "El nombre común es requerido."),
   officialName: z.string().min(1, "El nombre oficial es requerido."),
@@ -65,6 +70,7 @@ type CountryFormValues = z.infer<typeof countryFormSchema>;
 
 export default function CountriesPage() {
   const [countries, setCountries] = useState<Country[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -110,6 +116,23 @@ export default function CountriesPage() {
     return () => unsubscribe();
   }, [toast]);
   
+  useEffect(() => {
+    const brandsCollectionRef = collection(db, "brands");
+    const unsubscribe = onSnapshot(brandsCollectionRef, (snapshot) => {
+        const brandsList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Brand));
+        setBrands(brandsList);
+    });
+    return () => unsubscribe();
+  }, []);
+  
+  const brandCountByCountry = useMemo(() => {
+    const counts = new Map<string, number>();
+    brands.forEach(brand => {
+        counts.set(brand.countryId, (counts.get(brand.countryId) || 0) + 1);
+    });
+    return counts;
+  }, [brands]);
+
   useEffect(() => {
       if (isEditDialogOpen && selectedCountry) {
           form.reset(selectedCountry);
@@ -541,10 +564,9 @@ export default function CountriesPage() {
           <Table id="countries-table">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50px]">#</TableHead>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Región</TableHead>
-                <TableHead>ISO (Alpha-2)</TableHead>
+                <TableHead>Nº de Marcas</TableHead>
                 <TableHead>Moneda</TableHead>
                 <TableHead>Idioma</TableHead>
                 <TableHead>Estado</TableHead>
@@ -557,7 +579,6 @@ export default function CountriesPage() {
                 {loading ? (
                   Array.from({ length: 4 }).map((_, i) => (
                     <TableRow key={i}>
-                      <TableCell><Skeleton className="h-4 w-[20px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[80px]" /></TableCell>
@@ -575,18 +596,12 @@ export default function CountriesPage() {
                   </TableRow>
                 ) : filteredCountries.map((country, index) => (
                   <TableRow key={country.id} id={`country-row-${country.id}`}>
-                    <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell>
                         <p className="font-medium">{country.commonName}</p>
                         <p className="text-sm text-muted-foreground">{country.officialName}</p>
                     </TableCell>
                     <TableCell>{country.region}</TableCell>
-                    <TableCell>
-                        <div className="flex flex-col">
-                           <span>{country.isoCodeAlpha2}</span>
-                           <span className="text-xs text-muted-foreground">{country.isoCodeNumeric}</span>
-                        </div>
-                    </TableCell>
+                    <TableCell className="text-center">{brandCountByCountry.get(country.id) || 0}</TableCell>
                     <TableCell>
                          <div className="flex items-center gap-2">
                            <span className="text-2xl">{country.currencySymbol}</span>
