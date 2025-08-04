@@ -2,10 +2,10 @@
 "use client";
 
 import { useEffect, useState, useMemo, memo } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch, query, where, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,21 +41,35 @@ import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, MapPin, ChevronRight, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 
 // Types and Schemas
+interface Country {
+  id: string;
+  commonName: string;
+}
 interface Location {
   id: string;
   name: string;
   levelName: string;
   parentId?: string | null;
+  countryId?: string | null;
+  childLevelName?: string;
   disabled?: boolean;
 }
 
 const locationFormSchema = z.object({
   name: z.string().min(1, "El nombre de la ubicación es requerido."),
-  levelName: z.string().min(1, "El nombre del nivel es requerido."),
+  childLevelName: z.string().optional(),
 });
 type LocationFormValues = z.infer<typeof locationFormSchema>;
+
+const rootLocationFormSchema = z.object({
+  countryId: z.string().min(1, "Debes seleccionar un país."),
+  childLevelName: z.string().optional(),
+});
+type RootLocationFormValues = z.infer<typeof rootLocationFormSchema>;
 
 
 interface LocationItemProps {
@@ -179,8 +193,10 @@ LocationBranch.displayName = 'LocationBranch';
 
 export default function LocationsPage() {
   const [locations, setLocations] = useState<Location[]>([]);
+  const [countries, setCountries] = useState<Country[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isRootFormOpen, setIsRootFormOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
   const [parentLocation, setParentLocation] = useState<Location | null>(null);
   const [expandedState, setExpandedState] = useState<Record<string, boolean>>({});
@@ -190,18 +206,32 @@ export default function LocationsPage() {
     resolver: zodResolver(locationFormSchema),
     defaultValues: {
       name: "",
-      levelName: "",
+      childLevelName: "",
     }
   });
-
+  
+  const rootForm = useForm<RootLocationFormValues>({
+    resolver: zodResolver(rootLocationFormSchema),
+    defaultValues: {
+      countryId: "",
+      childLevelName: "",
+    }
+  });
+  
   useEffect(() => {
+    const unsubCountries = onSnapshot(collection(db, "countries"), (snapshot) => {
+      const countryList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
+      setCountries(countryList);
+    });
+
     const unsubLocations = onSnapshot(collection(db, "locations"), (snapshot) => {
       const locs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Location));
       setLocations(locs);
       setLoading(false);
     });
     return () => {
-        unsubLocations();
+      unsubCountries();
+      unsubLocations();
     };
   }, []);
 
@@ -221,13 +251,13 @@ export default function LocationsPage() {
   const onToggleExpand = (id: string) => {
     setExpandedState(prev => ({ ...prev, [id]: !prev[id] }));
   };
-
+  
   const openForm = (locationToEdit: Location | null, parent: Location | null) => {
     setEditingLocation(locationToEdit);
     setParentLocation(parent);
     form.reset({
-        name: locationToEdit?.name || "",
-        levelName: locationToEdit?.levelName || "",
+      name: locationToEdit?.name || "",
+      childLevelName: locationToEdit?.childLevelName || "",
     });
     setIsFormOpen(true);
   };
@@ -235,26 +265,66 @@ export default function LocationsPage() {
   const handleFormSubmit = async (data: LocationFormValues) => {
     try {
       if (editingLocation) {
-        await updateDoc(doc(db, "locations", editingLocation.id), data);
+        await updateDoc(doc(db, "locations", editingLocation.id), {
+          name: data.name,
+          childLevelName: data.childLevelName,
+        });
         toast({ title: "Ubicación Actualizada" });
       } else {
-         const newLocationData: Omit<Location, 'id'> = {
+        if (!parentLocation) throw new Error("No parent location set");
+        const newLocationData: Omit<Location, 'id'| 'levelName' | 'countryId'> = {
             name: data.name,
-            levelName: data.levelName,
-            parentId: parentLocation ? parentLocation.id : null,
+            childLevelName: data.childLevelName,
+            parentId: parentLocation.id,
             disabled: false,
         };
-        await addDoc(collection(db, "locations"), newLocationData);
-        toast({ title: "Ubicación Creada" });
+        const levelName = parentLocation.childLevelName || 'Sub-nivel';
+        await addDoc(collection(db, "locations"), {
+            ...newLocationData,
+            levelName,
+            countryId: parentLocation.countryId || parentLocation.id,
+        });
+        toast({ title: "Sub-ubicación Creada" });
         if(parentLocation && !expandedState[parentLocation.id]) {
             setExpandedState(prev => ({ ...prev, [parentLocation.id]: true }));
         }
       }
-
       setIsFormOpen(false);
     } catch (error) {
       console.error("Error guardando ubicación:", error);
       toast({ variant: "destructive", title: "Error", description: "No se pudo guardar la ubicación." });
+    }
+  };
+
+  const availableCountries = useMemo(() => {
+    const usedCountryIds = new Set(rootLocations.map(l => l.countryId));
+    return countries.filter(c => !usedCountryIds.has(c.id));
+  }, [countries, rootLocations]);
+
+
+  const handleRootFormSubmit = async (data: RootLocationFormValues) => {
+    const selectedCountry = countries.find(c => c.id === data.countryId);
+    if (!selectedCountry) {
+        toast({ variant: "destructive", title: "Error", description: "País seleccionado no encontrado." });
+        return;
+    }
+
+    try {
+      const newLocationData: Omit<Location, 'id'> = {
+          name: selectedCountry.commonName,
+          levelName: 'País',
+          parentId: null,
+          countryId: selectedCountry.id,
+          childLevelName: data.childLevelName,
+          disabled: false,
+      };
+      await addDoc(collection(db, "locations"), newLocationData);
+      toast({ title: "Ubicación Raíz Creada" });
+      setIsRootFormOpen(false);
+      rootForm.reset();
+    } catch (error) {
+      console.error("Error creando ubicación raíz:", error);
+      toast({ variant: "destructive", title: "Error", description: "No se pudo crear la ubicación raíz." });
     }
   };
 
@@ -302,7 +372,7 @@ export default function LocationsPage() {
           <h1 className="text-3xl font-bold font-headline">Ubicaciones</h1>
           <p className="text-muted-foreground">Gestiona la jerarquía de ubicaciones para las direcciones.</p>
         </div>
-        <Button onClick={() => openForm(null, null)}><PlusCircle /> Añadir Ubicación Raíz (País)</Button>
+        <Button onClick={() => setIsRootFormOpen(true)}><PlusCircle /> Añadir Ubicación Raíz (País)</Button>
       </div>
 
       <Card>
@@ -333,23 +403,81 @@ export default function LocationsPage() {
         </CardContent>
       </Card>
 
+      <Dialog open={isRootFormOpen} onOpenChange={setIsRootFormOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Añadir Nueva Ubicación Raíz</DialogTitle>
+            <DialogDescription>
+                Selecciona un país para iniciar una nueva jerarquía de ubicaciones.
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...rootForm}>
+            <form onSubmit={rootForm.handleSubmit(handleRootFormSubmit)} className="space-y-4">
+              <FormField
+                control={rootForm.control}
+                name="countryId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>País</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecciona un país" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {availableCountries.map((country) => (
+                          <SelectItem key={country.id} value={country.id}>{country.commonName}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={rootForm.control}
+                name="childLevelName"
+                render={({ field }) => (
+                  <FormItem>
+                      <FormLabel>Nombre del Nivel para Sub-ubicaciones</FormLabel>
+                      <FormControl><Input {...field} placeholder="Ej: Provincia, Estado" /></FormControl>
+                      <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsRootFormOpen(false)}>Cancelar</Button>
+                <Button type="submit">Guardar País</Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+      
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{editingLocation ? 'Editar' : 'Añadir'} Ubicación</DialogTitle>
             <DialogDescription>
-                {parentLocation ? `Añadiendo sub-ubicación a ${parentLocation.name}.` : editingLocation ? `Editando ${editingLocation.name}` : 'Añadiendo una nueva ubicación raíz (País).'}
+                {parentLocation ? `Añadiendo sub-ubicación a ${parentLocation.name}.` : editingLocation ? `Editando ${editingLocation.name}` : ''}
             </DialogDescription>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
               <FormField control={form.control} name="name" render={({ field }) => (
-                <FormItem><FormLabel>Nombre de la Ubicación</FormLabel><FormControl><Input {...field} placeholder={parentLocation ? "Ej: San José" : "Ej: Costa Rica"} /></FormControl><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="levelName" render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Nombre del Nivel</FormLabel>
-                    <FormControl><Input {...field} placeholder="Ej: País, Provincia, Cantón" /></FormControl>
+                  <FormLabel>Nombre de la Ubicación</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder={parentLocation?.childLevelName ? `Ej: Nombre de ${parentLocation.childLevelName}` : "Ej: San José"} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="childLevelName" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Nombre del Nivel para Sub-ubicaciones</FormLabel>
+                    <FormControl><Input {...field} placeholder="Ej: Cantón, Condado" /></FormControl>
                     <FormMessage />
                 </FormItem>
               )} />
