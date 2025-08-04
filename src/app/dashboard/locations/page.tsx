@@ -2,10 +2,10 @@
 "use client";
 
 import { useEffect, useState, useMemo, memo } from "react";
-import { useForm } from "react-hook-form";
+import { useForm } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch, query, where, getDocs } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,14 +47,13 @@ interface Location {
   id: string;
   name: string;
   levelName: string;
-  childLevelName?: string;
   parentId?: string | null;
   disabled?: boolean;
 }
 
 const locationFormSchema = z.object({
   name: z.string().min(1, "El nombre de la ubicación es requerido."),
-  childLevelName: z.string().optional(),
+  levelName: z.string().min(1, "El nombre del nivel es requerido."),
 });
 type LocationFormValues = z.infer<typeof locationFormSchema>;
 
@@ -66,7 +65,7 @@ interface LocationItemProps {
     onToggleExpand: (id: string) => void;
     onEdit: (loc: Location) => void;
     onDelete: (loc: Location) => void;
-    onAddSub: (loc: Location) => void;
+    onAddSub: (parentLoc: Location) => void;
     onToggleActive: (loc: Location) => void;
     level?: number;
 }
@@ -85,12 +84,6 @@ const LocationItem = memo(({ location, hasChildren, isExpanded, onToggleExpand, 
                 <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0"/>
                 <span className="font-medium">{location.name}</span>
                 <Badge variant="outline">{location.levelName}</Badge>
-                {location.childLevelName && (
-                   <Button variant="ghost" size="icon" className="h-5 w-5 opacity-0 group-hover:opacity-100" onClick={() => onAddSub(location)}>
-                        <Plus className="h-4 w-4" />
-                        <span className="sr-only">Añadir {location.childLevelName}</span>
-                    </Button>
-                )}
             </div>
             <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                 <Badge variant={location.disabled ? "secondary" : "default"} className={location.disabled ? 'text-muted-foreground' : ''}>
@@ -103,7 +96,7 @@ const LocationItem = memo(({ location, hasChildren, isExpanded, onToggleExpand, 
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                            {location.childLevelName && <DropdownMenuItem onClick={() => onAddSub(location)}><PlusCircle className="mr-2 h-4 w-4" /> Añadir {location.childLevelName}</DropdownMenuItem>}
+                            <DropdownMenuItem onClick={() => onAddSub(location)}><PlusCircle className="mr-2 h-4 w-4" /> Añadir Sub-Ubicación</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => onEdit(location)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => onToggleActive(location)}>
                                 {location.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
@@ -139,7 +132,7 @@ interface LocationBranchProps {
     onToggleExpand: (id: string) => void;
     onEdit: (loc: Location) => void;
     onDelete: (loc: Location) => void;
-    onAddSub: (loc: Location) => void;
+    onAddSub: (parentLoc: Location) => void;
     onToggleActive: (loc: Location) => void;
     level?: number;
 }
@@ -198,7 +191,7 @@ export default function LocationsPage() {
     resolver: zodResolver(locationFormSchema),
     defaultValues: {
       name: "",
-      childLevelName: "",
+      levelName: "",
     }
   });
 
@@ -235,7 +228,7 @@ export default function LocationsPage() {
     setParentLocation(parent);
     form.reset({
         name: locationToEdit?.name || "",
-        childLevelName: locationToEdit?.childLevelName || "",
+        levelName: locationToEdit?.levelName || "",
     });
     setIsFormOpen(true);
   };
@@ -243,34 +236,20 @@ export default function LocationsPage() {
   const handleFormSubmit = async (data: LocationFormValues) => {
     try {
       if (editingLocation) {
-        await updateDoc(doc(db, "locations", editingLocation.id), {
-            name: data.name,
-            childLevelName: data.childLevelName || "",
-        });
+        await updateDoc(doc(db, "locations", editingLocation.id), data);
         toast({ title: "Ubicación Actualizada" });
-      } else if (parentLocation) { // Only add if there is a parent
-        const newLocationData = {
+      } else { // Handle root creation or sub-location creation
+         const newLocationData: Omit<Location, 'id'> = {
             name: data.name,
-            childLevelName: data.childLevelName || "",
-            parentId: parentLocation.id,
-            levelName: parentLocation.childLevelName || "Sub-ubicación",
+            levelName: data.levelName,
+            parentId: parentLocation ? parentLocation.id : null,
             disabled: false,
         };
         await addDoc(collection(db, "locations"), newLocationData);
         toast({ title: "Ubicación Creada" });
-        if(!expandedState[parentLocation.id]) {
+        if(parentLocation && !expandedState[parentLocation.id]) {
             setExpandedState(prev => ({ ...prev, [parentLocation.id]: true }));
         }
-      } else { // Handle root creation
-         const newLocationData = {
-            name: data.name,
-            childLevelName: data.childLevelName || "",
-            parentId: null,
-            levelName: "País",
-            disabled: false,
-        };
-        await addDoc(collection(db, "locations"), newLocationData);
-        toast({ title: "Ubicación Raíz Creada" });
       }
 
       setIsFormOpen(false);
@@ -281,20 +260,30 @@ export default function LocationsPage() {
   };
 
 
-  const deleteLocationAndChildren = async (locationId: string, batch: any) => {
-      const children = childMap.get(locationId) || [];
-      for (const child of children) {
-          await deleteLocationAndChildren(child.id, batch);
+  const deleteLocationAndChildren = async (locationId: string) => {
+      const locationsToDelete: string[] = [locationId];
+      const q = [locationId];
+
+      while (q.length > 0) {
+        const currentId = q.shift();
+        const children = childMap.get(currentId!) || [];
+        for (const child of children) {
+          locationsToDelete.push(child.id);
+          q.push(child.id);
+        }
       }
-      batch.delete(doc(db, "locations", locationId));
+      
+      const batch = writeBatch(db);
+      locationsToDelete.forEach(id => {
+        batch.delete(doc(db, "locations", id));
+      });
+      await batch.commit();
   };
 
 
   const handleDelete = async (location: Location) => {
       try {
-          const batch = writeBatch(db);
-          await deleteLocationAndChildren(location.id, batch);
-          await batch.commit();
+          await deleteLocationAndChildren(location.id);
           toast({ title: "Ubicación eliminada", description: `Se ha eliminado ${location.name} y todas sus sub-ubicaciones.`});
       } catch (error) {
           console.error("Error al eliminar la ubicación y sus hijos:", error);
@@ -312,9 +301,9 @@ export default function LocationsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold font-headline">Ubicaciones</h1>
-          <p className="text-muted-foreground">Gestiona países y sus divisiones geográficas anidadas.</p>
+          <p className="text-muted-foreground">Gestiona la jerarquía de ubicaciones para las direcciones.</p>
         </div>
-        <Button onClick={() => openForm(null, null)}><PlusCircle /> Añadir Ubicación Raíz</Button>
+        <Button onClick={() => openForm(null, null)}><PlusCircle /> Añadir Ubicación Raíz (País)</Button>
       </div>
 
       <Card>
@@ -350,18 +339,18 @@ export default function LocationsPage() {
           <DialogHeader>
             <DialogTitle>{editingLocation ? 'Editar' : 'Añadir'} Ubicación</DialogTitle>
             <DialogDescription>
-                {parentLocation ? `Añadiendo ${parentLocation.childLevelName || 'sub-ubicación'} a ${parentLocation.name}.` : editingLocation ? `Editando ${editingLocation.name}` : 'Añadiendo una nueva ubicación raíz (País).'}
+                {parentLocation ? `Añadiendo sub-ubicación a ${parentLocation.name}.` : editingLocation ? `Editando ${editingLocation.name}` : 'Añadiendo una nueva ubicación raíz (País).'}
             </DialogDescription>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
               <FormField control={form.control} name="name" render={({ field }) => (
-                <FormItem><FormLabel>Nombre de la Ubicación</FormLabel><FormControl><Input {...field} placeholder={parentLocation?.childLevelName ? `Ej: ${parentLocation.childLevelName} Central` : "Ej: Costa Rica"} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Nombre de la Ubicación</FormLabel><FormControl><Input {...field} placeholder={parentLocation ? "Ej: San José" : "Ej: Costa Rica"} /></FormControl><FormMessage /></FormItem>
               )} />
-              <FormField control={form.control} name="childLevelName" render={({ field }) => (
+              <FormField control={form.control} name="levelName" render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Nombre del Nivel de Sub-Ubicación (Opcional)</FormLabel>
-                    <FormControl><Input {...field} placeholder="Ej: Cantón, Ciudad" /></FormControl>
+                    <FormLabel>Nombre del Nivel</FormLabel>
+                    <FormControl><Input {...field} placeholder="Ej: País, Provincia, Cantón" /></FormControl>
                     <FormMessage />
                 </FormItem>
               )} />
@@ -376,3 +365,5 @@ export default function LocationsPage() {
     </div>
   );
 }
+
+    
