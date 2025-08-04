@@ -111,6 +111,7 @@ The dashboard is the central hub for authenticated users. The content and naviga
 For administrators, a comprehensive set of management pages are available under the "Gestión" (Management) dropdown in the dashboard header.
 
 -   **Countries (`/dashboard/countries`)**: A comprehensive interface for managing country data, including add, edit, delete, bulk operations, import/export from CSV, and real-time filtering.
+-   **Locations (`/dashboard/locations`)**: Manage a hierarchical tree of geographical locations (e.g., Country > State > City). Supports any level of nesting, making it adaptable to any country's address format.
 -   **Banks (`/dashboard/banks`)**: Manage bank information, linking each bank to a country. Includes details like SWIFT/BIC, address, and contact information.
 -   **Accounts (`/dashboard/accounts`)**: Manage individual bank accounts, linking them to a specific bank and defining currency, balance, and account details.
 -   **Brands (`/dashboard/brands`)**: Manage vehicle brands, including their name, logo (uploaded to Firebase Storage), and country of origin.
@@ -172,6 +173,16 @@ Firebase is at the core of the backend functionality.
 | `currencySymbol` | string               | The symbol for the currency (e.g., "₡").                              |
 | `mainLanguage`   | string               | The primary language spoken (e.g., "Español").                        |
 | `disabled`       | boolean (optional)   | If `true`, the country is considered inactive in the application.     |
+
+  **`locations` collection**
+  Each document has an auto-generated ID.
+
+| Field       | Type                 | Description                                                                  |
+| :---------- | :------------------- | :--------------------------------------------------------------------------- |
+| `name`      | string               | The name of the location (e.g., "Costa Rica", "San José").                   |
+| `levelName` | string               | The name of the geographical level (e.g., "País", "Provincia", "Cantón").    |
+| `parentId`  | string (optional)    | The ID of the parent location, if this is a sub-location.                    |
+| `disabled`  | boolean (optional)   | If `true`, the location is considered inactive in the application.           |
 
   **`banks` collection**
   Each document has an auto-generated ID.
@@ -336,3 +347,5 @@ Firebase is at the core of the backend functionality.
   - Brand logos are stored in the `brand-logos/` directory.
   - Vehicle type images are stored in the `vehicle-type-images/` directory.
   - The site logo is stored at `site/logo`.
+
+    
