@@ -7,7 +7,7 @@ export default function DocumentationPage() {
   const readmePath = path.join(process.cwd(), 'README.md');
   const readmeContent = fs.readFileSync(readmePath, 'utf8');
 
-  // Basic markdown to HTML conversion for headings, lists, and paragraphs
+  // Basic markdown to HTML conversion
   const htmlContent = readmeContent
     .replace(/^# (.*$)/gim, '<h1 class="text-4xl font-headline font-bold mt-8 mb-4">$1</h1>')
     .replace(/^## (.*$)/gim, '<h2 class="text-3xl font-headline font-bold mt-6 mb-3">$1</h2>')
@@ -19,16 +19,12 @@ export default function DocumentationPage() {
     // Links
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-primary hover:underline" target="_blank" rel="noopener noreferrer">$1</a>')
     // Code blocks
-    .replace(/```(.*?)\n([\s\S]*?)```/gim, '<pre class="bg-secondary p-4 rounded-md overflow-x-auto text-sm my-4"><code>$2</code></pre>')
+    .replace(/```(.*?)\n([\s\S]*?)```/gim, (match, lang, code) => `<pre class="bg-secondary p-4 rounded-md overflow-x-auto text-sm my-4"><code class="language-${lang}">${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`)
     // Inline code
-    .replace(/`(.*?)`/g, '<code class="bg-secondary px-1 py-0.5 rounded-sm text-sm">$1</code>')
-    // Lists
-    .replace(/^\* (.*$)/gim, '<li class="ml-6">$1</li>')
-    .replace(/^\- (.*$)/gim, '<li class="ml-6">$1</li>')
-    .replace(/(<li>.*<\/li>)/gis, '<ul class="list-disc pl-6 my-4">$1</ul>')
-     // Tables
+    .replace(/`([^`]+)`/g, '<code class="bg-secondary px-1 py-0.5 rounded-sm text-sm">$1</code>')
+    // Tables
     .replace(
-      /\|(.*?)\|\n\|(.*?)\|([\s\S]*?)(?=\n\n|\n$)/g,
+      /^\|(.+)\|\r?\n\|( *[-:]+[-| :]*)\|\r?\n((?:\|.*(?:\r?\n|$))*)/gm,
       (match, header, separator, body) => {
         const headerRow = `<thead><tr class="border-b">${header
           .split('|')
@@ -49,7 +45,10 @@ export default function DocumentationPage() {
         return `<div class="overflow-x-auto my-4"><table class="w-full border-collapse border rounded-lg">${headerRow}<tbody>${bodyRows}</tbody></table></div>`;
       }
     )
-    // Paragraphs - wrap lines that aren't headings, lists or part of other elements in <p>
+     // Lists
+    .replace(/^\s*[-*] (.*)/gm, (match, content) => `<ul><li class="ml-6">${content}</li></ul>`)
+    .replace(/<\/ul>\n<ul>/g, '') // Merge consecutive lists
+    // Paragraphs
     .split('\n')
     .map(line => {
       if (line.trim().length === 0) return '';

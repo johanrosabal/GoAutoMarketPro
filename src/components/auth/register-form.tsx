@@ -189,5 +189,3 @@ export function RegisterForm() {
     </Form>
   );
 }
-
-    
