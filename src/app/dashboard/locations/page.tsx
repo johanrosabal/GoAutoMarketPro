@@ -51,13 +51,16 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 
 
 // Types and Schemas
-interface Country {
-  id: string;
-  commonName: string;
-  disabled?: boolean;
+interface LocationLevel {
+    id: string;
+    name: string;
+    description?: string;
+    disabled?: boolean;
 }
 
 interface Location {
@@ -69,10 +72,11 @@ interface Location {
   disabled?: boolean;
 }
 
-const rootLocationFormSchema = z.object({
-  countryId: z.string().min(1, "Debes seleccionar un país."),
+const locationLevelFormSchema = z.object({
+  name: z.string().min(1, "El nombre del nivel es requerido."),
+  description: z.string().optional(),
 });
-type RootLocationFormValues = z.infer<typeof rootLocationFormSchema>;
+type LocationLevelFormValues = z.infer<typeof locationLevelFormSchema>;
 
 
 const locationFormSchema = z.object({
@@ -206,9 +210,10 @@ interface LocationFormProps {
     onCancel: () => void;
     submitButtonText: string;
     parentLocationName?: string | null;
+    locationLevels: LocationLevel[];
 }
 
-const LocationForm = memo(({ form, onSubmit, onCancel, submitButtonText, parentLocationName }: LocationFormProps) => {
+const LocationForm = memo(({ form, onSubmit, onCancel, submitButtonText, parentLocationName, locationLevels }: LocationFormProps) => {
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -237,11 +242,9 @@ const LocationForm = memo(({ form, onSubmit, onCancel, submitButtonText, parentL
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Nivel 1">Nivel 1</SelectItem>
-                        <SelectItem value="Nivel 2">Nivel 2</SelectItem>
-                        <SelectItem value="Nivel 3">Nivel 3</SelectItem>
-                        <SelectItem value="Nivel 4">Nivel 4</SelectItem>
-                        <SelectItem value="Nivel 5">Nivel 5</SelectItem>
+                        {locationLevels.map(level => (
+                             <SelectItem key={level.id} value={level.name}>{level.name}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -260,47 +263,52 @@ LocationForm.displayName = 'LocationForm';
 
 export default function LocationsPage() {
   const [locations, setLocations] = useState<Location[]>([]);
-  const [countries, setCountries] = useState<Country[]>([]);
+  const [locationLevels, setLocationLevels] = useState<LocationLevel[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isRootFormOpen, setIsRootFormOpen] = useState(false);
+  const [loadingLevels, setLoadingLevels] = useState(true);
+  
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
   const [parentLocation, setParentLocation] = useState<Location | null>(null);
+
+  const [isLevelFormOpen, setIsLevelFormOpen] = useState(false);
+  const [editingLevel, setEditingLevel] = useState<LocationLevel | null>(null);
+
   const [expandedState, setExpandedState] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
-
-  const rootForm = useForm<RootLocationFormValues>({
-    resolver: zodResolver(rootLocationFormSchema),
-    defaultValues: { countryId: "" },
-  });
-
+  
   const form = useForm<LocationFormValues>({
     resolver: zodResolver(locationFormSchema),
     defaultValues: { name: "", levelName: "" }
   });
+
+  const levelForm = useForm<LocationLevelFormValues>({
+    resolver: zodResolver(locationLevelFormSchema),
+    defaultValues: { name: "", description: "" }
+  });
   
   useEffect(() => {
-    const unsubCountries = onSnapshot(collection(db, "countries"), (snapshot) => {
-        const cList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Country));
-        setCountries(cList.filter(c => !c.disabled));
-    });
-
     const unsubLocations = onSnapshot(collection(db, "locations"), (snapshot) => {
       const locs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Location));
       setLocations(locs);
       setLoading(false);
     });
+
+    const unsubLevels = onSnapshot(collection(db, "locationLevels"), (snapshot) => {
+        const levels = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as LocationLevel));
+        setLocationLevels(levels);
+        setLoadingLevels(false);
+    });
+
     return () => {
-        unsubCountries();
         unsubLocations();
+        unsubLevels();
     }
   }, []);
 
-  const { rootLocations, childMap, locationMap } = useMemo(() => {
+  const { rootLocations, childMap } = useMemo(() => {
     const childMap = new Map<string, Location[]>();
-    const locationMap = new Map<string, Location>();
     locations.forEach(l => {
-      locationMap.set(l.id, l);
       if (l.parentId) {
         const children = childMap.get(l.parentId) || [];
         children.push(l);
@@ -308,14 +316,14 @@ export default function LocationsPage() {
       }
     });
     const rootLocations = locations.filter(l => !l.parentId).sort((a,b) => a.name.localeCompare(b.name));
-    return { rootLocations, childMap, locationMap };
+    return { rootLocations, childMap };
   }, [locations]);
 
   const onToggleExpand = (id: string) => {
     setExpandedState(prev => ({ ...prev, [id]: !prev[id] }));
   };
   
-  const openForm = (locationToEdit: Location | null, parent: Location | null) => {
+  const openLocationForm = (locationToEdit: Location | null, parent: Location | null) => {
     setEditingLocation(locationToEdit);
     setParentLocation(parent);
     form.reset({
@@ -325,31 +333,17 @@ export default function LocationsPage() {
     setIsFormOpen(true);
   };
   
-  const handleRootFormSubmit = async (data: RootLocationFormValues) => {
-    try {
-        const selectedCountry = countries.find(c => c.id === data.countryId);
-        if (!selectedCountry) {
-            toast({ variant: "destructive", title: "Error", description: "El país seleccionado no es válido." });
-            return;
-        }
-
-        const newLocationData: Omit<Location, 'id'> = {
-            name: selectedCountry.commonName,
-            levelName: 'País',
-            parentId: null,
-            countryId: selectedCountry.id,
-            disabled: false,
-        };
-        await addDoc(collection(db, "locations"), newLocationData);
-        toast({ title: "Ubicación Raíz Creada" });
-        setIsRootFormOpen(false);
-    } catch (error) {
-        console.error("Error creando ubicación raíz:", error);
-        toast({ variant: "destructive", title: "Error", description: "No se pudo crear la ubicación raíz." });
-    }
+  const openLevelForm = (level: LocationLevel | null) => {
+    setEditingLevel(level);
+    levelForm.reset({
+      name: level?.name || "",
+      description: level?.description || "",
+    });
+    setIsLevelFormOpen(true);
   };
 
-  const handleFormSubmit = async (data: LocationFormValues) => {
+
+  const handleLocationSubmit = async (data: LocationFormValues) => {
     try {
       if (editingLocation) {
         await updateDoc(doc(db, "locations", editingLocation.id), {
@@ -357,12 +351,12 @@ export default function LocationsPage() {
           levelName: data.levelName,
         });
         toast({ title: "Ubicación Actualizada" });
-      } else if (parentLocation) {
+      } else {
         const newLocationData: Omit<Location, 'id'> = {
             name: data.name,
             levelName: data.levelName,
-            parentId: parentLocation.id,
-            countryId: parentLocation.countryId,
+            parentId: parentLocation ? parentLocation.id : null,
+            countryId: parentLocation ? parentLocation.countryId : '', // This logic assumes root has a countryId
             disabled: false,
         };
         await addDoc(collection(db, "locations"), newLocationData);
@@ -377,6 +371,22 @@ export default function LocationsPage() {
       toast({ variant: "destructive", title: "Error", description: "No se pudo guardar la ubicación." });
     }
   };
+
+  const handleLevelSubmit = async (data: LocationLevelFormValues) => {
+      try {
+          if(editingLevel) {
+              await updateDoc(doc(db, "locationLevels", editingLevel.id), data);
+              toast({ title: "Nivel actualizado" });
+          } else {
+              await addDoc(collection(db, "locationLevels"), data);
+              toast({ title: "Nivel creado" });
+          }
+          setIsLevelFormOpen(false);
+      } catch (error) {
+           console.error("Error guardando nivel:", error);
+           toast({ variant: "destructive", title: "Error", description: "No se pudo guardar el nivel." });
+      }
+  }
 
   const deleteLocationAndChildren = async (locationId: string) => {
       const locationsToDelete: string[] = [locationId];
@@ -399,7 +409,7 @@ export default function LocationsPage() {
   };
 
 
-  const handleDelete = async (location: Location) => {
+  const handleDeleteLocation = async (location: Location) => {
       try {
           await deleteLocationAndChildren(location.id);
           toast({ title: "Ubicación eliminada", description: `Se ha eliminado ${location.name} y todas sus sub-ubicaciones.`});
@@ -409,73 +419,89 @@ export default function LocationsPage() {
       }
   };
 
-  const handleToggleActive = async (location: Location) => {
+  const handleDeleteLevel = async (levelId: string) => {
+    try {
+        await deleteDoc(doc(db, "locationLevels", levelId));
+        toast({ title: "Nivel Eliminado" });
+    } catch (error) {
+        toast({ variant: "destructive", title: "Error", description: "No se pudo eliminar el nivel." });
+    }
+  };
+
+  const handleToggleLocationActive = async (location: Location) => {
     await updateDoc(doc(db, "locations", location.id), { disabled: !location.disabled });
     toast({ title: `Ubicación ${!location.disabled ? "desactivada" : "activada"}` });
   };
-  
-  const availableCountries = useMemo(() => {
-    const existingCountryIds = new Set(rootLocations.map(l => l.countryId));
-    return countries.filter(c => !existingCountryIds.has(c.id));
-  }, [countries, rootLocations]);
+
+  const handleToggleLevelActive = async (level: LocationLevel) => {
+    await updateDoc(doc(db, "locationLevels", level.id), { disabled: !level.disabled });
+    toast({ title: `Nivel ${!level.disabled ? "desactivado" : "activado"}` });
+  };
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
+      <div>
           <h1 className="text-3xl font-bold font-headline">Ubicaciones</h1>
-          <p className="text-muted-foreground">Gestiona la jerarquía de ubicaciones para las direcciones.</p>
-        </div>
-        <Dialog open={isRootFormOpen} onOpenChange={setIsRootFormOpen}>
-            <DialogTrigger asChild>
-                <Button><PlusCircle /> Añadir Ubicación Raíz (País)</Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Añadir Ubicación Raíz</DialogTitle>
-                    <DialogDescription>Selecciona un país para empezar a construir su jerarquía de ubicaciones.</DialogDescription>
-                </DialogHeader>
-                 <Form {...rootForm}>
-                    <form onSubmit={rootForm.handleSubmit(handleRootFormSubmit)} className="space-y-4">
-                        <FormField
-                            control={rootForm.control}
-                            name="countryId"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>País</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Selecciona un país disponible" />
-                                    </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                    {availableCountries.map((country) => (
-                                        <SelectItem key={country.id} value={country.id}>
-                                            {country.commonName}
-                                        </SelectItem>
-                                    ))}
-                                    </SelectContent>
-                                </Select>
-                                {availableCountries.length === 0 && <p className="text-xs text-muted-foreground pt-2">Todos los países ya han sido añadidos como ubicaciones raíz.</p>}
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setIsRootFormOpen(false)}>Cancelar</Button>
-                            <Button type="submit" disabled={availableCountries.length === 0}>Añadir País</Button>
-                        </DialogFooter>
-                    </form>
-                </Form>
-            </DialogContent>
-        </Dialog>
+          <p className="text-muted-foreground">Gestiona la jerarquía de ubicaciones y los niveles geográficos.</p>
       </div>
 
       <Card>
         <CardHeader>
+            <CardTitle>Gestión de Niveles de Ubicación</CardTitle>
+            <CardDescription>Crea y administra los nombres de los niveles (ej. Provincia, Cantón).</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            <div className="flex justify-end">
+                <Button onClick={() => openLevelForm(null)}><PlusCircle className="mr-2"/>Añadir Nivel</Button>
+            </div>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Nombre</TableHead>
+                        <TableHead>Descripción</TableHead>
+                        <TableHead>Estado</TableHead>
+                        <TableHead className="text-right">Acciones</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {loadingLevels ? <TableRow><TableCell colSpan={4}><Skeleton className="h-10 w-full"/></TableCell></TableRow> 
+                    : locationLevels.length === 0 ? <TableRow><TableCell colSpan={4} className="text-center h-24">No hay niveles definidos.</TableCell></TableRow>
+                    : locationLevels.map(level => (
+                        <TableRow key={level.id}>
+                            <TableCell>{level.name}</TableCell>
+                            <TableCell>{level.description || 'N/A'}</TableCell>
+                            <TableCell><Badge variant={level.disabled ? "outline" : "default"}>{level.disabled ? "Inactivo" : "Activo"}</Badge></TableCell>
+                            <TableCell className="text-right">
+                                <AlertDialog>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal/></Button></DropdownMenuTrigger>
+                                        <DropdownMenuContent>
+                                            <DropdownMenuItem onClick={() => openLevelForm(level)}><Pencil className="mr-2"/>Editar</DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => handleToggleLevelActive(level)}>{level.disabled ? <CheckCircle className="mr-2"/> : <Ban className="mr-2"/>}{level.disabled ? 'Activar' : 'Desactivar'}</DropdownMenuItem>
+                                            <AlertDialogTrigger asChild><DropdownMenuItem className="text-destructive"><Trash2 className="mr-2"/>Eliminar</DropdownMenuItem></AlertDialogTrigger>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                     <AlertDialogContent>
+                                        <AlertDialogHeader><AlertDialogTitle>¿Estás seguro?</AlertDialogTitle><AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription></AlertDialogHeader>
+                                        <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={() => handleDeleteLevel(level.id)}>Continuar</AlertDialogAction></AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </CardContent>
+      </Card>
+
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
             <CardTitle>Jerarquía de Ubicaciones</CardTitle>
             <CardDescription>Visualiza y gestiona la estructura de ubicaciones anidadas.</CardDescription>
+          </div>
+          <Button onClick={() => openLocationForm(null, null)}><PlusCircle className="mr-2"/>Añadir Ubicación Raíz</Button>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -491,10 +517,10 @@ export default function LocationsPage() {
                 childMap={childMap}
                 expandedState={expandedState}
                 onToggleExpand={onToggleExpand}
-                onEdit={(loc) => openForm(loc, null)}
-                onDelete={handleDelete}
-                onAddSub={(loc) => openForm(null, loc)}
-                onToggleActive={handleToggleActive}
+                onEdit={(loc) => openLocationForm(loc, null)}
+                onDelete={handleDeleteLocation}
+                onAddSub={(loc) => openLocationForm(null, loc)}
+                onToggleActive={handleToggleLocationActive}
             />
           )}
         </CardContent>
@@ -510,11 +536,43 @@ export default function LocationsPage() {
           </DialogHeader>
           <LocationForm
              form={form}
-             onSubmit={handleFormSubmit}
+             onSubmit={handleLocationSubmit}
              onCancel={() => setIsFormOpen(false)}
              submitButtonText={editingLocation ? "Guardar Cambios" : "Añadir Ubicación"}
              parentLocationName={parentLocation?.name}
+             locationLevels={locationLevels.filter(l => !l.disabled)}
           />
+        </DialogContent>
+      </Dialog>
+
+       <Dialog open={isLevelFormOpen} onOpenChange={setIsLevelFormOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingLevel ? `Editando ${editingLevel.name}` : 'Añadir Nuevo Nivel'}</DialogTitle>
+            <DialogDescription>Define un nuevo nivel geográfico para usar en tus ubicaciones.</DialogDescription>
+          </DialogHeader>
+           <Form {...levelForm}>
+            <form onSubmit={levelForm.handleSubmit(handleLevelSubmit)} className="space-y-4">
+              <FormField control={levelForm.control} name="name" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nombre del Nivel</FormLabel>
+                  <FormControl><Input {...field} placeholder="Ej: Provincia" /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={levelForm.control} name="description" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Descripción (Opcional)</FormLabel>
+                  <FormControl><Textarea {...field} placeholder="Describe este nivel geográfico." /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsLevelFormOpen(false)}>Cancelar</Button>
+                <Button type="submit">Guardar</Button>
+              </DialogFooter>
+            </form>
+          </Form>
         </DialogContent>
       </Dialog>
     </div>
