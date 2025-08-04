@@ -5,7 +5,7 @@ import { useEffect, useState, useMemo, memo } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch, query, where, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,13 +53,26 @@ import { Label } from "@/components/ui/label";
 
 
 // Types and Schemas
+interface Country {
+  id: string;
+  commonName: string;
+  disabled?: boolean;
+}
+
 interface Location {
   id: string;
   name: string;
   levelName: string;
   parentId?: string | null;
+  countryId: string;
   disabled?: boolean;
 }
+
+const rootLocationFormSchema = z.object({
+  countryId: z.string().min(1, "Debes seleccionar un país."),
+});
+type RootLocationFormValues = z.infer<typeof rootLocationFormSchema>;
+
 
 const locationFormSchema = z.object({
   name: z.string().min(1, "El nombre de la ubicación es requerido."),
@@ -246,12 +259,19 @@ LocationForm.displayName = 'LocationForm';
 
 export default function LocationsPage() {
   const [locations, setLocations] = useState<Location[]>([]);
+  const [countries, setCountries] = useState<Country[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isRootFormOpen, setIsRootFormOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
   const [parentLocation, setParentLocation] = useState<Location | null>(null);
   const [expandedState, setExpandedState] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
+
+  const rootForm = useForm<RootLocationFormValues>({
+    resolver: zodResolver(rootLocationFormSchema),
+    defaultValues: { countryId: "" },
+  });
 
   const form = useForm<LocationFormValues>({
     resolver: zodResolver(locationFormSchema),
@@ -259,17 +279,27 @@ export default function LocationsPage() {
   });
   
   useEffect(() => {
+    const unsubCountries = onSnapshot(collection(db, "countries"), (snapshot) => {
+        const cList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Country));
+        setCountries(cList.filter(c => !c.disabled));
+    });
+
     const unsubLocations = onSnapshot(collection(db, "locations"), (snapshot) => {
       const locs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Location));
       setLocations(locs);
       setLoading(false);
     });
-    return () => unsubLocations();
+    return () => {
+        unsubCountries();
+        unsubLocations();
+    }
   }, []);
 
-  const { rootLocations, childMap } = useMemo(() => {
+  const { rootLocations, childMap, locationMap } = useMemo(() => {
     const childMap = new Map<string, Location[]>();
+    const locationMap = new Map<string, Location>();
     locations.forEach(l => {
+      locationMap.set(l.id, l);
       if (l.parentId) {
         const children = childMap.get(l.parentId) || [];
         children.push(l);
@@ -277,7 +307,7 @@ export default function LocationsPage() {
       }
     });
     const rootLocations = locations.filter(l => !l.parentId).sort((a,b) => a.name.localeCompare(b.name));
-    return { rootLocations, childMap };
+    return { rootLocations, childMap, locationMap };
   }, [locations]);
 
   const onToggleExpand = (id: string) => {
@@ -294,6 +324,30 @@ export default function LocationsPage() {
     setIsFormOpen(true);
   };
   
+  const handleRootFormSubmit = async (data: RootLocationFormValues) => {
+    try {
+        const selectedCountry = countries.find(c => c.id === data.countryId);
+        if (!selectedCountry) {
+            toast({ variant: "destructive", title: "Error", description: "El país seleccionado no es válido." });
+            return;
+        }
+
+        const newLocationData: Omit<Location, 'id'> = {
+            name: selectedCountry.commonName,
+            levelName: 'País',
+            parentId: null,
+            countryId: selectedCountry.id,
+            disabled: false,
+        };
+        await addDoc(collection(db, "locations"), newLocationData);
+        toast({ title: "Ubicación Raíz Creada" });
+        setIsRootFormOpen(false);
+    } catch (error) {
+        console.error("Error creando ubicación raíz:", error);
+        toast({ variant: "destructive", title: "Error", description: "No se pudo crear la ubicación raíz." });
+    }
+  };
+
   const handleFormSubmit = async (data: LocationFormValues) => {
     try {
       if (editingLocation) {
@@ -302,11 +356,12 @@ export default function LocationsPage() {
           levelName: data.levelName,
         });
         toast({ title: "Ubicación Actualizada" });
-      } else {
+      } else if (parentLocation) {
         const newLocationData: Omit<Location, 'id'> = {
             name: data.name,
             levelName: data.levelName,
-            parentId: parentLocation ? parentLocation.id : null,
+            parentId: parentLocation.id,
+            countryId: parentLocation.countryId,
             disabled: false,
         };
         await addDoc(collection(db, "locations"), newLocationData);
@@ -357,6 +412,11 @@ export default function LocationsPage() {
     await updateDoc(doc(db, "locations", location.id), { disabled: !location.disabled });
     toast({ title: `Ubicación ${!location.disabled ? "desactivada" : "activada"}` });
   };
+  
+  const availableCountries = useMemo(() => {
+    const existingCountryIds = new Set(rootLocations.map(l => l.countryId));
+    return countries.filter(c => !existingCountryIds.has(c.id));
+  }, [countries, rootLocations]);
 
   return (
     <div className="space-y-8">
@@ -365,7 +425,50 @@ export default function LocationsPage() {
           <h1 className="text-3xl font-bold font-headline">Ubicaciones</h1>
           <p className="text-muted-foreground">Gestiona la jerarquía de ubicaciones para las direcciones.</p>
         </div>
-        <Button onClick={() => openForm(null, null)}><PlusCircle /> Añadir Ubicación Raíz (País)</Button>
+        <Dialog open={isRootFormOpen} onOpenChange={setIsRootFormOpen}>
+            <DialogTrigger asChild>
+                <Button><PlusCircle /> Añadir Ubicación Raíz (País)</Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Añadir Ubicación Raíz</DialogTitle>
+                    <DialogDescription>Selecciona un país para empezar a construir su jerarquía de ubicaciones.</DialogDescription>
+                </DialogHeader>
+                 <Form {...rootForm}>
+                    <form onSubmit={rootForm.handleSubmit(handleRootFormSubmit)} className="space-y-4">
+                        <FormField
+                            control={rootForm.control}
+                            name="countryId"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>País</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Selecciona un país disponible" />
+                                    </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                    {availableCountries.map((country) => (
+                                        <SelectItem key={country.id} value={country.id}>
+                                            {country.commonName}
+                                        </SelectItem>
+                                    ))}
+                                    </SelectContent>
+                                </Select>
+                                {availableCountries.length === 0 && <p className="text-xs text-muted-foreground pt-2">Todos los países ya han sido añadidos como ubicaciones raíz.</p>}
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setIsRootFormOpen(false)}>Cancelar</Button>
+                            <Button type="submit" disabled={availableCountries.length === 0}>Añadir País</Button>
+                        </DialogFooter>
+                    </form>
+                </Form>
+            </DialogContent>
+        </Dialog>
       </div>
 
       <Card>
