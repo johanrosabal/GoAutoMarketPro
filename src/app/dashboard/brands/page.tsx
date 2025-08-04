@@ -453,9 +453,9 @@ export default function BrandsPage() {
           <Table id="brands-table">
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[50px]">#</TableHead>
                 <TableHead className="w-[100px]">Logo</TableHead>
                 <TableHead>Nombre</TableHead>
-                <TableHead>ID de Marca</TableHead>
                 <TableHead>País</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead><span className="sr-only">Acciones</span></TableHead>
@@ -465,9 +465,9 @@ export default function BrandsPage() {
               {loading ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <TableRow key={i}>
+                    <TableCell><Skeleton className="h-4 w-[30px]" /></TableCell>
                     <TableCell><Skeleton className="h-12 w-12 rounded-md" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[120px]" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
@@ -478,8 +478,9 @@ export default function BrandsPage() {
                   <TableCell colSpan={6} className="h-24 text-center">No se encontraron marcas.</TableCell>
                 </TableRow>
               ) : (
-                filteredBrands.map(brand => (
+                filteredBrands.map((brand, index) => (
                   <TableRow key={brand.id} id={`brand-row-${brand.id}`}>
+                    <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell>
                       <Image
                         src={brand.logoUrl || 'https://placehold.co/128x128.png?text=No+Logo'}
@@ -490,23 +491,6 @@ export default function BrandsPage() {
                       />
                     </TableCell>
                     <TableCell className="font-medium">{brand.name}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs">{brand.id}</span>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => copyToClipboard(brand.id)}>
-                                <Copy className="h-3 w-3" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Copiar ID</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
-                    </TableCell>
                     <TableCell>{countriesMap.get(brand.countryId) || 'N/A'}</TableCell>
                     <TableCell>
                       <TooltipProvider>
@@ -573,3 +557,5 @@ export default function BrandsPage() {
     </div>
   );
 }
+
+    
