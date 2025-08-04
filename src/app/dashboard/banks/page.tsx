@@ -425,6 +425,7 @@ export default function BanksPage() {
           <Table id="banks-table">
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[50px]">#</TableHead>
                 <TableHead>Nombre del Banco</TableHead>
                 <TableHead>País</TableHead>
                 <TableHead>SWIFT/BIC</TableHead>
@@ -437,6 +438,7 @@ export default function BanksPage() {
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
+                    <TableCell><Skeleton className="h-4 w-[30px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
@@ -447,11 +449,12 @@ export default function BanksPage() {
                 ))
               ) : filteredBanks.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron bancos.</TableCell>
+                  <TableCell colSpan={7} className="h-24 text-center">No se encontraron bancos.</TableCell>
                 </TableRow>
               ) : (
-                filteredBanks.map(bank => (
+                filteredBanks.map((bank, index) => (
                   <TableRow key={bank.id} id={`bank-row-${bank.id}`}>
+                    <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell className="font-medium">{bank.bankName}</TableCell>
                     <TableCell>{countriesMap.get(bank.countryId) || 'N/A'}</TableCell>
                     <TableCell>{bank.swiftBic}</TableCell>
