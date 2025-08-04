@@ -24,6 +24,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -267,14 +274,14 @@ export default function LocationsPage() {
       if (editingLocation) {
         await updateDoc(doc(db, "locations", editingLocation.id), {
           name: data.name,
-          childLevelName: data.childLevelName,
+          childLevelName: data.childLevelName || "",
         });
         toast({ title: "Ubicación Actualizada" });
       } else {
         if (!parentLocation) throw new Error("No parent location set");
         const newLocationData: Omit<Location, 'id'| 'levelName' | 'countryId'> = {
             name: data.name,
-            childLevelName: data.childLevelName,
+            childLevelName: data.childLevelName || "",
             parentId: parentLocation.id,
             disabled: false,
         };
@@ -315,7 +322,7 @@ export default function LocationsPage() {
           levelName: 'País',
           parentId: null,
           countryId: selectedCountry.id,
-          childLevelName: data.childLevelName,
+          childLevelName: data.childLevelName || "",
           disabled: false,
       };
       await addDoc(collection(db, "locations"), newLocationData);
@@ -476,8 +483,8 @@ export default function LocationsPage() {
               )} />
               <FormField control={form.control} name="childLevelName" render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Nombre del Nivel para Sub-ubicaciones</FormLabel>
-                    <FormControl><Input {...field} placeholder="Ej: Cantón, Condado" /></FormControl>
+                    <FormLabel>Nombre del Nivel para Sub-ubicaciones (Ej: Cantón, Condado)</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
                     <FormMessage />
                 </FormItem>
               )} />
