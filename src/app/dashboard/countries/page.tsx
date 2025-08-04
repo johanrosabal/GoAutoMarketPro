@@ -564,6 +564,7 @@ export default function CountriesPage() {
           <Table id="countries-table">
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[50px]">#</TableHead>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Región</TableHead>
                 <TableHead>Nº de Marcas</TableHead>
@@ -579,6 +580,7 @@ export default function CountriesPage() {
                 {loading ? (
                   Array.from({ length: 4 }).map((_, i) => (
                     <TableRow key={i}>
+                      <TableCell><Skeleton className="h-4 w-[30px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[80px]" /></TableCell>
@@ -596,6 +598,7 @@ export default function CountriesPage() {
                   </TableRow>
                 ) : filteredCountries.map((country, index) => (
                   <TableRow key={country.id} id={`country-row-${country.id}`}>
+                    <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell>
                         <p className="font-medium">{country.commonName}</p>
                         <p className="text-sm text-muted-foreground">{country.officialName}</p>
