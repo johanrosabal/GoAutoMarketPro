@@ -210,7 +210,14 @@ export default function LocationsPage() {
   const [expandedState, setExpandedState] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
 
-  const form = useForm<LocationFormValues>({ resolver: zodResolver(locationFormSchema) });
+  const form = useForm<LocationFormValues>({ 
+    resolver: zodResolver(locationFormSchema),
+    defaultValues: {
+      name: "",
+      childLevelName: "",
+    }
+  });
+
   const rootForm = useForm<RootLocationFormValues>({ resolver: zodResolver(rootLocationFormSchema) });
 
   useEffect(() => {
