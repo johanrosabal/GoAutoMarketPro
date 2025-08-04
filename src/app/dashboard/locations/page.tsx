@@ -49,6 +49,7 @@ import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, MapPin, C
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 
 // Types and Schemas
@@ -415,5 +416,3 @@ export default function LocationsPage() {
     </div>
   );
 }
-
-    
