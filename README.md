@@ -181,6 +181,7 @@ Firebase is at the core of the backend functionality.
 | :---------- | :------------------- | :--------------------------------------------------------------------------- |
 | `name`      | string               | The name of the location (e.g., "Costa Rica", "San José").                   |
 | `levelName` | string               | The name of the geographical level (e.g., "País", "Provincia", "Cantón").    |
+| `childLevelName` | string (optional)    | The name for the level of any direct children (e.g., a "País" document might have `childLevelName: "Provincia"`). |
 | `parentId`  | string (optional)    | The ID of the parent location, if this is a sub-location.                    |
 | `disabled`  | boolean (optional)   | If `true`, the location is considered inactive in the application.           |
 

@@ -5,7 +5,7 @@ import { useEffect, useState, useMemo, memo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, query, where, getDocs, writeBatch } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,14 +53,15 @@ import { cn } from "@/lib/utils";
 interface Location {
   id: string;
   name: string;
-  levelName: string; // e.g., "País", "Provincia", "Cantón"
+  levelName: string; 
+  childLevelName?: string; // e.g. "Provincia", "Estado"
   parentId?: string | null;
   disabled?: boolean;
 }
 
 const locationFormSchema = z.object({
   name: z.string().min(1, "El nombre de la ubicación es requerido."),
-  levelName: z.string().min(1, "El nombre del nivel es requerido."),
+  childLevelName: z.string().optional(),
 });
 
 type LocationFormValues = z.infer<typeof locationFormSchema>;
@@ -103,7 +104,7 @@ const LocationItem = memo(({ location, hasChildren, isExpanded, onToggleExpand, 
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => onAddSub(location)}><PlusCircle className="mr-2 h-4 w-4" /> Añadir Sub-Ubicación</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => onAddSub(location)}><PlusCircle className="mr-2 h-4 w-4" /> Añadir {location.childLevelName || 'Sub-Ubicación'}</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => onEdit(location)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => onToggleActive(location)}>
                                 {location.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
@@ -134,7 +135,6 @@ LocationItem.displayName = 'LocationItem';
 
 interface LocationBranchProps {
     locations: Location[];
-    allLocationsMap: Map<string, Location>;
     childMap: Map<string, Location[]>;
     expandedState: Record<string, boolean>;
     onToggleExpand: (id: string) => void;
@@ -206,8 +206,7 @@ export default function LocationsPage() {
     return () => unsub();
   }, []);
 
-  const { rootLocations, locationsMap, childMap } = useMemo(() => {
-    const locationsMap = new Map(locations.map(l => [l.id, l]));
+  const { rootLocations, childMap } = useMemo(() => {
     const childMap = new Map<string, Location[]>();
     locations.forEach(l => {
       if (l.parentId) {
@@ -217,31 +216,46 @@ export default function LocationsPage() {
       }
     });
     const rootLocations = locations.filter(l => !l.parentId);
-    return { rootLocations, locationsMap, childMap };
+    return { rootLocations, childMap };
   }, [locations]);
 
   const onToggleExpand = (id: string) => {
     setExpandedState(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const openForm = (location: Location | null, parent: Location | null) => {
-    setEditingLocation(location);
+  const openForm = (locationToEdit: Location | null, parent: Location | null) => {
+    setEditingLocation(locationToEdit);
     setParentLocation(parent);
-    form.reset(location ? { name: location.name, levelName: location.levelName } : { name: "", levelName: "" });
+    form.reset(locationToEdit ? { name: locationToEdit.name, childLevelName: locationToEdit.childLevelName } : { name: "", childLevelName: "" });
     setIsFormOpen(true);
   };
   
   const handleFormSubmit = async (data: LocationFormValues) => {
     try {
       if (editingLocation) {
-        await updateDoc(doc(db, "locations", editingLocation.id), data);
+        // Editing an existing location
+        await updateDoc(doc(db, "locations", editingLocation.id), {
+            name: data.name,
+            childLevelName: data.childLevelName || "",
+        });
         toast({ title: "Ubicación Actualizada" });
       } else {
-        await addDoc(collection(db, "locations"), { ...data, parentId: parentLocation?.id || null, disabled: false });
+        // Adding a new location
+        const newLocationData = {
+            ...data,
+            parentId: parentLocation?.id || null,
+            levelName: parentLocation?.childLevelName || "País",
+            disabled: false,
+        };
+        await addDoc(collection(db, "locations"), newLocationData);
         toast({ title: "Ubicación Creada" });
+        if(parentLocation) {
+            setExpandedState(prev => ({ ...prev, [parentLocation.id]: true }));
+        }
       }
       setIsFormOpen(false);
     } catch (error) {
+      console.error("Error guardando ubicación:", error);
       toast({ variant: "destructive", title: "Error", description: "No se pudo guardar la ubicación." });
     }
   };
@@ -298,7 +312,6 @@ export default function LocationsPage() {
           ) : (
             <LocationBranch 
                 locations={rootLocations}
-                allLocationsMap={locationsMap}
                 childMap={childMap}
                 expandedState={expandedState}
                 onToggleExpand={onToggleExpand}
@@ -316,16 +329,20 @@ export default function LocationsPage() {
           <DialogHeader>
             <DialogTitle>{editingLocation ? 'Editar' : 'Añadir'} Ubicación</DialogTitle>
             <DialogDescription>
-                {parentLocation ? `Añadiendo sub-ubicación a ${parentLocation.name}.` : editingLocation ? `Editando ${editingLocation.name}` : 'Añadiendo una nueva ubicación raíz (País).'}
+                {parentLocation ? `Añadiendo ${parentLocation.childLevelName || 'sub-ubicación'} a ${parentLocation.name}.` : editingLocation ? `Editando ${editingLocation.name}` : 'Añadiendo una nueva ubicación raíz.'}
             </DialogDescription>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
               <FormField control={form.control} name="name" render={({ field }) => (
-                <FormItem><FormLabel>Nombre de la Ubicación</FormLabel><FormControl><Input {...field} placeholder="Ej: Costa Rica, San José, etc." /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Nombre de la Ubicación</FormLabel><FormControl><Input {...field} placeholder={parentLocation?.childLevelName ? `Ej: ${parentLocation.childLevelName} Central` : "Ej: Costa Rica"} /></FormControl><FormMessage /></FormItem>
               )} />
-              <FormField control={form.control} name="levelName" render={({ field }) => (
-                <FormItem><FormLabel>Nombre del Nivel</FormLabel><FormControl><Input {...field} placeholder="Ej: País, Provincia, Cantón" /></FormControl><FormMessage /></FormItem>
+              <FormField control={form.control} name="childLevelName" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Nombre del Nivel de Sub-Ubicación</FormLabel>
+                    <FormControl><Input {...field} placeholder="Ej: Provincia, Estado, Cantón" /></FormControl>
+                    <FormMessage />
+                </FormItem>
               )} />
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)}>Cancelar</Button>
