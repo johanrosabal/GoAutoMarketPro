@@ -64,7 +64,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace, Ban, CheckCircle } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace, Ban, CheckCircle, Copy } from "lucide-react";
 
 // Types and Schemas
 interface Country {
@@ -382,6 +382,11 @@ export default function BrandsPage() {
     }
   }
   
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: "Copiado", description: "ID de la marca copiado al portapapeles." });
+  }
+
   return (
     <div id="brands-page" className="space-y-8">
       <div id="brands-header" className="flex items-center justify-between">
@@ -450,6 +455,7 @@ export default function BrandsPage() {
               <TableRow>
                 <TableHead className="w-[100px]">Logo</TableHead>
                 <TableHead>Nombre</TableHead>
+                <TableHead>ID de Marca</TableHead>
                 <TableHead>País</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead><span className="sr-only">Acciones</span></TableHead>
@@ -460,15 +466,16 @@ export default function BrandsPage() {
                 Array.from({ length: 4 }).map((_, i) => (
                   <TableRow key={i}>
                     <TableCell><Skeleton className="h-12 w-12 rounded-md" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-[120px]" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                   </TableRow>
                 ))
               ) : filteredBrands.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron marcas.</TableCell>
+                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron marcas.</TableCell>
                 </TableRow>
               ) : (
                 filteredBrands.map(brand => (
@@ -483,6 +490,23 @@ export default function BrandsPage() {
                       />
                     </TableCell>
                     <TableCell className="font-medium">{brand.name}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs">{brand.id}</span>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => copyToClipboard(brand.id)}>
+                                <Copy className="h-3 w-3" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Copiar ID</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                    </TableCell>
                     <TableCell>{countriesMap.get(brand.countryId) || 'N/A'}</TableCell>
                     <TableCell>
                       <TooltipProvider>
