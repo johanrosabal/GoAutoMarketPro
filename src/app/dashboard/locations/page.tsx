@@ -255,7 +255,10 @@ export default function LocationsPage() {
   const openForm = (locationToEdit: Location | null, parent: Location | null) => {
     setEditingLocation(locationToEdit);
     setParentLocation(parent);
-    form.reset(locationToEdit ? { name: locationToEdit.name, childLevelName: locationToEdit.childLevelName } : { name: "", childLevelName: "" });
+    form.reset({
+        name: locationToEdit?.name || "",
+        childLevelName: locationToEdit?.childLevelName || "",
+    });
     setIsFormOpen(true);
   };
   
@@ -269,7 +272,8 @@ export default function LocationsPage() {
         toast({ title: "Ubicación Actualizada" });
       } else {
         const newLocationData = {
-            ...data,
+            name: data.name,
+            childLevelName: data.childLevelName || "",
             parentId: parentLocation?.id || null,
             levelName: parentLocation?.childLevelName || "País",
             disabled: false,
