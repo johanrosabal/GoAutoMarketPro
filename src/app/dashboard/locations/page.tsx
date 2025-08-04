@@ -45,7 +45,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, MapPin, ChevronRight } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, MapPin, ChevronRight, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -105,6 +105,12 @@ const LocationItem = memo(({ location, hasChildren, isExpanded, onToggleExpand, 
                 <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0"/>
                 <span className="font-medium">{location.name}</span>
                 <Badge variant="outline">{location.levelName}</Badge>
+                {location.childLevelName && (
+                   <Button variant="ghost" size="icon" className="h-5 w-5 opacity-0 group-hover:opacity-100" onClick={() => onAddSub(location)}>
+                        <Plus className="h-4 w-4" />
+                        <span className="sr-only">Añadir {location.childLevelName}</span>
+                    </Button>
+                )}
             </div>
             <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                 <Badge variant={location.disabled ? "secondary" : "default"} className={location.disabled ? 'text-muted-foreground' : ''}>
@@ -293,7 +299,7 @@ export default function LocationsPage() {
         };
         await addDoc(collection(db, "locations"), newLocationData);
         toast({ title: "Ubicación Creada" });
-        if(parentLocation) {
+        if(parentLocation && !expandedState[parentLocation.id]) {
             setExpandedState(prev => ({ ...prev, [parentLocation.id]: true }));
         }
       }
@@ -461,3 +467,5 @@ export default function LocationsPage() {
     </div>
   );
 }
+
+    
