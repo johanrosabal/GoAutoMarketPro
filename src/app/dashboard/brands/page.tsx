@@ -80,11 +80,6 @@ interface Brand {
   disabled?: boolean;
 }
 
-interface Model {
-    id: string;
-    brandId: string;
-}
-
 const brandFormSchema = z.object({
   name: z.string().min(1, "El nombre de la marca es requerido."),
   countryId: z.string().min(1, "El país es requerido."),
@@ -208,7 +203,6 @@ BrandForm.displayName = "BrandForm";
 export default function BrandsPage() {
   const [brands, setBrands] = useState<Brand[]>([]);
   const [countries, setCountries] = useState<Country[]>([]);
-  const [models, setModels] = useState<Model[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [selectedBrand, setSelectedBrand] = useState<Brand | null>(null);
@@ -250,15 +244,6 @@ export default function BrandsPage() {
     return () => unsubscribe();
   }, [toast]);
   
-  // Fetch models for counting
-  useEffect(() => {
-    const modelsCollectionRef = collection(db, "models");
-    const unsubscribe = onSnapshot(modelsCollectionRef, (snapshot) => {
-        const modelList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Model));
-        setModels(modelList);
-    });
-    return () => unsubscribe();
-  }, []);
 
   // Reset form and states when dialog closes or selection changes
   useEffect(() => {
@@ -281,15 +266,6 @@ export default function BrandsPage() {
 
   const countriesMap = useMemo(() => new Map(countries.map(c => [c.id, c.commonName])), [countries]);
   
-  const modelCountByBrand = useMemo(() => {
-    const counts = new Map<string, number>();
-    models.forEach(model => {
-        counts.set(model.brandId, (counts.get(model.brandId) || 0) + 1);
-    });
-    return counts;
-  }, [models]);
-
-
   const filteredBrands = useMemo(() => {
     return brands.filter(brand => {
       const brandNameMatch = brand.name.toLowerCase().includes(brandFilter.toLowerCase());
@@ -475,7 +451,6 @@ export default function BrandsPage() {
                 <TableHead className="w-[100px]">Logo</TableHead>
                 <TableHead>Nombre</TableHead>
                 <TableHead>País</TableHead>
-                <TableHead>Nº de Modelos</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
@@ -487,14 +462,13 @@ export default function BrandsPage() {
                     <TableCell><Skeleton className="h-12 w-12 rounded-md" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-[80px]" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                   </TableRow>
                 ))
               ) : filteredBrands.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron marcas.</TableCell>
+                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron marcas.</TableCell>
                 </TableRow>
               ) : (
                 filteredBrands.map(brand => (
@@ -510,7 +484,6 @@ export default function BrandsPage() {
                     </TableCell>
                     <TableCell className="font-medium">{brand.name}</TableCell>
                     <TableCell>{countriesMap.get(brand.countryId) || 'N/A'}</TableCell>
-                    <TableCell className="text-center">{modelCountByBrand.get(brand.id) || 0}</TableCell>
                     <TableCell>
                       <TooltipProvider>
                         <Tooltip>
