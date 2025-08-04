@@ -45,8 +45,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, MapPin } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, MapPin, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 // Types and Schemas
 interface Location {
@@ -64,15 +65,34 @@ const locationFormSchema = z.object({
 
 type LocationFormValues = z.infer<typeof locationFormSchema>;
 
-const LocationItem = memo(({ location, onEdit, onDelete, onAddSub, onToggle, level = 0 }: { location: Location; onEdit: (loc: Location) => void; onDelete: (loc: Location) => void; onAddSub: (loc: Location) => void; onToggle: (loc: Location) => void; level?: number }) => {
+interface LocationItemProps {
+    location: Location;
+    hasChildren: boolean;
+    isExpanded: boolean;
+    onToggleExpand: (id: string) => void;
+    onEdit: (loc: Location) => void;
+    onDelete: (loc: Location) => void;
+    onAddSub: (loc: Location) => void;
+    onToggleActive: (loc: Location) => void;
+    level?: number;
+}
+
+const LocationItem = memo(({ location, hasChildren, isExpanded, onToggleExpand, onEdit, onDelete, onAddSub, onToggleActive, level = 0 }: LocationItemProps) => {
     return (
-        <div className="flex items-center justify-between py-2 border-b" style={{ paddingLeft: `${level * 1.5}rem`}}>
-            <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between py-2 border-b group" style={{ paddingLeft: `${level * 1.5}rem`}}>
+            <div className="flex items-center gap-2 flex-grow">
+                {hasChildren ? (
+                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onToggleExpand(location.id)}>
+                        <ChevronRight className={cn("h-4 w-4 transition-transform", isExpanded && "rotate-90")} />
+                     </Button>
+                ) : (
+                    <div className="w-6 h-6" /> // Placeholder for alignment
+                )}
                 <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0"/>
                 <span className="font-medium">{location.name}</span>
                 <Badge variant="outline">{location.levelName}</Badge>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                 <Badge variant={location.disabled ? "secondary" : "default"} className={location.disabled ? 'text-muted-foreground' : ''}>
                     {location.disabled ? 'Inactiva' : 'Activa'}
                 </Badge>
@@ -85,7 +105,7 @@ const LocationItem = memo(({ location, onEdit, onDelete, onAddSub, onToggle, lev
                             <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => onAddSub(location)}><PlusCircle className="mr-2 h-4 w-4" /> Añadir Sub-Ubicación</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => onEdit(location)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => onToggle(location)}>
+                            <DropdownMenuItem onClick={() => onToggleActive(location)}>
                                 {location.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
                                 {location.disabled ? 'Activar' : 'Desactivar'}
                             </DropdownMenuItem>
@@ -111,20 +131,55 @@ const LocationItem = memo(({ location, onEdit, onDelete, onAddSub, onToggle, lev
 });
 LocationItem.displayName = 'LocationItem';
 
-const LocationBranch = memo(({ locations, allLocations, onEdit, onDelete, onAddSub, onToggle, level = 0 }: { locations: Location[]; allLocations: Location[]; onEdit: (loc: Location) => void; onDelete: (loc: Location) => void; onAddSub: (loc: Location) => void; onToggle: (loc: Location) => void; level?: number }) => {
+
+interface LocationBranchProps {
+    locations: Location[];
+    allLocationsMap: Map<string, Location>;
+    childMap: Map<string, Location[]>;
+    expandedState: Record<string, boolean>;
+    onToggleExpand: (id: string) => void;
+    onEdit: (loc: Location) => void;
+    onDelete: (loc: Location) => void;
+    onAddSub: (loc: Location) => void;
+    onToggleActive: (loc: Location) => void;
+    level?: number;
+}
+
+const LocationBranch = memo(({ locations, childMap, expandedState, onToggleExpand, onEdit, onDelete, onAddSub, onToggleActive, level = 0 }: LocationBranchProps) => {
     return (
         <div className="space-y-1">
-            {locations.map(location => (
-                <div key={location.id}>
-                    <LocationItem location={location} onEdit={onEdit} onDelete={onDelete} onAddSub={onAddSub} onToggle={onToggle} level={level}/>
-                    <LocationBranch 
-                        locations={allLocations.filter(l => l.parentId === location.id)}
-                        allLocations={allLocations}
-                        onEdit={onEdit} onDelete={onDelete} onAddSub={onAddSub} onToggle={onToggle}
-                        level={level + 1}
+            {locations.map(location => {
+                const children = childMap.get(location.id) || [];
+                const isExpanded = expandedState[location.id] || false;
+                return (
+                  <div key={location.id}>
+                    <LocationItem
+                      location={location}
+                      hasChildren={children.length > 0}
+                      isExpanded={isExpanded}
+                      onToggleExpand={onToggleExpand}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                      onAddSub={onAddSub}
+                      onToggleActive={onToggleActive}
+                      level={level}
                     />
-                </div>
-            ))}
+                    {isExpanded && children.length > 0 && (
+                      <LocationBranch
+                        locations={children}
+                        childMap={childMap}
+                        expandedState={expandedState}
+                        onToggleExpand={onToggleExpand}
+                        onEdit={onEdit}
+                        onDelete={onDelete}
+                        onAddSub={onAddSub}
+                        onToggleActive={onToggleActive}
+                        level={level + 1}
+                      />
+                    )}
+                  </div>
+                )
+            })}
         </div>
     );
 });
@@ -137,6 +192,7 @@ export default function LocationsPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
   const [parentLocation, setParentLocation] = useState<Location | null>(null);
+  const [expandedState, setExpandedState] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
 
   const form = useForm<LocationFormValues>({ resolver: zodResolver(locationFormSchema) });
@@ -150,7 +206,23 @@ export default function LocationsPage() {
     return () => unsub();
   }, []);
 
-  const rootLocations = useMemo(() => locations.filter(l => !l.parentId), [locations]);
+  const { rootLocations, locationsMap, childMap } = useMemo(() => {
+    const locationsMap = new Map(locations.map(l => [l.id, l]));
+    const childMap = new Map<string, Location[]>();
+    locations.forEach(l => {
+      if (l.parentId) {
+        const children = childMap.get(l.parentId) || [];
+        children.push(l);
+        childMap.set(l.parentId, children);
+      }
+    });
+    const rootLocations = locations.filter(l => !l.parentId);
+    return { rootLocations, locationsMap, childMap };
+  }, [locations]);
+
+  const onToggleExpand = (id: string) => {
+    setExpandedState(prev => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const openForm = (location: Location | null, parent: Location | null) => {
     setEditingLocation(location);
@@ -175,13 +247,10 @@ export default function LocationsPage() {
   };
 
   const deleteLocationAndChildren = async (locationId: string, batch: any) => {
-      const childrenQuery = query(collection(db, "locations"), where("parentId", "==", locationId));
-      const childrenSnapshot = await getDocs(childrenQuery);
-      
-      for (const childDoc of childrenSnapshot.docs) {
-          await deleteLocationAndChildren(childDoc.id, batch);
+      const children = childMap.get(locationId) || [];
+      for (const child of children) {
+          await deleteLocationAndChildren(child.id, batch);
       }
-      
       batch.delete(doc(db, "locations", locationId));
   };
 
@@ -198,7 +267,7 @@ export default function LocationsPage() {
       }
   };
 
-  const handleToggle = async (location: Location) => {
+  const handleToggleActive = async (location: Location) => {
     await updateDoc(doc(db, "locations", location.id), { disabled: !location.disabled });
     toast({ title: `Ubicación ${!location.disabled ? "activada" : "desactivada"}` });
   };
@@ -210,7 +279,7 @@ export default function LocationsPage() {
           <h1 className="text-3xl font-bold font-headline">Ubicaciones</h1>
           <p className="text-muted-foreground">Gestiona países y sus divisiones geográficas anidadas.</p>
         </div>
-        <Button onClick={() => openForm(null, null)}><PlusCircle /> Añadir Ubicación Raíz (País)</Button>
+        <Button onClick={() => openForm(null, null)}><PlusCircle /> Añadir Ubicación Raíz</Button>
       </div>
 
       <Card>
@@ -229,11 +298,14 @@ export default function LocationsPage() {
           ) : (
             <LocationBranch 
                 locations={rootLocations}
-                allLocations={locations}
+                allLocationsMap={locationsMap}
+                childMap={childMap}
+                expandedState={expandedState}
+                onToggleExpand={onToggleExpand}
                 onEdit={(loc) => openForm(loc, null)}
                 onDelete={handleDelete}
                 onAddSub={(loc) => openForm(null, loc)}
-                onToggle={handleToggle}
+                onToggleActive={handleToggleActive}
             />
           )}
         </CardContent>
