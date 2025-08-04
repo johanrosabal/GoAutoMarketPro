@@ -5,7 +5,7 @@ import { useEffect, useState, useMemo, memo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, query, where, getDocs } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, query, where, getDocs, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,7 +46,6 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, MapPin } from "lucide-react";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 
 // Types and Schemas
@@ -67,19 +66,22 @@ type LocationFormValues = z.infer<typeof locationFormSchema>;
 
 const LocationItem = memo(({ location, onEdit, onDelete, onAddSub, onToggle, level = 0 }: { location: Location; onEdit: (loc: Location) => void; onDelete: (loc: Location) => void; onAddSub: (loc: Location) => void; onToggle: (loc: Location) => void; level?: number }) => {
     return (
-        <div className="flex items-center justify-between" style={{ paddingLeft: `${level * 1.5}rem`}}>
+        <div className="flex items-center justify-between py-2 border-b" style={{ paddingLeft: `${level * 1.5}rem`}}>
             <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-muted-foreground"/>
-                <span>{location.name} <Badge variant="outline">{location.levelName}</Badge></span>
+                <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0"/>
+                <span className="font-medium">{location.name}</span>
+                <Badge variant="outline">{location.levelName}</Badge>
             </div>
             <div className="flex items-center gap-2">
-                <Badge variant={location.disabled ? "destructive" : "default"}>{location.disabled ? 'Inactiva' : 'Activa'}</Badge>
+                <Badge variant={location.disabled ? "secondary" : "default"} className={location.disabled ? 'text-muted-foreground' : ''}>
+                    {location.disabled ? 'Inactiva' : 'Activa'}
+                </Badge>
                 <AlertDialog>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button size="icon" variant="ghost"><MoreHorizontal /></Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent>
+                        <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => onAddSub(location)}><PlusCircle className="mr-2 h-4 w-4" /> Añadir Sub-Ubicación</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => onEdit(location)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
@@ -109,21 +111,18 @@ const LocationItem = memo(({ location, onEdit, onDelete, onAddSub, onToggle, lev
 });
 LocationItem.displayName = 'LocationItem';
 
-const LocationBranch = memo(({ locations, parentId, allLocations, onEdit, onDelete, onAddSub, onToggle, level = 0 }: { locations: Location[]; parentId: string | null; allLocations: Location[]; onEdit: (loc: Location) => void; onDelete: (loc: Location) => void; onAddSub: (loc: Location) => void; onToggle: (loc: Location) => void; level?: number }) => {
+const LocationBranch = memo(({ locations, allLocations, onEdit, onDelete, onAddSub, onToggle, level = 0 }: { locations: Location[]; allLocations: Location[]; onEdit: (loc: Location) => void; onDelete: (loc: Location) => void; onAddSub: (loc: Location) => void; onToggle: (loc: Location) => void; level?: number }) => {
     return (
-        <div className="space-y-2">
+        <div className="space-y-1">
             {locations.map(location => (
-                <div key={location.id} className="py-2 border-b">
+                <div key={location.id}>
                     <LocationItem location={location} onEdit={onEdit} onDelete={onDelete} onAddSub={onAddSub} onToggle={onToggle} level={level}/>
-                    <div className="pt-2">
-                        <LocationBranch 
-                            locations={allLocations.filter(l => l.parentId === location.id)}
-                            parentId={location.id}
-                            allLocations={allLocations}
-                            onEdit={onEdit} onDelete={onDelete} onAddSub={onAddSub} onToggle={onToggle}
-                            level={level + 1}
-                        />
-                    </div>
+                    <LocationBranch 
+                        locations={allLocations.filter(l => l.parentId === location.id)}
+                        allLocations={allLocations}
+                        onEdit={onEdit} onDelete={onDelete} onAddSub={onAddSub} onToggle={onToggle}
+                        level={level + 1}
+                    />
                 </div>
             ))}
         </div>
@@ -175,33 +174,26 @@ export default function LocationsPage() {
     }
   };
 
-  const deleteLocationAndChildren = async (locationId: string) => {
+  const deleteLocationAndChildren = async (locationId: string, batch: any) => {
       const childrenQuery = query(collection(db, "locations"), where("parentId", "==", locationId));
       const childrenSnapshot = await getDocs(childrenQuery);
       
-      const batch = writeBatch(db);
-      
       for (const childDoc of childrenSnapshot.docs) {
-          await deleteLocationAndChildren(childDoc.id); // Recursively delete grandchildren
+          await deleteLocationAndChildren(childDoc.id, batch);
       }
       
       batch.delete(doc(db, "locations", locationId));
-      await batch.commit(); // This might need to be outside the recursion
   };
 
 
   const handleDelete = async (location: Location) => {
       try {
-          const q = query(collection(db, "locations"), where("parentId", "==", location.id));
-          const subLocations = await getDocs(q);
-          if(!subLocations.empty) {
-              const batch = writeBatch(db);
-              subLocations.forEach(doc => batch.delete(doc.ref));
-              await batch.commit();
-          }
-          await deleteDoc(doc(db, "locations", location.id));
-          toast({ title: "Ubicación eliminada" });
+          const batch = writeBatch(db);
+          await deleteLocationAndChildren(location.id, batch);
+          await batch.commit();
+          toast({ title: "Ubicación eliminada", description: `Se ha eliminado ${location.name} y todas sus sub-ubicaciones.`});
       } catch (error) {
+          console.error("Error al eliminar la ubicación y sus hijos:", error);
           toast({ variant: "destructive", title: "Error", description: `No se pudo eliminar la ubicación.` });
       }
   };
@@ -224,7 +216,7 @@ export default function LocationsPage() {
       <Card>
         <CardHeader>
             <CardTitle>Jerarquía de Ubicaciones</CardTitle>
-            <CardDescription>Expande un país para ver y gestionar sus sub-ubicaciones.</CardDescription>
+            <CardDescription>Visualiza y gestiona la estructura de ubicaciones anidadas.</CardDescription>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -237,7 +229,6 @@ export default function LocationsPage() {
           ) : (
             <LocationBranch 
                 locations={rootLocations}
-                parentId={null}
                 allLocations={locations}
                 onEdit={(loc) => openForm(loc, null)}
                 onDelete={handleDelete}
@@ -275,4 +266,5 @@ export default function LocationsPage() {
     </div>
   );
 }
+
     
