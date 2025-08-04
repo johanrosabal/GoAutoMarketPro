@@ -218,7 +218,13 @@ export default function LocationsPage() {
     }
   });
 
-  const rootForm = useForm<RootLocationFormValues>({ resolver: zodResolver(rootLocationFormSchema) });
+  const rootForm = useForm<RootLocationFormValues>({ 
+    resolver: zodResolver(rootLocationFormSchema),
+    defaultValues: {
+        countryId: "",
+        childLevelName: "",
+    }
+  });
 
   useEffect(() => {
     const unsubLocations = onSnapshot(collection(db, "locations"), (snapshot) => {
@@ -455,5 +461,3 @@ export default function LocationsPage() {
     </div>
   );
 }
-
-    
