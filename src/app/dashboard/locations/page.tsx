@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, memo } from "react";
-import { useForm } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch } from "firebase/firestore";
@@ -74,13 +74,9 @@ const LocationItem = memo(({ location, hasChildren, isExpanded, onToggleExpand, 
     return (
         <div className="flex items-center justify-between py-2 border-b group" style={{ paddingLeft: `${level * 1.5}rem`}}>
             <div className="flex items-center gap-2 flex-grow">
-                {hasChildren ? (
-                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onToggleExpand(location.id)}>
-                        <ChevronRight className={cn("h-4 w-4 transition-transform", isExpanded && "rotate-90")} />
-                     </Button>
-                ) : (
-                    <div className="w-6 h-6" /> // Placeholder for alignment
-                )}
+                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onToggleExpand(location.id)} disabled={!hasChildren}>
+                    {hasChildren && <ChevronRight className={cn("h-4 w-4 transition-transform", isExpanded && "rotate-90")} />}
+                 </Button>
                 <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0"/>
                 <span className="font-medium">{location.name}</span>
                 <Badge variant="outline">{location.levelName}</Badge>
@@ -89,6 +85,10 @@ const LocationItem = memo(({ location, hasChildren, isExpanded, onToggleExpand, 
                 <Badge variant={location.disabled ? "secondary" : "default"} className={location.disabled ? 'text-muted-foreground' : ''}>
                     {location.disabled ? 'Inactiva' : 'Activa'}
                 </Badge>
+                 <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onAddSub(location)}>
+                    <Plus className="h-4 w-4" />
+                    <span className="sr-only">Añadir sub-ubicación a {location.name}</span>
+                 </Button>
                 <AlertDialog>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -96,7 +96,6 @@ const LocationItem = memo(({ location, hasChildren, isExpanded, onToggleExpand, 
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => onAddSub(location)}><PlusCircle className="mr-2 h-4 w-4" /> Añadir Sub-Ubicación</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => onEdit(location)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => onToggleActive(location)}>
                                 {location.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
@@ -238,7 +237,7 @@ export default function LocationsPage() {
       if (editingLocation) {
         await updateDoc(doc(db, "locations", editingLocation.id), data);
         toast({ title: "Ubicación Actualizada" });
-      } else { // Handle root creation or sub-location creation
+      } else {
          const newLocationData: Omit<Location, 'id'> = {
             name: data.name,
             levelName: data.levelName,
@@ -365,5 +364,3 @@ export default function LocationsPage() {
     </div>
   );
 }
-
-    
