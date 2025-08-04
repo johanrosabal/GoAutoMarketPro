@@ -5,7 +5,7 @@ import { useEffect, useState, useMemo, memo } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch, query, where, getDocs } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,16 +52,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 
 // Types and Schemas
-interface Country {
-  id: string;
-  commonName: string;
-}
 interface Location {
   id: string;
   name: string;
   levelName: string;
   parentId?: string | null;
-  countryId?: string | null;
   disabled?: boolean;
 }
 
@@ -190,6 +185,63 @@ const LocationBranch = memo(({ locations, childMap, expandedState, onToggleExpan
 });
 LocationBranch.displayName = 'LocationBranch';
 
+interface LocationFormProps {
+    form: UseFormReturn<LocationFormValues>;
+    onSubmit: (data: LocationFormValues) => void;
+    onCancel: () => void;
+    submitButtonText: string;
+    parentLocationName?: string | null;
+}
+
+const LocationForm = memo(({ form, onSubmit, onCancel, submitButtonText, parentLocationName }: LocationFormProps) => {
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              {parentLocationName && (
+                  <div className="space-y-1">
+                      <Label>Padre</Label>
+                      <p className="text-sm font-medium text-muted-foreground p-2 border rounded-md">{parentLocationName}</p>
+                  </div>
+              )}
+              <FormField control={form.control} name="name" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nombre de la Ubicación</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder={"Ej: Costa Rica, San José, Escazú..."} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="levelName" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Nombre del Nivel</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecciona un nivel" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="Nivel 1">Nivel 1</SelectItem>
+                        <SelectItem value="Nivel 2">Nivel 2</SelectItem>
+                        <SelectItem value="Nivel 3">Nivel 3</SelectItem>
+                        <SelectItem value="Nivel 4">Nivel 4</SelectItem>
+                        <SelectItem value="Nivel 5">Nivel 5</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+              )} />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
+                <Button type="submit">{submitButtonText}</Button>
+              </DialogFooter>
+            </form>
+          </Form>
+    );
+});
+LocationForm.displayName = 'LocationForm';
+
 
 export default function LocationsPage() {
   const [locations, setLocations] = useState<Location[]>([]);
@@ -202,10 +254,7 @@ export default function LocationsPage() {
 
   const form = useForm<LocationFormValues>({
     resolver: zodResolver(locationFormSchema),
-    defaultValues: {
-      name: "",
-      levelName: "",
-    }
+    defaultValues: { name: "", levelName: "" }
   });
   
   useEffect(() => {
@@ -214,9 +263,7 @@ export default function LocationsPage() {
       setLocations(locs);
       setLoading(false);
     });
-    return () => {
-      unsubLocations();
-    };
+    return () => unsubLocations();
   }, []);
 
   const { rootLocations, childMap } = useMemo(() => {
@@ -225,7 +272,7 @@ export default function LocationsPage() {
       if (l.parentId) {
         const children = childMap.get(l.parentId) || [];
         children.push(l);
-        childMap.set(l.parentId, children);
+        childMap.set(l.parentId, children.sort((a,b) => a.name.localeCompare(b.name)));
       }
     });
     const rootLocations = locations.filter(l => !l.parentId).sort((a,b) => a.name.localeCompare(b.name));
@@ -276,11 +323,11 @@ export default function LocationsPage() {
 
   const deleteLocationAndChildren = async (locationId: string) => {
       const locationsToDelete: string[] = [locationId];
-      const q = [locationId];
+      const q: string[] = [locationId];
 
       while (q.length > 0) {
-        const currentId = q.shift();
-        const children = childMap.get(currentId!) || [];
+        const currentId = q.shift()!;
+        const children = childMap.get(currentId) || [];
         for (const child of children) {
           locationsToDelete.push(child.id);
           q.push(child.id);
@@ -351,37 +398,22 @@ export default function LocationsPage() {
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingLocation ? 'Editar' : 'Añadir'} Ubicación</DialogTitle>
+            <DialogTitle>{editingLocation ? `Editando ${editingLocation.name}` : parentLocation ? `Añadiendo sub-ubicación a ${parentLocation.name}`: 'Añadir Ubicación Raíz'}</DialogTitle>
             <DialogDescription>
-                {parentLocation ? `Añadiendo sub-ubicación a ${parentLocation.name}.` : editingLocation ? `Editando ${editingLocation.name}` : 'Creando una nueva ubicación raíz (ej: un país).'}
+                Completa la información a continuación.
             </DialogDescription>
           </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
-              <FormField control={form.control} name="name" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nombre de la Ubicación</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder={"Ej: Costa Rica, San José, Escazú..."} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="levelName" render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Nombre del Nivel</FormLabel>
-                    <FormControl><Input {...field} placeholder="Ej: País, Provincia, Cantón" /></FormControl>
-                    <FormMessage />
-                </FormItem>
-              )} />
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)}>Cancelar</Button>
-                <Button type="submit">Guardar</Button>
-              </DialogFooter>
-            </form>
-          </Form>
+          <LocationForm
+             form={form}
+             onSubmit={handleFormSubmit}
+             onCancel={() => setIsFormOpen(false)}
+             submitButtonText={editingLocation ? "Guardar Cambios" : "Añadir Ubicación"}
+             parentLocationName={parentLocation?.name}
+          />
         </DialogContent>
       </Dialog>
     </div>
   );
 }
+
+    
