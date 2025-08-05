@@ -528,6 +528,7 @@ export default function VehicleTypesPage() {
           <Table id="types-table">
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[50px]">#</TableHead>
                 <TableHead className="w-[100px]">Imagen</TableHead>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Categorías</TableHead>
@@ -539,6 +540,7 @@ export default function VehicleTypesPage() {
               {loading ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <TableRow key={i}>
+                    <TableCell><Skeleton className="h-4 w-[30px]" /></TableCell>
                     <TableCell><Skeleton className="h-12 w-12 rounded-md" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[250px]" /></TableCell>
@@ -548,11 +550,12 @@ export default function VehicleTypesPage() {
                 ))
               ) : filteredTypes.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron tipos de vehículo.</TableCell>
+                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron tipos de vehículo.</TableCell>
                 </TableRow>
               ) : (
-                filteredTypes.map(type => (
+                filteredTypes.map((type, index) => (
                   <TableRow key={type.id} id={`type-row-${type.id}`}>
+                    <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell>
                       <Image
                         src={type.imageUrl || 'https://placehold.co/128x128.png?text=No+Image'}
