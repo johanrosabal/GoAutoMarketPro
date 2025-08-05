@@ -22,6 +22,7 @@ import {
   GalleryHorizontalEnd,
   FolderTree,
   MapPin,
+  Network,
 } from "lucide-react";
 import { Logo } from "@/components/icons/logo";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,7 @@ const mainNavItems = [
 const managementNavItems = [
   { href: "/dashboard/countries", label: "Países", icon: Globe, roles: ["ADMIN"] },
   { href: "/dashboard/locations", label: "Ubicaciones", icon: MapPin, roles: ["ADMIN"] },
+  { href: "/dashboard/location-levels", label: "Niveles de Ubicación", icon: Network, roles: ["ADMIN"] },
   { href: "/dashboard/banks", label: "Bancos", icon: Landmark, roles: ["ADMIN"] },
   { href: "/dashboard/accounts", label: "Cuentas", icon: Wallet, roles: ["ADMIN"] },
   { href: "/dashboard/brands", label: "Marcas", icon: Tag, roles: ["ADMIN"] },
