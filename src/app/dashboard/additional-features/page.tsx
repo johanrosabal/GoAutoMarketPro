@@ -226,6 +226,7 @@ export default function AdditionalFeaturesPage() {
                            <Table>
                               <TableHeader>
                                 <TableRow>
+                                  <TableHead className="w-[50px]">#</TableHead>
                                   <TableHead>Nombre</TableHead>
                                   <TableHead>Descripción</TableHead>
                                   <TableHead>Estado</TableHead>
@@ -233,8 +234,9 @@ export default function AdditionalFeaturesPage() {
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
-                                  {features[category.id]?.map(feature => (
+                                  {features[category.id]?.map((feature, index) => (
                                       <TableRow key={feature.id}>
+                                          <TableCell>{index + 1}</TableCell>
                                           <TableCell>{feature.name}</TableCell>
                                           <TableCell>{feature.description || 'N/A'}</TableCell>
                                           <TableCell>
