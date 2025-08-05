@@ -496,6 +496,7 @@ export default function SubscriptionPlansPage() {
           <Table id="plans-table">
             <TableHeader>
               <TableRow>
+                <TableHead>#</TableHead>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Precio</TableHead>
                 <TableHead>Duración</TableHead>
@@ -508,6 +509,7 @@ export default function SubscriptionPlansPage() {
               {loading ? (
                 Array.from({ length: 3 }).map((_, i) => (
                   <TableRow key={i}>
+                    <TableCell><Skeleton className="h-4 w-[30px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
@@ -518,11 +520,12 @@ export default function SubscriptionPlansPage() {
                 ))
               ) : filteredPlans.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron planes.</TableCell>
+                  <TableCell colSpan={7} className="h-24 text-center">No se encontraron planes.</TableCell>
                 </TableRow>
               ) : (
-                filteredPlans.map(plan => (
+                filteredPlans.map((plan, index) => (
                   <TableRow key={plan.id} id={`plan-row-${plan.id}`}>
+                    <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell className="font-medium">{plan.name}</TableCell>
                     <TableCell>{formatCurrency(plan.price)}</TableCell>
                     <TableCell>{plan.duration} {plan.period.toLowerCase()}{plan.duration > 1 ? 's' : ''}</TableCell>
