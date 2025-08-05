@@ -53,12 +53,14 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { Combobox } from "@/components/ui/combobox";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 
 // Types and Schemas
 interface Country {
   id: string;
   commonName: string;
+  disabled?: boolean;
 }
 
 interface LocationLevel {
@@ -379,18 +381,25 @@ export default function LocationsPage() {
     }
   }, []);
 
-  const { rootLocations, childMap } = useMemo(() => {
+  const { rootLocationsByCountry, childMap } = useMemo(() => {
     const childMap = new Map<string, Location[]>();
+    const rootLocationsByCountry = new Map<string, Location[]>();
+
     locations.forEach(l => {
       if (l.parentId) {
         const children = childMap.get(l.parentId) || [];
         children.push(l);
         childMap.set(l.parentId, children.sort((a,b) => a.name.localeCompare(b.name)));
+      } else {
+        const roots = rootLocationsByCountry.get(l.countryId) || [];
+        roots.push(l);
+        rootLocationsByCountry.set(l.countryId, roots.sort((a,b) => a.name.localeCompare(b.name)));
       }
     });
-    const rootLocations = locations.filter(l => !l.parentId).sort((a,b) => a.name.localeCompare(b.name));
-    return { rootLocations, childMap };
+    return { rootLocationsByCountry, childMap };
   }, [locations]);
+  
+  const countriesMap = useMemo(() => new Map(countries.map(c => [c.id, c.commonName])), [countries]);
   
   const filteredLocationLevels = useMemo(() => {
     return locationLevels.filter(level => 
@@ -623,37 +632,55 @@ export default function LocationsPage() {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <Skeleton className="h-24 w-full" />
-          ) : rootLocations.length === 0 ? (
+            <Skeleton className="h-40 w-full" />
+          ) : countries.length === 0 ? (
             <div className="text-center text-muted-foreground py-10">
-              <p>No hay ubicaciones raíz definidas.</p>
-              <p>Añade una para empezar a construir la jerarquía.</p>
+              <p>No hay países definidos.</p>
+              <p>Para empezar, añade un país en la página de <Link href="/dashboard/countries" className="text-primary hover:underline">Países</Link>.</p>
             </div>
           ) : (
-             <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead className="w-[50px]">#</TableHead>
-                        <TableHead>Nombre</TableHead>
-                        <TableHead>Nivel</TableHead>
-                        <TableHead>Estado</TableHead>
-                        <TableHead className="text-right">Acciones</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    <LocationBranch 
-                        locations={rootLocations}
-                        childMap={childMap}
-                        expandedState={expandedState}
-                        onToggleExpand={onToggleExpand}
-                        onEdit={(loc) => openLocationForm(loc, locations.find(l => l.id === loc.parentId) || null)}
-                        onDelete={handleDeleteLocation}
-                        onAddSub={(loc) => openLocationForm(null, loc)}
-                        onToggleActive={handleToggleLocationActive}
-                        baseIndex={0}
-                    />
-                </TableBody>
-             </Table>
+             <Accordion type="multiple" className="w-full">
+                {countries.map(country => {
+                  const countryRootLocations = rootLocationsByCountry.get(country.id) || [];
+                  return (
+                    <AccordionItem value={country.id} key={country.id}>
+                        <AccordionTrigger className="text-lg font-medium">{country.commonName}</AccordionTrigger>
+                        <AccordionContent>
+                           <div className="border rounded-md p-4">
+                            {countryRootLocations.length > 0 ? (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead className="w-[50px]">#</TableHead>
+                                            <TableHead>Nombre</TableHead>
+                                            <TableHead>Nivel</TableHead>
+                                            <TableHead>Estado</TableHead>
+                                            <TableHead className="text-right">Acciones</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        <LocationBranch 
+                                            locations={countryRootLocations}
+                                            childMap={childMap}
+                                            expandedState={expandedState}
+                                            onToggleExpand={onToggleExpand}
+                                            onEdit={(loc) => openLocationForm(loc, locations.find(l => l.id === loc.parentId) || null)}
+                                            onDelete={handleDeleteLocation}
+                                            onAddSub={(loc) => openLocationForm(null, loc)}
+                                            onToggleActive={handleToggleLocationActive}
+                                            baseIndex={0}
+                                        />
+                                    </TableBody>
+                                </Table>
+                            ) : (
+                                <p className="text-sm text-center text-muted-foreground py-4">No hay ubicaciones para este país. Comienza añadiendo una ubicación raíz.</p>
+                            )}
+                           </div>
+                        </AccordionContent>
+                    </AccordionItem>
+                  )
+                })}
+             </Accordion>
           )}
         </CardContent>
       </Card>
