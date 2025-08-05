@@ -154,7 +154,7 @@ export function DashboardHeader() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
                 {filteredManagementNavItems.map(item => (
-                  <DropdownMenuItem key={item.href} asChild>
+                  <DropdownMenuItem key={item.href} asChild className={cn(pathname === item.href && "bg-accent")}>
                     <Link href={item.href} id={`nav-link-${item.label.toLowerCase().replace(/[\s.]+/g, '-')}`}>
                       <item.icon className="mr-2 h-4 w-4" />
                       {item.label}
@@ -180,5 +180,3 @@ export function DashboardHeader() {
     </header>
   );
 }
-
-    
