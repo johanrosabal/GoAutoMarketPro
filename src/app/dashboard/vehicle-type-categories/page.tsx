@@ -214,9 +214,66 @@ export default function VehicleTypeCategoriesPage() {
           <h1 className="text-3xl font-bold font-headline">Categorías de Tipos de Vehículo</h1>
           <p className="text-muted-foreground">Añade y gestiona las categorías y subcategorías para los tipos de vehículo.</p>
         </div>
-        <Button id="add-category-button" onClick={() => handleOpenFormDialog(null)}>
-            <PlusCircle /> Añadir Categoría
-        </Button>
+        <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
+            <DialogTrigger asChild>
+                <Button id="add-category-button" onClick={() => handleOpenFormDialog(null)}>
+                    <PlusCircle /> Añadir Categoría
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-lg">
+              <DialogHeader>
+                  <DialogTitle>{selectedCategory ? 'Editar' : 'Añadir'} Categoría</DialogTitle>
+                  <DialogDescription>Completa los detalles de la categoría.</DialogDescription>
+              </DialogHeader>
+              <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                       <FormField
+                            control={form.control}
+                            name="parentId"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Categoría Padre (Opcional)</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value || "none"} value={field.value || "none"}>
+                                    <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Selecciona una categoría padre para crear una subcategoría" />
+                                    </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="none">Ninguna (Categoría Principal)</SelectItem>
+                                        {parentCategories.map((cat) => (
+                                             <SelectItem key={cat.id} value={cat.id} disabled={selectedCategory?.id === cat.id}>
+                                                {cat.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                      <FormField control={form.control} name="name" render={({ field }) => (
+                          <FormItem>
+                              <FormLabel>Nombre</FormLabel>
+                              <FormControl><Input {...field} placeholder="Ej: Vehículos de Pasajeros" /></FormControl>
+                              <FormMessage />
+                          </FormItem>
+                      )} />
+                      <FormField control={form.control} name="description" render={({ field }) => (
+                          <FormItem>
+                              <FormLabel>Descripción</FormLabel>
+                              <FormControl><Textarea {...field} placeholder="Una breve descripción de la categoría." /></FormControl>
+                              <FormMessage />
+                          </FormItem>
+                      )} />
+                      <DialogFooter>
+                          <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
+                          <Button type="submit">Guardar</Button>
+                      </DialogFooter>
+                  </form>
+              </Form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <Card id="category-list-card" className="w-full">
@@ -282,6 +339,7 @@ export default function VehicleTypeCategoriesPage() {
                                      <Table>
                                         <TableHeader>
                                             <TableRow>
+                                            <TableHead className="w-[50px]">#</TableHead>
                                             <TableHead>Nombre</TableHead>
                                             <TableHead>Descripción</TableHead>
                                             <TableHead>Estado</TableHead>
@@ -289,8 +347,9 @@ export default function VehicleTypeCategoriesPage() {
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                            {subCategories.map(sub => (
+                                            {subCategories.map((sub, index) => (
                                                 <TableRow key={sub.id}>
+                                                    <TableCell>{index + 1}</TableCell>
                                                     <TableCell>{sub.name}</TableCell>
                                                     <TableCell>{sub.description}</TableCell>
                                                     <TableCell>
@@ -353,61 +412,6 @@ export default function VehicleTypeCategoriesPage() {
         </CardContent>
       </Card>
       
-      <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
-          <DialogContent className="sm:max-w-lg">
-              <DialogHeader>
-                  <DialogTitle>{selectedCategory ? 'Editar' : 'Añadir'} Categoría</DialogTitle>
-                  <DialogDescription>Completa los detalles de la categoría.</DialogDescription>
-              </DialogHeader>
-              <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                       <FormField
-                            control={form.control}
-                            name="parentId"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Categoría Padre (Opcional)</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value || "none"} value={field.value || "none"}>
-                                    <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Selecciona una categoría padre para crear una subcategoría" />
-                                    </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        <SelectItem value="none">Ninguna (Categoría Principal)</SelectItem>
-                                        {parentCategories.map((cat) => (
-                                             <SelectItem key={cat.id} value={cat.id} disabled={selectedCategory?.id === cat.id}>
-                                                {cat.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                      <FormField control={form.control} name="name" render={({ field }) => (
-                          <FormItem>
-                              <FormLabel>Nombre</FormLabel>
-                              <FormControl><Input {...field} placeholder="Ej: Vehículos de Pasajeros" /></FormControl>
-                              <FormMessage />
-                          </FormItem>
-                      )} />
-                      <FormField control={form.control} name="description" render={({ field }) => (
-                          <FormItem>
-                              <FormLabel>Descripción</FormLabel>
-                              <FormControl><Textarea {...field} placeholder="Una breve descripción de la categoría." /></FormControl>
-                              <FormMessage />
-                          </FormItem>
-                      )} />
-                      <DialogFooter>
-                          <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
-                          <Button type="submit">Guardar</Button>
-                      </DialogFooter>
-                  </form>
-              </Form>
-          </DialogContent>
-      </Dialog>
     </div>
   );
 }
