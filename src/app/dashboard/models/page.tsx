@@ -423,6 +423,7 @@ export default function ModelsPage() {
           <Table id="models-table">
             <TableHeader>
               <TableRow>
+                <TableHead>#</TableHead>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Marca</TableHead>
                 <TableHead>Tipo de Vehículo</TableHead>
@@ -435,6 +436,7 @@ export default function ModelsPage() {
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
+                    <TableCell><Skeleton className="h-4 w-[30px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
@@ -445,11 +447,12 @@ export default function ModelsPage() {
                 ))
               ) : filteredModels.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron modelos.</TableCell>
+                  <TableCell colSpan={7} className="h-24 text-center">No se encontraron modelos.</TableCell>
                 </TableRow>
               ) : (
-                filteredModels.map(model => (
+                filteredModels.map((model, index) => (
                   <TableRow key={model.id} id={`model-row-${model.id}`}>
+                    <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell className="font-medium">{model.name}</TableCell>
                     <TableCell>{brandsMap.get(model.brandId) || 'N/A'}</TableCell>
                     <TableCell>{typesMap.get(model.vehicleTypeId) || 'N/A'}</TableCell>
