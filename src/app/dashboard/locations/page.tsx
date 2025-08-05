@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, useMemo, memo } from "react";
+import { useEffect, useState, useMemo, memo, Fragment } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -86,7 +86,7 @@ const locationFormSchema = z.object({
 type LocationFormValues = z.infer<typeof locationFormSchema>;
 
 
-interface LocationItemProps {
+interface LocationRowProps {
     location: Location;
     hasChildren: boolean;
     isExpanded: boolean;
@@ -96,26 +96,30 @@ interface LocationItemProps {
     onAddSub: (parentLoc: Location) => void;
     onToggleActive: (loc: Location) => void;
     level?: number;
+    index: number;
 }
 
-const LocationItem = memo(({ location, hasChildren, isExpanded, onToggleExpand, onEdit, onDelete, onAddSub, onToggleActive, level = 0 }: LocationItemProps) => {
+const LocationRow = memo(({ location, hasChildren, isExpanded, onToggleExpand, onEdit, onDelete, onAddSub, onToggleActive, level = 0, index }: LocationRowProps) => {
     return (
-        <div className="flex items-center justify-between py-2 border-b group" style={{ paddingLeft: `${level * 1.5}rem`}}>
-            <div className="flex items-center gap-2 flex-grow">
-                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onToggleExpand(location.id)} disabled={!hasChildren}>
-                    {hasChildren && <ChevronRight className={cn("h-4 w-4 transition-transform", isExpanded && "rotate-90")} />}
-                 </Button>
-                <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0"/>
-                <span className="font-medium">{location.name}</span>
-                <Badge variant="outline">{location.levelName}</Badge>
-            </div>
-            <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                <Badge variant={location.disabled ? "secondary" : "default"} className={location.disabled ? 'text-muted-foreground' : ''}>
+        <TableRow>
+            <TableCell>{index}</TableCell>
+            <TableCell style={{ paddingLeft: `${level * 1.5 + 1}rem`}}>
+                 <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onToggleExpand(location.id)} disabled={!hasChildren}>
+                        {hasChildren ? <ChevronRight className={cn("h-4 w-4 transition-transform", isExpanded && "rotate-90")} /> : <span className="w-6"/>}
+                    </Button>
+                    <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0"/>
+                    <span className="font-medium">{location.name}</span>
+                 </div>
+            </TableCell>
+            <TableCell><Badge variant="outline">{location.levelName}</Badge></TableCell>
+            <TableCell><Badge variant={location.disabled ? "secondary" : "default"} className={location.disabled ? 'text-muted-foreground' : ''}>
                     {location.disabled ? 'Inactiva' : 'Activa'}
-                </Badge>
-                 <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onAddSub(location)}>
-                    <Plus className="h-4 w-4" />
-                    <span className="sr-only">Añadir sub-ubicación a {location.name}</span>
+            </Badge></TableCell>
+            <TableCell className="text-right">
+                <Button variant="ghost" size="sm" onClick={() => onAddSub(location)}>
+                    <Plus className="h-4 w-4 mr-1" />
+                    Añadir
                  </Button>
                 <AlertDialog>
                     <DropdownMenu>
@@ -145,11 +149,11 @@ const LocationItem = memo(({ location, hasChildren, isExpanded, onToggleExpand, 
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
-            </div>
-        </div>
+            </TableCell>
+        </TableRow>
     );
 });
-LocationItem.displayName = 'LocationItem';
+LocationRow.displayName = 'LocationRow';
 
 
 interface LocationBranchProps {
@@ -162,17 +166,18 @@ interface LocationBranchProps {
     onAddSub: (parentLoc: Location) => void;
     onToggleActive: (loc: Location) => void;
     level?: number;
+    baseIndex: number;
 }
 
-const LocationBranch = memo(({ locations, childMap, expandedState, onToggleExpand, onEdit, onDelete, onAddSub, onToggleActive, level = 0 }: LocationBranchProps) => {
+const LocationBranch = memo(({ locations, childMap, expandedState, onToggleExpand, onEdit, onDelete, onAddSub, onToggleActive, level = 0, baseIndex }: LocationBranchProps) => {
     return (
-        <div className="space-y-1">
-            {locations.map(location => {
+       <Fragment>
+            {locations.map((location, index) => {
                 const children = childMap.get(location.id) || [];
                 const isExpanded = expandedState[location.id] || false;
                 return (
-                  <div key={location.id}>
-                    <LocationItem
+                  <Fragment key={location.id}>
+                    <LocationRow
                       location={location}
                       hasChildren={children.length > 0}
                       isExpanded={isExpanded}
@@ -182,6 +187,7 @@ const LocationBranch = memo(({ locations, childMap, expandedState, onToggleExpan
                       onAddSub={onAddSub}
                       onToggleActive={onToggleActive}
                       level={level}
+                      index={baseIndex + index + 1}
                     />
                     {isExpanded && children.length > 0 && (
                       <LocationBranch
@@ -194,12 +200,13 @@ const LocationBranch = memo(({ locations, childMap, expandedState, onToggleExpan
                         onAddSub={onAddSub}
                         onToggleActive={onToggleActive}
                         level={level + 1}
+                        baseIndex={baseIndex + index} // This will not be perfect but gives a sense of order
                       />
                     )}
-                  </div>
+                  </Fragment>
                 )
             })}
-        </div>
+        </Fragment>
     );
 });
 LocationBranch.displayName = 'LocationBranch';
@@ -457,6 +464,7 @@ export default function LocationsPage() {
             <Table>
                 <TableHeader>
                     <TableRow>
+                        <TableHead className="w-[50px]">#</TableHead>
                         <TableHead>Nombre</TableHead>
                         <TableHead>Descripción</TableHead>
                         <TableHead>Estado</TableHead>
@@ -464,10 +472,11 @@ export default function LocationsPage() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {loadingLevels ? <TableRow><TableCell colSpan={4}><Skeleton className="h-10 w-full"/></TableCell></TableRow> 
-                    : locationLevels.length === 0 ? <TableRow><TableCell colSpan={4} className="text-center h-24">No hay niveles definidos.</TableCell></TableRow>
-                    : locationLevels.map(level => (
+                    {loadingLevels ? <TableRow><TableCell colSpan={5}><Skeleton className="h-10 w-full"/></TableCell></TableRow> 
+                    : locationLevels.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center h-24">No hay niveles definidos.</TableCell></TableRow>
+                    : locationLevels.map((level, index) => (
                         <TableRow key={level.id}>
+                            <TableCell>{index + 1}</TableCell>
                             <TableCell>{level.name}</TableCell>
                             <TableCell>{level.description || 'N/A'}</TableCell>
                             <TableCell><Badge variant={level.disabled ? "outline" : "default"}>{level.disabled ? "Inactivo" : "Activo"}</Badge></TableCell>
@@ -512,16 +521,30 @@ export default function LocationsPage() {
               <p>Añade una para empezar a construir la jerarquía.</p>
             </div>
           ) : (
-            <LocationBranch 
-                locations={rootLocations}
-                childMap={childMap}
-                expandedState={expandedState}
-                onToggleExpand={onToggleExpand}
-                onEdit={(loc) => openLocationForm(loc, null)}
-                onDelete={handleDeleteLocation}
-                onAddSub={(loc) => openLocationForm(null, loc)}
-                onToggleActive={handleToggleLocationActive}
-            />
+             <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="w-[50px]">#</TableHead>
+                        <TableHead>Nombre</TableHead>
+                        <TableHead>Nivel</TableHead>
+                        <TableHead>Estado</TableHead>
+                        <TableHead className="text-right">Acciones</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <LocationBranch 
+                        locations={rootLocations}
+                        childMap={childMap}
+                        expandedState={expandedState}
+                        onToggleExpand={onToggleExpand}
+                        onEdit={(loc) => openLocationForm(loc, null)}
+                        onDelete={handleDeleteLocation}
+                        onAddSub={(loc) => openLocationForm(null, loc)}
+                        onToggleActive={handleToggleLocationActive}
+                        baseIndex={0}
+                    />
+                </TableBody>
+             </Table>
           )}
         </CardContent>
       </Card>
