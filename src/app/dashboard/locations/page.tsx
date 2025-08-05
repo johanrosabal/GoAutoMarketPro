@@ -282,6 +282,8 @@ export default function LocationsPage() {
 
   const [isLevelFormOpen, setIsLevelFormOpen] = useState(false);
   const [editingLevel, setEditingLevel] = useState<LocationLevel | null>(null);
+  
+  const [levelNameFilter, setLevelNameFilter] = useState("");
 
   const [expandedState, setExpandedState] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
@@ -327,6 +329,12 @@ export default function LocationsPage() {
     const rootLocations = locations.filter(l => !l.parentId).sort((a,b) => a.name.localeCompare(b.name));
     return { rootLocations, childMap };
   }, [locations]);
+  
+  const filteredLocationLevels = useMemo(() => {
+    return locationLevels.filter(level => 
+      level.name.toLowerCase().includes(levelNameFilter.toLowerCase())
+    );
+  }, [locationLevels, levelNameFilter]);
 
   const onToggleExpand = (id: string) => {
     setExpandedState(prev => ({ ...prev, [id]: !prev[id] }));
@@ -457,13 +465,23 @@ export default function LocationsPage() {
 
       <Card>
         <CardHeader>
-            <CardTitle>Gestión de Niveles de Ubicación</CardTitle>
-            <CardDescription>Crea y administra los nombres de los niveles (ej. Provincia, Cantón).</CardDescription>
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>Gestión de Niveles de Ubicación</CardTitle>
+              <CardDescription>Crea y administra los nombres de los niveles (ej. Provincia, Cantón).</CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Input
+                placeholder="Filtrar por Nombre..."
+                value={levelNameFilter}
+                onChange={(e) => setLevelNameFilter(e.target.value)}
+                className="max-w-sm"
+              />
+              <Button onClick={() => openLevelForm(null)}><PlusCircle className="mr-2"/>Añadir Nivel</Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
-            <div className="flex justify-end">
-                <Button onClick={() => openLevelForm(null)}><PlusCircle className="mr-2"/>Añadir Nivel</Button>
-            </div>
             <Table>
                 <TableHeader>
                     <TableRow>
@@ -477,8 +495,8 @@ export default function LocationsPage() {
                 </TableHeader>
                 <TableBody>
                     {loadingLevels ? <TableRow><TableCell colSpan={6}><Skeleton className="h-10 w-full"/></TableCell></TableRow> 
-                    : locationLevels.length === 0 ? <TableRow><TableCell colSpan={6} className="text-center h-24">No hay niveles definidos.</TableCell></TableRow>
-                    : locationLevels.map((level, index) => (
+                    : filteredLocationLevels.length === 0 ? <TableRow><TableCell colSpan={6} className="text-center h-24">No hay niveles que coincidan con el filtro.</TableCell></TableRow>
+                    : filteredLocationLevels.map((level, index) => (
                         <TableRow key={level.id}>
                             <TableCell>{index + 1}</TableCell>
                             <TableCell>{level.level}</TableCell>
