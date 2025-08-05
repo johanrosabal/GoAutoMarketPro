@@ -5,7 +5,7 @@ import { useEffect, useState, memo, useMemo } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, arrayUnion, arrayRemove } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, arrayUnion, arrayRemove, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -219,6 +219,36 @@ export default function GallerySettingsPage() {
     }
   }
   
+  const handleSelectAllForRow = async (typeId: string, shouldSelect: boolean) => {
+    const batch = writeBatch(db);
+    const activeViews = galleryViews.filter(v => !v.disabled);
+
+    activeViews.forEach(view => {
+      const viewDocRef = doc(db, "galleryViews", view.id);
+      if (shouldSelect) {
+        batch.update(viewDocRef, { applicableVehicleTypeIds: arrayUnion(typeId) });
+      } else {
+        batch.update(viewDocRef, { applicableVehicleTypeIds: arrayRemove(typeId) });
+      }
+    });
+
+    try {
+      await batch.commit();
+      toast({
+        title: "Actualización Masiva Completa",
+        description: `Todas las vistas para el tipo de vehículo han sido ${shouldSelect ? 'seleccionadas' : 'deseleccionadas'}.`,
+      });
+    } catch (error) {
+      console.error("Error al actualizar la fila:", error);
+      toast({
+        variant: "destructive",
+        title: "Error en la Actualización Masiva",
+        description: "No se pudieron actualizar todas las vistas para esta fila.",
+      });
+    }
+  };
+
+
   return (
     <div id="gallery-settings-page" className="space-y-8">
       <div id="gallery-settings-header" className="flex items-center justify-between">
@@ -318,6 +348,7 @@ export default function GallerySettingsPage() {
                 <TableHeader>
                 <TableRow>
                     <TableHead className="sticky left-0 bg-background/95 z-10 min-w-[150px]">Tipo de Vehículo</TableHead>
+                    <TableHead className="text-center">Seleccionar Todo</TableHead>
                     {galleryViews.filter(v => !v.disabled).map(view => (
                         <TableHead key={view.id} className="text-center">{view.name}</TableHead>
                     ))}
@@ -328,6 +359,7 @@ export default function GallerySettingsPage() {
                     Array.from({ length: 3 }).map((_, i) => (
                     <TableRow key={i}>
                         <TableCell className="sticky left-0 bg-background/95 z-10 min-w-[150px]"><Skeleton className="h-4 w-[120px]" /></TableCell>
+                        <TableCell className="text-center"><Skeleton className="h-5 w-5 mx-auto" /></TableCell>
                         {galleryViews.filter(v => !v.disabled).map(view => (
                             <TableCell key={view.id} className="text-center"><Skeleton className="h-5 w-5 mx-auto" /></TableCell>
                         ))}
@@ -335,34 +367,57 @@ export default function GallerySettingsPage() {
                     ))
                 ) : vehicleTypes.filter(t => !t.disabled).length === 0 ? (
                     <TableRow>
-                        <TableCell colSpan={galleryViews.length + 1} className="h-24 text-center">No hay tipos de vehículo activos para asignar.</TableCell>
+                        <TableCell colSpan={galleryViews.length + 2} className="h-24 text-center">No hay tipos de vehículo activos para asignar.</TableCell>
                     </TableRow>
                 ) : (
-                    vehicleTypes.filter(t => !t.disabled).map(type => (
-                    <TableRow key={type.id}>
-                        <TableCell className="font-medium sticky left-0 bg-background/95 z-10 min-w-[150px]">{type.name}</TableCell>
-                        {galleryViews.filter(v => !v.disabled).map(view => (
-                            <TableCell key={view.id} className="text-center">
+                    vehicleTypes.filter(t => !t.disabled).map(type => {
+                      const activeViews = galleryViews.filter(v => !v.disabled);
+                      const allChecked = activeViews.every(view => view.applicableVehicleTypeIds.includes(type.id));
+                      
+                      return (
+                        <TableRow key={type.id}>
+                            <TableCell className="font-medium sticky left-0 bg-background/95 z-10 min-w-[150px]">{type.name}</TableCell>
+                            <TableCell className="text-center">
                                 <TooltipProvider>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Checkbox
-                                                id={`check-${type.id}-${view.id}`}
-                                                checked={view.applicableVehicleTypeIds.includes(type.id)}
-                                                onCheckedChange={(checked) => {
-                                                    handleRelationChange(view.id, type.id, !!checked);
-                                                }}
-                                            />
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>Asignar <span className="font-semibold">{view.name}</span> a <span className="font-semibold">{type.name}</span></p>
-                                        </TooltipContent>
-                                    </Tooltip>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Checkbox
+                                        id={`select-all-${type.id}`}
+                                        checked={allChecked}
+                                        onCheckedChange={(checked) => {
+                                            handleSelectAllForRow(type.id, !!checked);
+                                        }}
+                                      />
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>Seleccionar todas las vistas para <span className="font-semibold">{type.name}</span></p>
+                                    </TooltipContent>
+                                  </Tooltip>
                                 </TooltipProvider>
                             </TableCell>
-                        ))}
-                    </TableRow>
-                    ))
+                            {activeViews.map(view => (
+                                <TableCell key={view.id} className="text-center">
+                                    <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Checkbox
+                                                    id={`check-${type.id}-${view.id}`}
+                                                    checked={view.applicableVehicleTypeIds.includes(type.id)}
+                                                    onCheckedChange={(checked) => {
+                                                        handleRelationChange(view.id, type.id, !!checked);
+                                                    }}
+                                                />
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>Asignar <span className="font-semibold">{view.name}</span> a <span className="font-semibold">{type.name}</span></p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </TooltipProvider>
+                                </TableCell>
+                            ))}
+                        </TableRow>
+                      )
+                    })
                 )}
                 </TableBody>
             </Table>
