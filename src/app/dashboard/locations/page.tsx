@@ -566,11 +566,13 @@ export default function LocationsPage() {
               <CardDescription>Crea y administra los nombres de los niveles (ej. Provincia, Cantón).</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-              <Input
-                placeholder="Filtrar por Nombre..."
+               <Combobox
+                options={locationLevels.map(l => ({ value: l.name, label: l.name }))}
                 value={levelNameFilter}
-                onChange={(e) => setLevelNameFilter(e.target.value)}
-                className="max-w-sm"
+                onChange={setLevelNameFilter}
+                placeholder="Filtrar por Nombre..."
+                searchPlaceholder="Buscar nombre..."
+                emptyMessage="No se encontró el nivel."
               />
               <Button onClick={() => openLevelForm(null)}><PlusCircle className="mr-2"/>Añadir Nivel</Button>
             </div>
@@ -636,7 +638,6 @@ export default function LocationsPage() {
           ) : countries.length === 0 ? (
             <div className="text-center text-muted-foreground py-10">
               <p>No hay países definidos.</p>
-              <p>Para empezar, añade un país en la página de <Link href="/dashboard/countries" className="text-primary hover:underline">Países</Link>.</p>
             </div>
           ) : (
              <Accordion type="multiple" className="w-full">
