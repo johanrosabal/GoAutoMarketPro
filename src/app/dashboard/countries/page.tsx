@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, getDocs, addDoc, doc, deleteDoc, writeBatch, onSnapshot, updateDoc } from "firebase/firestore";
@@ -67,6 +67,81 @@ const countryFormSchema = z.object({
 
 type CountryFormValues = z.infer<typeof countryFormSchema>;
 
+interface CountryFormProps {
+    form: UseFormReturn<CountryFormValues>;
+    handleSubmit: (data: CountryFormValues) => void;
+    onCancel: () => void;
+    submitButtonText: string;
+}
+
+const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: CountryFormProps) => (
+    <Form {...form}>
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField control={form.control} name="commonName" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Nombre Común</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="officialName" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Nombre Oficial</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="region" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Región</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="mainLanguage" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Idioma Principal</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="isoCodeAlpha2" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>ISO Alpha-2</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="isoCodeNumeric" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>ISO Numérico</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="currencyName" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Nombre de la Moneda</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                <FormField control={form.control} name="currencySymbol" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Símbolo de la Moneda</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+            </div>
+            <DialogFooter>
+                <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
+                <Button type="submit">{submitButtonText}</Button>
+            </DialogFooter>
+        </form>
+    </Form>
+);
 
 export default function CountriesPage() {
   const [countries, setCountries] = useState<Country[]>([]);
@@ -381,75 +456,6 @@ export default function CountriesPage() {
     return countryMatch && regionMatch;
   });
 
-  const CountryForm = ({ handleSubmit, onCancel, submitButtonText }: { handleSubmit: any, onCancel: () => void, submitButtonText: string }) => (
-      <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField control={form.control} name="commonName" render={({ field }) => (
-                      <FormItem>
-                          <FormLabel>Nombre Común</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                      </FormItem>
-                  )} />
-                  <FormField control={form.control} name="officialName" render={({ field }) => (
-                      <FormItem>
-                          <FormLabel>Nombre Oficial</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                      </FormItem>
-                  )} />
-                  <FormField control={form.control} name="region" render={({ field }) => (
-                      <FormItem>
-                          <FormLabel>Región</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                      </FormItem>
-                  )} />
-                  <FormField control={form.control} name="mainLanguage" render={({ field }) => (
-                      <FormItem>
-                          <FormLabel>Idioma Principal</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                      </FormItem>
-                  )} />
-                  <FormField control={form.control} name="isoCodeAlpha2" render={({ field }) => (
-                      <FormItem>
-                          <FormLabel>ISO Alpha-2</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                      </FormItem>
-                  )} />
-                  <FormField control={form.control} name="isoCodeNumeric" render={({ field }) => (
-                      <FormItem>
-                          <FormLabel>ISO Numérico</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                      </FormItem>
-                  )} />
-                  <FormField control={form.control} name="currencyName" render={({ field }) => (
-                      <FormItem>
-                          <FormLabel>Nombre de la Moneda</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                      </FormItem>
-                  )} />
-                  <FormField control={form.control} name="currencySymbol" render={({ field }) => (
-                      <FormItem>
-                          <FormLabel>Símbolo de la Moneda</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                      </FormItem>
-                  )} />
-              </div>
-              <DialogFooter>
-                  <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
-                  <Button type="submit">{submitButtonText}</Button>
-              </DialogFooter>
-          </form>
-      </Form>
-  );
-
   return (
     <div id="countries-page" className="space-y-8">
       <div id="countries-header" className="flex items-center justify-between">
@@ -526,7 +532,7 @@ export default function CountriesPage() {
                   <DialogTitle>Añadir Nuevo País</DialogTitle>
                   <DialogDescription>Introduce los detalles para el nuevo país.</DialogDescription>
                 </DialogHeader>
-                <CountryForm handleSubmit={onAddCountrySubmit} onCancel={() => setIsAddDialogOpen(false)} submitButtonText="Guardar País" />
+                <CountryForm form={form} handleSubmit={onAddCountrySubmit} onCancel={() => setIsAddDialogOpen(false)} submitButtonText="Guardar País" />
               </DialogContent>
             </Dialog>
         </div>
@@ -689,7 +695,7 @@ export default function CountriesPage() {
             <DialogTitle>Editar País</DialogTitle>
             <DialogDescription>Actualiza los detalles de {selectedCountry?.commonName}.</DialogDescription>
           </DialogHeader>
-          <CountryForm handleSubmit={onEditCountrySubmit} onCancel={() => setIsEditDialogOpen(false)} submitButtonText="Guardar Cambios" />
+          <CountryForm form={form} handleSubmit={onEditCountrySubmit} onCancel={() => setIsEditDialogOpen(false)} submitButtonText="Guardar Cambios" />
         </DialogContent>
       </Dialog>
       
