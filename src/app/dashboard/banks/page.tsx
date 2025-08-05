@@ -63,6 +63,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye } from "lucide-react";
+import { Combobox } from "@/components/ui/combobox";
 
 // Types and Schemas
 interface Country {
@@ -272,16 +273,14 @@ export default function BanksPage() {
           <FormField control={form.control} name="countryId" render={({ field }) => (
             <FormItem>
               <FormLabel>País</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger><SelectValue placeholder="Selecciona un país" /></SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {countries.map(country => (
-                    <SelectItem key={country.id} value={country.id}>{country.commonName}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                <Combobox
+                    options={countries.map(c => ({ value: c.id, label: c.commonName }))}
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Selecciona un país"
+                    searchPlaceholder="Buscar país..."
+                    emptyMessage="No se encontró el país."
+                />
               <FormMessage />
             </FormItem>
           )} />
