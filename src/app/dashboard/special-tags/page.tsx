@@ -347,7 +347,7 @@ export default function SpecialTagsPage() {
                 <DialogHeader>
                     <DialogTitle>{selectedTag ? 'Editar Etiqueta Especial' : 'Añadir Nueva Etiqueta Especial'}</DialogTitle>
                     <DialogDescription>
-                       {selectedTag ? 'Actualiza los detalles de esta etiqueta especial.' : 'Introduce los detalles para la nueva etiqueta especial.'}
+                       {selectedTag ? 'Actualiza los detalles de esta etiqueta especial.' : 'Introduce los detalles para el nuevo plan de suscripción.'}
                     </DialogDescription>
                 </DialogHeader>
                 <SpecialTagForm 
@@ -379,6 +379,7 @@ export default function SpecialTagsPage() {
           <Table id="tags-table">
             <TableHeader>
               <TableRow>
+                <TableHead>#</TableHead>
                 <TableHead>Vista Previa</TableHead>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Precio</TableHead>
@@ -390,6 +391,7 @@ export default function SpecialTagsPage() {
               {loading ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <TableRow key={i}>
+                    <TableCell><Skeleton className="h-4 w-[30px]" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-24 rounded-md" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
@@ -399,11 +401,12 @@ export default function SpecialTagsPage() {
                 ))
               ) : filteredTags.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron etiquetas especiales.</TableCell>
+                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron etiquetas especiales.</TableCell>
                 </TableRow>
               ) : (
-                filteredTags.map(tag => (
+                filteredTags.map((tag, index) => (
                   <TableRow key={tag.id} id={`tag-row-${tag.id}`}>
+                    <TableCell>{index + 1}</TableCell>
                     <TableCell>
                         <AnimatedBadge 
                            baseText={tag.name}
