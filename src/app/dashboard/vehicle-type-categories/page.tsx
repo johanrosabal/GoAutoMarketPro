@@ -268,7 +268,7 @@ export default function VehicleTypeCategoriesPage() {
                       )} />
                       <DialogFooter>
                           <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
-                          <Button type="submit">Guardar</Button>
+                          <Button type="submit" disabled={form.formState.isSubmitting}>Guardar</Button>
                       </DialogFooter>
                   </form>
               </Form>

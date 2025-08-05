@@ -507,7 +507,7 @@ export default function ProfilePage() {
                  {isEditing ? (
                   <>
                     <Button id="cancel-edit-button" type="button" variant="outline" onClick={handleCancel}>Cancelar</Button>
-                    <Button id="save-changes-button" type="submit">Guardar Cambios</Button>
+                    <Button id="save-changes-button" type="submit" disabled={form.formState.isSubmitting}>Guardar Cambios</Button>
                   </>
                 ) : (
                   <Button id="edit-profile-button" type="button" onClick={() => setIsEditing(true)}>

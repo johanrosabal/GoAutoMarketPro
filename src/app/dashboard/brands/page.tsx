@@ -191,7 +191,7 @@ const BrandForm = memo(({ form, onSubmit, setIsFormDialogOpen, countries, logoPr
         </div>
         <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
-            <Button type="submit">{form.formState.isDirty || logoPreview ? 'Guardar Cambios' : 'Añadir Marca'}</Button>
+            <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isDirty || logoPreview ? 'Guardar Cambios' : 'Añadir Marca'}</Button>
         </DialogFooter>
       </form>
     </Form>
@@ -556,6 +556,3 @@ export default function BrandsPage() {
     </div>
   );
 }
-
-    
-    

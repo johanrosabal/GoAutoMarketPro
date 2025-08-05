@@ -137,7 +137,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
             </div>
             <DialogFooter>
                 <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
-                <Button type="submit">{submitButtonText}</Button>
+                <Button type="submit" disabled={form.formState.isSubmitting}>{submitButtonText}</Button>
             </DialogFooter>
         </form>
     </Form>

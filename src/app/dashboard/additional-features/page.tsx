@@ -317,7 +317,7 @@ export default function AdditionalFeaturesPage() {
               )} />
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setIsCategoryModalOpen(false)}>Cancelar</Button>
-                <Button type="submit">Guardar</Button>
+                <Button type="submit" disabled={categoryForm.formState.isSubmitting}>Guardar</Button>
               </DialogFooter>
             </form>
           </Form>
@@ -341,7 +341,7 @@ export default function AdditionalFeaturesPage() {
               )} />
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setIsFeatureModalOpen(false)}>Cancelar</Button>
-                <Button type="submit">Guardar</Button>
+                <Button type="submit" disabled={featureForm.formState.isSubmitting}>Guardar</Button>
               </DialogFooter>
             </form>
           </Form>

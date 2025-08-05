@@ -283,7 +283,7 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
         </div>
         <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
-            <Button type="submit">{form.formState.isDirty || imagePreview ? 'Guardar Cambios' : 'Añadir Tipo de Vehículo'}</Button>
+            <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isDirty || imagePreview ? 'Guardar Cambios' : 'Añadir Tipo de Vehículo'}</Button>
         </DialogFooter>
       </form>
     </Form>

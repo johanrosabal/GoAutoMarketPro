@@ -261,7 +261,7 @@ const LocationForm = memo(({ form, onSubmit, onCancel, submitButtonText, parentL
               )} />
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
-                <Button type="submit">{submitButtonText}</Button>
+                <Button type="submit" disabled={form.formState.isSubmitting}>{submitButtonText}</Button>
               </DialogFooter>
             </form>
           </Form>
@@ -639,7 +639,7 @@ export default function LocationsPage() {
               )} />
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setIsLevelFormOpen(false)}>Cancelar</Button>
-                <Button type="submit">Guardar</Button>
+                <Button type="submit" disabled={levelForm.formState.isSubmitting}>Guardar</Button>
               </DialogFooter>
             </form>
           </Form>

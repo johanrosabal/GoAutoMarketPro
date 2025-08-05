@@ -214,7 +214,7 @@ export default function SettingsPage() {
               </FormItem>
             </CardContent>
             <CardFooter className="border-t pt-6">
-              <Button type="submit">
+              <Button type="submit" disabled={form.formState.isSubmitting}>
                 <Save className="mr-2 h-4 w-4" /> Guardar Cambios
               </Button>
             </CardFooter>

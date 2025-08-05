@@ -366,7 +366,7 @@ export default function UsersPage() {
                 <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)}>
                   Cancelar
                 </Button>
-                <Button type="submit">Guardar Cambios</Button>
+                <Button type="submit" disabled={form.formState.isSubmitting}>Guardar Cambios</Button>
               </DialogFooter>
             </form>
           </Form>

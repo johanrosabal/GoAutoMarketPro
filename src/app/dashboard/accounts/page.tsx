@@ -276,7 +276,7 @@ const AccountForm = memo(({ handleSubmit, onCancel, submitButtonText, showCancel
                 </div>
                 <div className="flex justify-end gap-2">
                 {showCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
-                <Button type="submit">{submitButtonText}</Button>
+                <Button type="submit" disabled={form.formState.isSubmitting}>{submitButtonText}</Button>
                 </div>
             </form>
         </Form>
