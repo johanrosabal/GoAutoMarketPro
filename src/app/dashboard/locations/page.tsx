@@ -291,18 +291,14 @@ const LocationForm = memo(({ form, onSubmit, onCancel, submitButtonText, parentL
                <FormField control={form.control} name="levelName" render={({ field }) => (
                 <FormItem>
                     <FormLabel>Nombre del Nivel (Nivel {targetLevel})</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecciona un nombre de nivel" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {filteredLevels.map(level => (
-                             <SelectItem key={level.id} value={level.name}>{level.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                     <Combobox
+                        options={filteredLevels.map(l => ({ value: l.name, label: l.name }))}
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Selecciona un nombre de nivel"
+                        searchPlaceholder="Buscar nombre de nivel..."
+                        emptyMessage="No se encontró el nivel."
+                    />
                     {filteredLevels.length === 0 && <p className="text-xs text-destructive">No hay nombres de nivel definidos para el nivel {targetLevel}.</p>}
                     <FormMessage />
                 </FormItem>
@@ -698,7 +694,7 @@ export default function LocationsPage() {
              form={form}
              onSubmit={handleLocationSubmit}
              onCancel={() => setIsFormOpen(false)}
-             submitButtonText={editingLocation ? "Guardar Cambios" : "Añadir Ubicación"}
+             submitButtonText={editingLocation ? "Guardar Cambios" : "Añadir Ubicáción"}
              parentLocation={parentLocation}
              editingLocation={editingLocation}
              locationLevels={locationLevels.filter(l => !l.disabled)}
