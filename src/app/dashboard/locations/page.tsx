@@ -58,6 +58,7 @@ import { Textarea } from "@/components/ui/textarea";
 // Types and Schemas
 interface LocationLevel {
     id: string;
+    level: number;
     name: string;
     description?: string;
     disabled?: boolean;
@@ -73,6 +74,7 @@ interface Location {
 }
 
 const locationLevelFormSchema = z.object({
+  level: z.coerce.number().int().min(1, "El nivel es requerido.").max(6, "El nivel no puede ser mayor que 6."),
   name: z.string().min(1, "El nombre del nivel es requerido."),
   description: z.string().optional(),
 });
@@ -291,7 +293,7 @@ export default function LocationsPage() {
 
   const levelForm = useForm<LocationLevelFormValues>({
     resolver: zodResolver(locationLevelFormSchema),
-    defaultValues: { name: "", description: "" }
+    defaultValues: { level: 1, name: "", description: "" }
   });
   
   useEffect(() => {
@@ -302,7 +304,7 @@ export default function LocationsPage() {
     });
 
     const unsubLevels = onSnapshot(collection(db, "locationLevels"), (snapshot) => {
-        const levels = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as LocationLevel));
+        const levels = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as LocationLevel)).sort((a,b) => a.level - b.level);
         setLocationLevels(levels);
         setLoadingLevels(false);
     });
@@ -343,6 +345,7 @@ export default function LocationsPage() {
   const openLevelForm = (level: LocationLevel | null) => {
     setEditingLevel(level);
     levelForm.reset({
+      level: level?.level || 1,
       name: level?.name || "",
       description: level?.description || "",
     });
@@ -465,6 +468,7 @@ export default function LocationsPage() {
                 <TableHeader>
                     <TableRow>
                         <TableHead className="w-[50px]">#</TableHead>
+                        <TableHead>Nivel</TableHead>
                         <TableHead>Nombre</TableHead>
                         <TableHead>Descripción</TableHead>
                         <TableHead>Estado</TableHead>
@@ -472,11 +476,12 @@ export default function LocationsPage() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {loadingLevels ? <TableRow><TableCell colSpan={5}><Skeleton className="h-10 w-full"/></TableCell></TableRow> 
-                    : locationLevels.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center h-24">No hay niveles definidos.</TableCell></TableRow>
+                    {loadingLevels ? <TableRow><TableCell colSpan={6}><Skeleton className="h-10 w-full"/></TableCell></TableRow> 
+                    : locationLevels.length === 0 ? <TableRow><TableCell colSpan={6} className="text-center h-24">No hay niveles definidos.</TableCell></TableRow>
                     : locationLevels.map((level, index) => (
                         <TableRow key={level.id}>
                             <TableCell>{index + 1}</TableCell>
+                            <TableCell>{level.level}</TableCell>
                             <TableCell>{level.name}</TableCell>
                             <TableCell>{level.description || 'N/A'}</TableCell>
                             <TableCell><Badge variant={level.disabled ? "outline" : "default"}>{level.disabled ? "Inactivo" : "Activo"}</Badge></TableCell>
@@ -576,13 +581,37 @@ export default function LocationsPage() {
           </DialogHeader>
            <Form {...levelForm}>
             <form onSubmit={levelForm.handleSubmit(handleLevelSubmit)} className="space-y-4">
-              <FormField control={levelForm.control} name="name" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nombre del Nivel</FormLabel>
-                  <FormControl><Input {...field} placeholder="Ej: Provincia" /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                    control={levelForm.control}
+                    name="level"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Nivel</FormLabel>
+                        <Select onValueChange={(value) => field.onChange(parseInt(value, 10))} defaultValue={String(field.value)}>
+                            <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Selecciona un nivel" />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {[1,2,3,4,5,6].map(levelNum => (
+                                    <SelectItem key={levelNum} value={String(levelNum)}>{levelNum}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                <FormField control={levelForm.control} name="name" render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Nombre del Nivel</FormLabel>
+                    <FormControl><Input {...field} placeholder="Ej: Provincia" /></FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )} />
+              </div>
               <FormField control={levelForm.control} name="description" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Descripción (Opcional)</FormLabel>
