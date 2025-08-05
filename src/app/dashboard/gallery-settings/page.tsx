@@ -347,6 +347,7 @@ export default function GallerySettingsPage() {
             <Table id="assignment-table">
                 <TableHeader>
                 <TableRow>
+                    <TableHead>#</TableHead>
                     <TableHead className="sticky left-0 bg-background/95 z-10 min-w-[150px]">Tipo de Vehículo</TableHead>
                     <TableHead className="text-center">Seleccionar Todo</TableHead>
                     {galleryViews.filter(v => !v.disabled).map(view => (
@@ -358,6 +359,7 @@ export default function GallerySettingsPage() {
                 {loading ? (
                     Array.from({ length: 3 }).map((_, i) => (
                     <TableRow key={i}>
+                        <TableCell><Skeleton className="h-4 w-[30px]" /></TableCell>
                         <TableCell className="sticky left-0 bg-background/95 z-10 min-w-[150px]"><Skeleton className="h-4 w-[120px]" /></TableCell>
                         <TableCell className="text-center"><Skeleton className="h-5 w-5 mx-auto" /></TableCell>
                         {galleryViews.filter(v => !v.disabled).map(view => (
@@ -367,15 +369,16 @@ export default function GallerySettingsPage() {
                     ))
                 ) : vehicleTypes.filter(t => !t.disabled).length === 0 ? (
                     <TableRow>
-                        <TableCell colSpan={galleryViews.length + 2} className="h-24 text-center">No hay tipos de vehículo activos para asignar.</TableCell>
+                        <TableCell colSpan={galleryViews.length + 3} className="h-24 text-center">No hay tipos de vehículo activos para asignar.</TableCell>
                     </TableRow>
                 ) : (
-                    vehicleTypes.filter(t => !t.disabled).map(type => {
+                    vehicleTypes.filter(t => !t.disabled).map((type, index) => {
                       const activeViews = galleryViews.filter(v => !v.disabled);
                       const allChecked = activeViews.every(view => view.applicableVehicleTypeIds.includes(type.id));
                       
                       return (
                         <TableRow key={type.id}>
+                            <TableCell className="font-medium">{index + 1}</TableCell>
                             <TableCell className="font-medium sticky left-0 bg-background/95 z-10 min-w-[150px]">{type.name}</TableCell>
                             <TableCell className="text-center">
                                 <TooltipProvider>
