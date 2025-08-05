@@ -72,6 +72,7 @@ interface LocationLevel {
 interface Location {
   id: string;
   name: string;
+  level: number;
   levelName: string;
   parentId?: string | null;
   countryId: string;
@@ -88,7 +89,7 @@ type LocationLevelFormValues = z.infer<typeof locationLevelFormSchema>;
 const locationFormSchema = z.object({
   name: z.string().min(1, "El nombre de la ubicación es requerido."),
   levelName: z.string().min(1, "El nombre del nivel es requerido."),
-  countryId: z.string().optional(), // Solo para ubicaciones raíz
+  countryId: z.string().min(1, "El país es requerido para ubicaciones raíz."),
 });
 type LocationFormValues = z.infer<typeof locationFormSchema>;
 
@@ -124,7 +125,7 @@ const LocationRow = memo(({ location, hasChildren, isExpanded, onToggleExpand, o
                     {location.disabled ? 'Inactiva' : 'Activa'}
             </Badge></TableCell>
             <TableCell className="text-right">
-                <Button variant="ghost" size="sm" onClick={() => onAddSub(location)}>
+                <Button variant="ghost" size="sm" onClick={() => onAddSub(location)} disabled={location.level >= 6}>
                     <Plus className="h-4 w-4 mr-1" />
                     Añadir
                  </Button>
@@ -231,15 +232,31 @@ interface LocationFormProps {
 
 const LocationForm = memo(({ form, onSubmit, onCancel, submitButtonText, parentLocation, editingLocation, locationLevels, countries }: LocationFormProps) => {
     
+    const targetLevel = useMemo(() => {
+        if (editingLocation) return editingLocation.level;
+        if (parentLocation) return parentLocation.level + 1;
+        return 1;
+    }, [editingLocation, parentLocation]);
+
+    const filteredLevels = useMemo(() => {
+        return locationLevels.filter(l => l.level === targetLevel);
+    }, [locationLevels, targetLevel]);
+
+    useEffect(() => {
+        if (filteredLevels.length === 1 && form.getValues("levelName") !== filteredLevels[0].name) {
+            form.setValue("levelName", filteredLevels[0].name);
+        }
+    }, [filteredLevels, form]);
+    
     useEffect(() => {
         const countryId = form.watch("countryId");
-        if (!parentLocation && countryId) {
+        if (!parentLocation && countryId && !editingLocation) {
             const selectedCountry = countries.find(c => c.id === countryId);
             if (selectedCountry && form.getValues("name") !== selectedCountry.commonName) {
                 form.setValue("name", selectedCountry.commonName);
             }
         }
-    }, [form.watch("countryId"), countries, form, parentLocation]);
+    }, [form.watch("countryId"), countries, form, parentLocation, editingLocation]);
     
     return (
         <Form {...form}>
@@ -269,32 +286,32 @@ const LocationForm = memo(({ form, onSubmit, onCancel, submitButtonText, parentL
                     )}
                 />
               )}
-
-              <FormField control={form.control} name="name" render={({ field }) => (
+               <FormField control={form.control} name="levelName" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nombre de la Ubicación</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder={"Ej: Costa Rica, San José, Escazú..."} disabled={!parentLocation && !editingLocation} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="levelName" render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Nombre del Nivel</FormLabel>
+                    <FormLabel>Nombre del Nivel (Nivel {targetLevel})</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecciona un nivel" />
+                          <SelectValue placeholder="Selecciona un nombre de nivel" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {locationLevels.map(level => (
+                        {filteredLevels.map(level => (
                              <SelectItem key={level.id} value={level.name}>{level.name}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                    {filteredLevels.length === 0 && <p className="text-xs text-destructive">No hay nombres de nivel definidos para el nivel {targetLevel}.</p>}
                     <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="name" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nombre de la Ubicación</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder={"Ej: Costa Rica, San José, Escazú..."} />
+                  </FormControl>
+                  <FormMessage />
                 </FormItem>
               )} />
               <DialogFooter>
@@ -329,7 +346,7 @@ export default function LocationsPage() {
   
   const form = useForm<LocationFormValues>({
     resolver: zodResolver(locationFormSchema),
-    defaultValues: { name: "", levelName: "" }
+    defaultValues: { name: "", levelName: "", countryId: "" }
   });
 
   const levelForm = useForm<LocationLevelFormValues>({
@@ -389,27 +406,20 @@ export default function LocationsPage() {
     setEditingLocation(locationToEdit);
     setParentLocation(parent);
     
-    let defaultLevelName = "";
+    let targetLevel = 1;
     if (locationToEdit) {
-      defaultLevelName = locationToEdit.levelName;
+      targetLevel = locationToEdit.level;
     } else if (parent) {
-      // Find the parent's level and suggest the next one
-      const parentLevelObj = locationLevels.find(l => l.name === parent.levelName);
-      if (parentLevelObj) {
-        const nextLevel = locationLevels.find(l => l.level === parentLevelObj.level + 1);
-        if (nextLevel) {
-          defaultLevelName = nextLevel.name;
-        }
-      }
-    } else {
-        const countryLevel = locationLevels.find(l => l.level === 1);
-        if(countryLevel) defaultLevelName = countryLevel.name;
+      targetLevel = parent.level + 1;
     }
+
+    const possibleLevels = locationLevels.filter(l => l.level === targetLevel && !l.disabled);
+    const defaultLevelName = possibleLevels.length > 0 ? possibleLevels[0].name : "";
 
     form.reset({
       name: locationToEdit?.name || "",
-      countryId: locationToEdit?.countryId || "",
-      levelName: defaultLevelName,
+      countryId: locationToEdit?.countryId || parent?.countryId || "",
+      levelName: locationToEdit?.levelName || defaultLevelName,
     });
     setIsFormOpen(true);
   };
@@ -439,9 +449,16 @@ export default function LocationsPage() {
             toast({ variant: "destructive", title: "Error", description: "Se requiere un país para una ubicación raíz." });
             return;
         }
+
+        let level = 1;
+        if(parentLocation) {
+            level = parentLocation.level + 1;
+        }
+
         const newLocationData: Omit<Location, 'id'> = {
             name: data.name,
             levelName: data.levelName,
+            level: level,
             parentId: parentLocation ? parentLocation.id : null,
             countryId: countryId,
             disabled: false,
@@ -653,7 +670,7 @@ export default function LocationsPage() {
              form={form}
              onSubmit={handleLocationSubmit}
              onCancel={() => setIsFormOpen(false)}
-             submitButtonText={editingLocation ? "Guardar Cambios" : "Añadir Ubicáción"}
+             submitButtonText={editingLocation ? "Guardar Cambios" : "Añadir Ubicación"}
              parentLocation={parentLocation}
              editingLocation={editingLocation}
              locationLevels={locationLevels.filter(l => !l.disabled)}
