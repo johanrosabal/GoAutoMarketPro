@@ -318,7 +318,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                             <FormLabel>Grupo</FormLabel>
                             <FormControl><Input {...field} placeholder="Ej: Interior, Motor" /></FormControl>
                             <FormDescription>
-                                Se usa para agrupar opciones de radio. Si creas características como "FWD", "RWD", "AWD" y les asignas el mismo grupo (ej. "Tracción"), el usuario solo podrá seleccionar una de ellas.
+                                Se usa para agrupar visualmente varias características que son mutuamente excluyentes en la página donde se añade o edita un vehículo. Por ejemplo, podrías crear un grupo llamado "Transmisión" y dentro de él tener las opciones (características) "Automática", "Manual" y "CVT". Como todas pertenecen al mismo grupo "Transmisión", el usuario solo podrá seleccionar una de ellas.
                             </FormDescription>
                             <FormMessage />
                         </FormItem>
@@ -662,6 +662,7 @@ export default function GeneralFeaturesPage() {
           <Table id="features-table">
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[50px]">#</TableHead>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Grupo</TableHead>
                 <TableHead>Tipo de Campo</TableHead>
@@ -674,6 +675,7 @@ export default function GeneralFeaturesPage() {
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
+                    <TableCell><Skeleton className="h-4 w-[30px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
@@ -684,11 +686,12 @@ export default function GeneralFeaturesPage() {
                 ))
               ) : features.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron características.</TableCell>
+                  <TableCell colSpan={7} className="h-24 text-center">No se encontraron características.</TableCell>
                 </TableRow>
               ) : (
-                features.map(feature => (
+                features.map((feature, index) => (
                   <TableRow key={feature.id} id={`feature-row-${feature.id}`}>
+                    <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell className="font-medium">{feature.name}</TableCell>
                     <TableCell>{feature.group || 'N/A'}</TableCell>
                     <TableCell><Badge variant="secondary">{getFieldTypeLabel(feature.fieldType)}</Badge></TableCell>
