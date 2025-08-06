@@ -166,10 +166,9 @@ interface LocationBranchProps {
     onAddSub: (parentLoc: Location) => void;
     onToggleActive: (loc: Location) => void;
     level?: number;
-    baseIndex: number;
 }
 
-const LocationBranch = memo(({ locations, childMap, expandedState, onToggleExpand, onEdit, onDelete, onAddSub, onToggleActive, level = 0, baseIndex }: LocationBranchProps) => {
+const LocationBranch = memo(({ locations, childMap, expandedState, onToggleExpand, onEdit, onDelete, onAddSub, onToggleActive, level = 0 }: LocationBranchProps) => {
     return (
        <Fragment>
             {locations.map((location, index) => {
@@ -187,7 +186,7 @@ const LocationBranch = memo(({ locations, childMap, expandedState, onToggleExpan
                       onAddSub={onAddSub}
                       onToggleActive={onToggleActive}
                       level={level}
-                      index={baseIndex + index + 1}
+                      index={index + 1}
                     />
                     {isExpanded && children.length > 0 && (
                       <LocationBranch
@@ -200,7 +199,6 @@ const LocationBranch = memo(({ locations, childMap, expandedState, onToggleExpan
                         onAddSub={onAddSub}
                         onToggleActive={onToggleActive}
                         level={level + 1}
-                        baseIndex={baseIndex + index} // This will not be perfect but gives a sense of order
                       />
                     )}
                   </Fragment>
@@ -490,7 +488,7 @@ export default function LocationsPage() {
             <CardTitle>Jerarquía de Ubicaciones</CardTitle>
             <CardDescription>Visualiza y gestiona la estructura de ubicaciones anidadas.</CardDescription>
           </div>
-          <Button onClick={() => openLocationForm(null, null)}><PlusCircle className="mr-2"/>Añadir Ubicación Raíz</Button>
+          <Button onClick={() => openLocationForm(null, null)} disabled={form.formState.isSubmitting}><PlusCircle className="mr-2"/>Añadir Ubicación Raíz</Button>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -529,7 +527,6 @@ export default function LocationsPage() {
                                             onDelete={handleDeleteLocation}
                                             onAddSub={(loc) => openLocationForm(null, loc)}
                                             onToggleActive={handleToggleLocationActive}
-                                            baseIndex={0}
                                         />
                                     </TableBody>
                                 </Table>
@@ -569,3 +566,4 @@ export default function LocationsPage() {
     </div>
   );
 }
+
