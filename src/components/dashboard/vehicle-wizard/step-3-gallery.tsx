@@ -15,6 +15,7 @@ import type { GalleryView } from "@/lib/types";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { UploadCloud, Trash2 } from "lucide-react";
 import Image from "next/image";
+import { Input } from "@/components/ui/input";
 
 const gallerySchema = z.object({
   gallery: z.record(z.instanceof(File)),
@@ -212,4 +213,3 @@ export function Step3Gallery() {
         </Form>
     );
 }
-
