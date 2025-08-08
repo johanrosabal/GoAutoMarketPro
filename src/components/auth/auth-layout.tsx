@@ -7,6 +7,7 @@ import Image from "next/image";
 import { Logo } from "@/components/icons/logo";
 import { db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
+import { ThemeToggle } from "../shared/theme-toggle";
 
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -46,6 +47,9 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
             )}
             <span className="font-bold text-xl font-headline">{siteName}</span>
          </Link>
+       </div>
+       <div className="absolute top-8 right-8">
+            <ThemeToggle />
        </div>
        {children}
     </div>
