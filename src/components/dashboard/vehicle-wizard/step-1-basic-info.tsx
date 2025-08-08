@@ -4,7 +4,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useVehicleWizard } from "@/hooks/use-vehicle-wizard.tsx";
+import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -62,6 +62,8 @@ export function Step1BasicInfo() {
   
     const form = useForm<BasicInfoFormValues>({
         resolver: zodResolver(basicInfoSchema),
+        mode: 'onChange',
+        reValidateMode: 'onChange',
         defaultValues: {
             countryId: listing.countryId || "",
             title: listing.title || "",
