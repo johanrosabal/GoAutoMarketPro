@@ -1,12 +1,12 @@
 
 "use client";
 
-import { useEffect, useState, memo } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useEffect, useState, memo, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
-import { db, storage } from "@/lib/firebase";
+import { db } from "@/lib/firebase";
 import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -42,7 +42,6 @@ const ImageUploader = memo(({ view, control, name }: ImageUploaderProps) => {
                     if (value instanceof File) {
                         return URL.createObjectURL(value);
                     }
-                    // This case won't be hit with the current logic, but is good for future-proofing
                     if (typeof value === 'string' && value.startsWith('http')) {
                         return value;
                     }
