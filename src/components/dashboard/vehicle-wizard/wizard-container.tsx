@@ -15,7 +15,8 @@ const steps = [
 
 export function WizardContainer() {
     const { currentStep } = useVehicleWizard();
-    const ActiveStepComponent = steps.find(s => s.id === currentStep)?.component || Step1BasicInfo;
+    const activeStepConfig = steps.find(s => s.id === currentStep);
+    const ActiveStepComponent = activeStepConfig?.component || Step1BasicInfo;
 
     return (
         <div className="max-w-4xl mx-auto">
@@ -40,8 +41,8 @@ export function WizardContainer() {
                 <div className="w-2/3">
                     <Card>
                         <CardHeader>
-                            <CardTitle>{steps[currentStep - 1].title}</CardTitle>
-                            <CardDescription>{steps[currentStep - 1].description}</CardDescription>
+                            <CardTitle>{activeStepConfig?.title || `Paso ${currentStep}`}</CardTitle>
+                            <CardDescription>{activeStepConfig?.description || "Completa la información para este paso."}</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <ActiveStepComponent />
