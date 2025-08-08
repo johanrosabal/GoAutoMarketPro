@@ -126,6 +126,15 @@ export function Step3Gallery() {
     const form = useForm<GalleryFormValues>({
         // The resolver will be built dynamically based on fetched views
     });
+    
+    // Save state before unmounting
+    useEffect(() => {
+        return () => {
+            if (form.formState.isDirty) {
+                updateListing(form.getValues());
+            }
+        };
+    }, [form, updateListing]);
 
     useEffect(() => {
         if (!listing.vehicleTypeId) {
@@ -160,11 +169,9 @@ export function Step3Gallery() {
             form.resolver = zodResolver(dynamicSchema);
             
             // Initialize form with existing data if available
-            if (listing.gallery && Object.keys(listing.gallery).length > 0) {
-                const currentGalleryState = form.getValues('gallery');
-                 if(!currentGalleryState || Object.keys(currentGalleryState).length === 0) {
-                    form.reset({ gallery: listing.gallery as any });
-                 }
+            const currentGalleryState = form.getValues('gallery');
+            if (listing.gallery && (!currentGalleryState || Object.keys(currentGalleryState).length === 0)) {
+                form.reset({ gallery: listing.gallery as any });
             }
 
             setLoading(false);
@@ -172,16 +179,6 @@ export function Step3Gallery() {
 
         return () => unsubscribe();
     }, [listing.vehicleTypeId, listing.gallery, form]);
-
-    // Save state before unmounting (e.g., when clicking "Previous")
-    useEffect(() => {
-        return () => {
-            if (form.formState.isDirty) {
-                updateListing(form.getValues());
-            }
-        };
-    }, [form, updateListing]);
-
 
     const onSubmit = (data: GalleryFormValues) => {
         updateListing(data);

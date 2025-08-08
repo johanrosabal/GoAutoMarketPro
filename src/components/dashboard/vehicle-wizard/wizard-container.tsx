@@ -10,10 +10,9 @@ import { Step4Upgrades } from "./step-4-upgrades";
 
 const steps = [
     { id: 1, title: "Información Básica", description: "Completa los detalles principales de tu vehículo.", component: Step1BasicInfo },
-    { id: 2, title: "Características", description: "Añade las características y especificaciones.", component: Step2Features },
+    { id: 2, title: "Características", description: "Añade las características, especificaciones y extras.", component: Step2Features },
     { id: 3, title: "Galería de Imágenes", description: "Sube las fotos requeridas para tu anuncio.", component: Step3Gallery },
     { id: 4, title: "Plan y Mejoras", description: "Elige un plan de suscripción y etiquetas especiales.", component: Step4Upgrades },
-    // { id: 5, title: "Resumen", description: "Revisa tu anuncio antes de proceder al pago.", component: Step5Summary },
 ];
 
 export function WizardContainer() {
