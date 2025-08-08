@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, memo } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where, getDocs } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { Button } from "@/components/ui/button";
@@ -382,8 +382,8 @@ export default function ExchangeRatesPage() {
                   <TableRow key={rate.id} id={`rate-row-${rate.id}`}>
                     <TableCell>{format(rate.date.toDate(), "PPP")}</TableCell>
                     <TableCell className="font-medium">{countriesMap.get(rate.countryId)?.name || 'N/A'}</TableCell>
-                    <TableCell className="text-right font-mono">{rate.usdToLocalRate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} {countriesMap.get(rate.countryId)?.symbol}</TableCell>
-                    <TableCell className="text-right font-mono">{rate.eurToLocalRate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} {countriesMap.get(rate.countryId)?.symbol}</TableCell>
+                    <TableCell className="text-right font-mono">{countriesMap.get(rate.countryId)?.symbol} {rate.usdToLocalRate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</TableCell>
+                    <TableCell className="text-right font-mono">{countriesMap.get(rate.countryId)?.symbol} {rate.eurToLocalRate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</TableCell>
                     <TableCell>
                       <AlertDialog>
                         <DropdownMenu>
