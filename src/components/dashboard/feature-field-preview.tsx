@@ -87,7 +87,7 @@ const renderField = (
                                     {group.label && <Label className="font-semibold">{group.label}</Label>}
                                     <div className="pl-2 space-y-1">
                                     {group.options.filter(opt => opt.value).map((option, optionIndex) => (
-                                        <div key={optionIndex} className="flex items-center space-x-2">
+                                        <div key={`${groupIndex}-${optionIndex}`} className="flex items-center space-x-2">
                                             <RadioGroupItem value={option.value} id={`${fieldId}-${groupIndex}-${optionIndex}`} />
                                             <Label htmlFor={`${fieldId}-${groupIndex}-${optionIndex}`}>{option.value}</Label>
                                         </div>

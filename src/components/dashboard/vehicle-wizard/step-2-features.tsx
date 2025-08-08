@@ -41,38 +41,62 @@ export function Step2Features() {
     });
 
     useEffect(() => {
-        if (!listing.vehicleTypeId) return;
-        setLoading(true);
-
-        // Fetch General Features applicable to the vehicle type
-        const generalQuery = query(collection(db, "vehicleFeatures"), where("applicableVehicleTypeIds", "array-contains", listing.vehicleTypeId));
+        if (!listing.vehicleTypeId) {
+            setLoading(false);
+            return;
+        }
+    
+        const generalQuery = query(
+          collection(db, "vehicleFeatures"),
+          where("applicableVehicleTypeIds", "array-contains", listing.vehicleTypeId)
+        );
+        const categoriesQuery = query(
+          collection(db, "featureCategories"),
+          where("disabled", "!=", true)
+        );
+    
         const unsubGeneral = onSnapshot(generalQuery, (snapshot) => {
-            const features = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as VehicleFeature)).filter(f => !f.disabled);
-            setGeneralFeatures(features);
+          const features = snapshot.docs.map(
+            (doc) => ({ ...doc.data(), id: doc.id } as VehicleFeature)
+          ).filter(f => !f.disabled);
+          setGeneralFeatures(features);
         });
-
-        // Fetch Additional Features and their Categories
-        const categoriesQuery = query(collection(db, "featureCategories"), where("disabled", "!=", true));
+    
         const unsubCategories = onSnapshot(categoriesQuery, (catSnapshot) => {
-            const cats = catSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as FeatureCategory));
-            setFeatureCategories(cats);
-
-            const featuresByCat: Record<string, AdditionalFeature[]> = {};
-            cats.forEach(category => {
-                const featuresQuery = query(collection(db, "additionalFeatures"), where("categoryId", "==", category.id), where("disabled", "!=", true));
+          const cats = catSnapshot.docs.map(
+            (doc) => ({ ...doc.data(), id: doc.id } as FeatureCategory)
+          );
+          setFeatureCategories(cats);
+    
+          if (cats.length === 0) {
+            setLoading(false);
+          }
+    
+          const promises = cats.map(category => {
+            return new Promise<void>(resolve => {
+                const featuresQuery = query(
+                    collection(db, "additionalFeatures"),
+                    where("categoryId", "==", category.id),
+                    where("disabled", "!=", true)
+                );
                 onSnapshot(featuresQuery, (featSnapshot) => {
-                    featuresByCat[category.id] = featSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as AdditionalFeature));
-                    setAdditionalFeatures(prev => ({ ...prev, ...featuresByCat }));
+                    setAdditionalFeatures(prev => ({
+                        ...prev,
+                        [category.id]: featSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as AdditionalFeature))
+                    }));
+                    resolve();
                 });
             });
+          });
+
+          Promise.all(promises).then(() => setLoading(false));
         });
-        
-        setLoading(false);
+    
         return () => {
-            unsubGeneral();
-            unsubCategories();
+          unsubGeneral();
+          unsubCategories();
         };
-    }, [listing.vehicleTypeId]);
+      }, [listing.vehicleTypeId]);
 
     const onSubmit = (data: FeaturesFormValues) => {
         updateListing(data);
@@ -132,9 +156,9 @@ export function Step2Features() {
                                 <AccordionTrigger>{category.name}</AccordionTrigger>
                                 <AccordionContent>
                                     <div className="grid grid-cols-2 gap-4 p-2">
-                                    {additionalFeatures[category.id]?.map(feature => (
+                                    {(additionalFeatures[category.id] || []).map((feature, index) => (
                                         <FormField
-                                            key={feature.id}
+                                            key={`${feature.id}-${index}`}
                                             control={form.control}
                                             name="additionalFeatureIds"
                                             render={({ field }) => (
