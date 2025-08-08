@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { useEffect, useState, memo, useMemo } from "react";
-import { useForm, useFieldArray, type UseFormReturn, useWatch } from "react-hook-form";
+import { useForm, useFieldArray, type UseFormReturn, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
@@ -102,16 +102,6 @@ const featureFormSchema = z.object({
     return true;
 }, {
     message: "Los tipos de campo 'Select' y 'Radio' deben tener al menos un grupo con una opción.",
-    path: ["optionGroups"],
-}).refine(data => {
-    if ((data.fieldType === 'SELECT_SIMPLE' || data.fieldType === 'SELECT_GROUPED' || data.fieldType === 'RADIO') && data.optionGroups) {
-        const allOptions = data.optionGroups.flatMap(g => g.options.map(o => o.value.trim().toLowerCase())).filter(Boolean);
-        const uniqueOptions = new Set(allOptions);
-        return uniqueOptions.size === allOptions.length;
-    }
-    return true;
-}, {
-    message: "No puede haber valores de opción duplicados.",
     path: ["optionGroups"],
 });
 
@@ -359,7 +349,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                                         </Button>
                                     </div>
                                     <OptionsArray
-                                        control={form.control}
+                                        form={form}
                                         groupIndex={groupIndex}
                                     />
                                 </div>
@@ -368,11 +358,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                                 <PlusCircle className="mr-2 h-4 w-4" /> Añadir Grupo de Opciones
                             </Button>
                         </div>
-                        <FormField
-                            control={form.control}
-                            name="optionGroups"
-                            render={() => <FormMessage />}
-                        />
+                        <FormMessage>{form.formState.errors.optionGroups?.message || form.formState.errors.optionGroups?.root?.message}</FormMessage>
                     </div>
                 )}
 
@@ -381,13 +367,9 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                         <Separator className="my-4" />
                         <h3 className="text-lg font-medium mb-2">Opciones</h3>
                         {fields.length > 0 && 
-                            <OptionsArray control={form.control} groupIndex={0} />
+                            <OptionsArray form={form} groupIndex={0} />
                         }
-                        <FormField
-                            control={form.control}
-                            name="optionGroups"
-                            render={() => <FormMessage />}
-                        />
+                        <FormMessage>{form.formState.errors.optionGroups?.message || form.formState.errors.optionGroups?.root?.message}</FormMessage>
                     </div>
                 )}
 
@@ -447,14 +429,15 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
 
                 <DialogFooter>
                     <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
-                    <Button type="submit" disabled={form.formState.isSubmitting}>{submitButtonText}</Button>
+                    <Button type="submit">{submitButtonText}</Button>
                 </DialogFooter>
             </form>
         </Form>
     );
 };
 
-const OptionsArray = ({ control, groupIndex }: { control: UseFormReturn<FeatureFormValues>['control'], groupIndex: number }) => {
+const OptionsArray = ({ form, groupIndex }: { form: UseFormReturn<FeatureFormValues>, groupIndex: number }) => {
+    const { control, getValues } = form;
     const { fields, append, remove } = useFieldArray({
         control,
         name: `optionGroups.${groupIndex}.options`,
@@ -465,13 +448,22 @@ const OptionsArray = ({ control, groupIndex }: { control: UseFormReturn<FeatureF
             <FormLabel className="text-sm">Opciones</FormLabel>
             {fields.map((field, index) => (
                 <div key={field.id} className="flex items-center gap-2">
-                    <FormField
+                    <Controller
                         control={control}
                         name={`optionGroups.${groupIndex}.options.${index}.value`}
-                        render={({ field }) => (
-                            <FormItem className="flex-grow">
+                        rules={{
+                            validate: (value) => {
+                                const allOptions = getValues('optionGroups')
+                                    .flatMap(g => g.options.map(o => o.value.trim().toLowerCase()))
+                                    .filter(Boolean);
+                                const occurrences = allOptions.filter(opt => opt === value.trim().toLowerCase()).length;
+                                return occurrences <= 1 || "Este valor ya existe.";
+                            }
+                        }}
+                        render={({ field, fieldState }) => (
+                             <FormItem className="flex-grow">
                                 <FormControl><Input {...field} placeholder={`Opción ${index + 1}`} /></FormControl>
-                                <FormMessage />
+                                <FormMessage>{fieldState.error?.message}</FormMessage>
                             </FormItem>
                         )}
                     />
@@ -877,3 +869,4 @@ export default function GeneralFeaturesPage() {
     </div>
   );
 }
+
