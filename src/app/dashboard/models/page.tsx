@@ -188,8 +188,9 @@ const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submit
                                     <FormControl>
                                         <Input 
                                             type="number" 
-                                            {...field} 
-                                            onChange={e => field.onChange(e.target.value === '' ? undefined : parseInt(e.target.value, 10))}
+                                            {...field}
+                                            value={field.value ?? ""}
+                                            onChange={e => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
                                             placeholder="Ej: 2024" 
                                         />
                                     </FormControl>
