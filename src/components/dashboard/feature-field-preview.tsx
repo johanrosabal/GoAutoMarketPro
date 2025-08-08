@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { icons as lucideIcons, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Combobox } from "../ui/combobox";
 
 interface Option {
     value: string;
@@ -47,26 +48,23 @@ const renderField = (
             );
         case 'SELECT_SIMPLE':
         case 'SELECT_GROUPED':
+            const comboboxOptions = (optionGroups ?? [])
+              .flatMap(group => group.options)
+              .filter(opt => opt.value)
+              .map(opt => ({ value: opt.value, label: opt.value }));
+
             return (
                 <div className="space-y-2 text-left w-full">
                     <Label htmlFor={fieldId}>{name}</Label>
-                    <Select onValueChange={field?.onChange} defaultValue={field?.value} disabled={isDisabled}>
-                        <SelectTrigger id={fieldId}>
-                            <SelectValue placeholder={`Selecciona ${name}`} />
-                        </SelectTrigger>
-                        {(optionGroups && optionGroups.length > 0) && (
-                            <SelectContent>
-                                {optionGroups.map((group, groupIndex) => (
-                                    <SelectGroup key={groupIndex}>
-                                        {group.label && <SelectLabel>{group.label}</SelectLabel>}
-                                        {group.options.filter(opt => opt.value).map((option, optionIndex) => (
-                                            <SelectItem key={`${groupIndex}-${optionIndex}`} value={option.value}>{option.value}</SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                ))}
-                            </SelectContent>
-                        )}
-                    </Select>
+                    <Combobox
+                        options={comboboxOptions}
+                        value={field?.value}
+                        onChange={field?.onChange}
+                        placeholder={`Selecciona ${name}`}
+                        searchPlaceholder={`Buscar ${name}...`}
+                        emptyMessage="No se encontró la opción."
+                        disabled={isDisabled}
+                    />
                 </div>
             );
         case 'CHECKBOX':
