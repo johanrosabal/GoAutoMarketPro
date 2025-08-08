@@ -72,6 +72,15 @@ export interface AdditionalFeature {
   disabled?: boolean;
 }
 
+export interface GalleryView {
+    id: string;
+    name: string;
+    description: string;
+    order: number;
+    applicableVehicleTypeIds: string[];
+    disabled?: boolean;
+}
+
 
 // Represents a vehicle listing being created
 export interface NewVehicleListing {

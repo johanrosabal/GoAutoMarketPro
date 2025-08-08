@@ -5,11 +5,12 @@ import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Step1BasicInfo } from "./step-1-basic-info";
 import { Step2Features } from "./step-2-features";
+import { Step3Gallery } from "./step-3-gallery";
 
 const steps = [
     { id: 1, title: "Información Básica", description: "Completa los detalles principales de tu vehículo.", component: Step1BasicInfo },
     { id: 2, title: "Características", description: "Añade las características y especificaciones.", component: Step2Features },
-    // { id: 3, title: "Galería de Imágenes", description: "Sube las fotos requeridas para tu anuncio.", component: Step3Gallery },
+    { id: 3, title: "Galería de Imágenes", description: "Sube las fotos requeridas para tu anuncio.", component: Step3Gallery },
     // { id: 4, title: "Plan y Mejoras", description: "Elige un plan de suscripción y etiquetas especiales.", component: Step4Upgrades },
     // { id: 5, title: "Resumen", description: "Revisa tu anuncio antes de proceder al pago.", component: Step5Summary },
 ];
