@@ -13,6 +13,7 @@ import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useEffect, useMemo, useState } from "react";
 import type { Brand, Model, VehicleType } from "@/lib/types";
+import { Button } from "@/components/ui/button";
 
 const basicInfoSchema = z.object({
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
