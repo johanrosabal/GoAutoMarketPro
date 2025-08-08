@@ -23,6 +23,7 @@ import {
   FolderTree,
   MapPin,
   Network,
+  CandlestickChart,
 } from "lucide-react";
 import { Logo } from "@/components/icons/logo";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,7 @@ const managementNavItems = [
   { href: "/dashboard/location-levels", label: "Niveles de Ubicación", icon: Network, roles: ["ADMIN"] },
   { href: "/dashboard/banks", label: "Bancos", icon: Landmark, roles: ["ADMIN"] },
   { href: "/dashboard/accounts", label: "Cuentas", icon: Wallet, roles: ["ADMIN"] },
+  { href: "/dashboard/exchange-rates", label: "Tipos de Cambio", icon: CandlestickChart, roles: ["ADMIN"] },
   { href: "/dashboard/brands", label: "Marcas", icon: Tag, roles: ["ADMIN"] },
   { href: "/dashboard/vehicle-type-categories", label: "Cat. Tipos de Vehículo", icon: FolderTree, roles: ["ADMIN"] },
   { href: "/dashboard/vehicle-types", label: "Tipos de Vehículo", icon: Shapes, roles: ["ADMIN"] },
