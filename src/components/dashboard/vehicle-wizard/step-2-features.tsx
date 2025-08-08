@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
@@ -39,6 +39,14 @@ export function Step2Features() {
             additionalFeatureIds: listing.additionalFeatureIds || [],
         },
     });
+
+    const watchedValues = useWatch({ control: form.control });
+
+    useEffect(() => {
+        if (form.formState.isDirty) {
+            updateListing(watchedValues);
+        }
+    }, [watchedValues, form.formState.isDirty, updateListing]);
 
     useEffect(() => {
         if (!listing.vehicleTypeId) {
@@ -97,15 +105,6 @@ export function Step2Features() {
           unsubCategories();
         };
       }, [listing.vehicleTypeId]);
-
-    // Save state before unmounting
-    useEffect(() => {
-        return () => {
-            if (form.formState.isDirty) {
-                updateListing(form.getValues());
-            }
-        };
-    }, [form, updateListing]);
 
     const onSubmit = (data: FeaturesFormValues) => {
         updateListing(data);

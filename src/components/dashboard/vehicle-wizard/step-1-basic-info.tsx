@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
@@ -78,6 +78,14 @@ export function Step1BasicInfo() {
             negotiable: listing.negotiable || false,
         },
     });
+
+    const watchedValues = useWatch({ control: form.control });
+
+    useEffect(() => {
+        if (form.formState.isDirty) {
+            updateListing(watchedValues);
+        }
+    }, [watchedValues, form.formState.isDirty, updateListing]);
 
     // Fetch data from Firestore
     useEffect(() => {
