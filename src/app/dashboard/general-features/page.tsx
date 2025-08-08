@@ -103,6 +103,16 @@ const featureFormSchema = z.object({
 }, {
     message: "Los tipos de campo 'Select' y 'Radio' deben tener al menos un grupo con una opción.",
     path: ["optionGroups"],
+}).refine(data => {
+    if ((data.fieldType === 'SELECT_SIMPLE' || data.fieldType === 'SELECT_GROUPED' || data.fieldType === 'RADIO') && data.optionGroups) {
+        const allOptions = data.optionGroups.flatMap(g => g.options.map(o => o.value));
+        const uniqueOptions = new Set(allOptions);
+        return uniqueOptions.size === allOptions.length;
+    }
+    return true;
+}, {
+    message: "No puede haber valores de opción duplicados.",
+    path: ["optionGroups"],
 });
 
 
@@ -153,7 +163,7 @@ const iconList: { name: keyof typeof lucideIcons, icon: LucideIcon }[] = [
     { name: 'Usb', icon: Usb },
     { name: 'Siren', icon: Siren },
     { name: 'Key', icon: Key },
-    { name: 'Lock', icon: Unlock },
+    { name: 'Lock', icon: Lock },
     { name: 'Shield', icon: Shield },
     { name: 'ShieldCheck', icon: ShieldCheck },
     { name: 'Camera', icon: Camera },
@@ -859,3 +869,5 @@ export default function GeneralFeaturesPage() {
     </div>
   );
 }
+
+    
