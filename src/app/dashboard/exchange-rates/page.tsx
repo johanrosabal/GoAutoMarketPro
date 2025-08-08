@@ -49,7 +49,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -179,9 +178,10 @@ const ExchangeRateForm = memo(({ form, onSubmit, onCancel, countries, submitButt
                             <FormLabel>Tasa USD a Moneda Local</FormLabel>
                             <FormControl>
                                 <Input
-                                    {...field}
                                     type="text"
                                     className="text-right"
+                                    {...field}
+                                    value={field.value || ''}
                                     onChange={(e) => field.onChange(formatCurrencyInput(e.target.value))}
                                 />
                             </FormControl>
@@ -193,9 +193,10 @@ const ExchangeRateForm = memo(({ form, onSubmit, onCancel, countries, submitButt
                             <FormLabel>Tasa EUR a Moneda Local</FormLabel>
                              <FormControl>
                                 <Input
-                                    {...field}
                                     type="text"
                                     className="text-right"
+                                    {...field}
+                                    value={field.value || ''}
                                     onChange={(e) => field.onChange(formatCurrencyInput(e.target.value))}
                                 />
                             </FormControl>
@@ -224,7 +225,7 @@ export default function ExchangeRatesPage() {
 
   const form = useForm<ExchangeRateFormValues>({
     resolver: zodResolver(exchangeRateFormSchema),
-    defaultValues: { date: new Date() },
+    defaultValues: { date: new Date(), usdToLocalRate: 0, eurToLocalRate: 0 },
   });
 
   useEffect(() => {
@@ -247,20 +248,22 @@ export default function ExchangeRatesPage() {
   }, []);
 
   useEffect(() => {
-    if (isFormDialogOpen && editingRate) {
-        form.reset({
-            countryId: editingRate.countryId,
-            date: editingRate.date.toDate(),
-            usdToLocalRate: formatCurrencyInput(String(editingRate.usdToLocalRate)) as any,
-            eurToLocalRate: formatCurrencyInput(String(editingRate.eurToLocalRate)) as any,
-        });
-    } else {
-        form.reset({
-            countryId: "",
-            date: new Date(),
-            usdToLocalRate: undefined,
-            eurToLocalRate: undefined
-        });
+    if (isFormDialogOpen) {
+        if (editingRate) {
+            form.reset({
+                countryId: editingRate.countryId,
+                date: editingRate.date.toDate(),
+                usdToLocalRate: editingRate.usdToLocalRate,
+                eurToLocalRate: editingRate.eurToLocalRate,
+            });
+        } else {
+            form.reset({
+                countryId: "",
+                date: new Date(),
+                usdToLocalRate: 0,
+                eurToLocalRate: 0,
+            });
+        }
     }
   }, [isFormDialogOpen, editingRate, form]);
   
