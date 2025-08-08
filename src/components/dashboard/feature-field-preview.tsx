@@ -42,7 +42,7 @@ const renderField = (
             return (
                 <div className="space-y-2 text-left w-full">
                     <Label htmlFor={fieldId}>{name}</Label>
-                    <Input id={fieldId} type="text" placeholder={`Ej: Valor para ${name}`} disabled={isDisabled} {...field} />
+                    <Input id={fieldId} type="text" placeholder={`Ej: Valor para ${name}`} disabled={isDisabled} {...field} value={field?.value || ''} />
                 </div>
             );
         case 'SELECT_SIMPLE':
