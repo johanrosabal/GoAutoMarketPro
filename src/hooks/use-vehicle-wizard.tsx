@@ -21,6 +21,7 @@ const initialState: Partial<NewVehicleListing> = {
     listingType: 'SALE',
     condition: 'USED',
     title: "",
+    sellerDescription: "",
     price: 0,
     negotiable: false,
     year: new Date().getFullYear(),

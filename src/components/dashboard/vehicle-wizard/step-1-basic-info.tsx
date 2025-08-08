@@ -15,8 +15,11 @@ import { useEffect, useMemo, useState } from "react";
 import type { Brand, Model, VehicleType } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
 
 const basicInfoSchema = z.object({
+  title: z.string().min(10, "El título debe tener al menos 10 caracteres.").max(100, "El título no puede exceder los 100 caracteres."),
+  sellerDescription: z.string().optional(),
   listingType: z.enum(['SALE', 'RENT', 'TRADE', 'DEBT_TRANSFER']),
   condition: z.enum(['NEW', 'LIKE_NEW', 'USED']),
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
@@ -25,7 +28,6 @@ const basicInfoSchema = z.object({
   year: z.coerce.number().int().min(1900, "Año inválido.").max(new Date().getFullYear() + 1, "Año inválido."),
   price: z.coerce.number().positive("El precio debe ser un número positivo."),
   negotiable: z.boolean().default(false),
-  title: z.string().min(10, "El título debe tener al menos 10 caracteres.").max(100, "El título no puede exceder los 100 caracteres."),
 });
 
 type BasicInfoFormValues = z.infer<typeof basicInfoSchema>;
@@ -39,6 +41,8 @@ export function Step1BasicInfo() {
     const form = useForm<BasicInfoFormValues>({
         resolver: zodResolver(basicInfoSchema),
         defaultValues: {
+            title: listing.title || "",
+            sellerDescription: listing.sellerDescription || "",
             listingType: listing.listingType || 'SALE',
             condition: listing.condition || 'USED',
             vehicleTypeId: listing.vehicleTypeId || "",
@@ -47,7 +51,6 @@ export function Step1BasicInfo() {
             year: listing.year || new Date().getFullYear(),
             price: listing.price || undefined,
             negotiable: listing.negotiable || false,
-            title: listing.title || "",
         },
     });
 
@@ -89,6 +92,30 @@ export function Step1BasicInfo() {
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Título del Anuncio</FormLabel>
+                            <FormControl><Input {...field} placeholder="Ej: Toyota Corolla 2022 en excelente estado" /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+
+                <FormField
+                    control={form.control}
+                    name="sellerDescription"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Descripción del Vendedor (Opcional)</FormLabel>
+                            <FormControl><Textarea {...field} placeholder="Menciona detalles adicionales, extras, o el estado general del vehículo." /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <FormField
                         control={form.control}
@@ -233,18 +260,6 @@ export function Step1BasicInfo() {
                                     Precio es Negociable
                                 </FormLabel>
                             </div>
-                        </FormItem>
-                    )}
-                />
-
-                 <FormField
-                    control={form.control}
-                    name="title"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Título del Anuncio</FormLabel>
-                            <FormControl><Input {...field} placeholder="Ej: Toyota Corolla 2022 en excelente estado" /></FormControl>
-                            <FormMessage />
                         </FormItem>
                     )}
                 />

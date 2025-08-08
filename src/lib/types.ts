@@ -1,4 +1,5 @@
 
+
 export type Listing = {
   id: string;
   type: "Vehículo" | "Repuesto" | "Servicio";
@@ -40,6 +41,7 @@ export interface NewVehicleListing {
     listingType: 'SALE' | 'RENT' | 'TRADE' | 'DEBT_TRANSFER';
     condition: 'NEW' | 'LIKE_NEW' | 'USED';
     title: string;
+    sellerDescription?: string;
     price: number;
     negotiable: boolean;
     year: number;
