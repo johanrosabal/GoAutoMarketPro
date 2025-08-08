@@ -136,6 +136,7 @@ export function Step2Features() {
                                             fieldType={feature.fieldType}
                                             optionGroups={feature.optionGroups}
                                             icon={feature.icon}
+                                            maskType={feature.maskType}
                                             form_field={field} // Pass field for controlled input
                                         />
                                         <FormMessage />

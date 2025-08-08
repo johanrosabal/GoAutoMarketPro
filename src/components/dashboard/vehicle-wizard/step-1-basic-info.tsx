@@ -376,11 +376,10 @@ export function Step1BasicInfo() {
                         </FormItem>
                     )}
                 />
-                 <div className="flex justify-end">
+                 <div className="flex justify-end pt-4">
                     <Button type="submit">Siguiente: Características</Button>
                 </div>
             </form>
         </Form>
     );
-
-    
+}
