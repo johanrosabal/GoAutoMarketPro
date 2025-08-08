@@ -40,13 +40,15 @@ export function Step2Features() {
         },
     });
 
-    const watchedValues = useWatch({ control: form.control });
-
     useEffect(() => {
-        if (form.formState.isDirty) {
-            updateListing(watchedValues);
-        }
-    }, [watchedValues, form.formState.isDirty, updateListing]);
+        // This function will be called when the component unmounts.
+        // It saves the form data to the global state if the form is dirty.
+        return () => {
+            if (form.formState.isDirty) {
+                updateListing(form.getValues());
+            }
+        };
+    }, [form, updateListing]);
 
     useEffect(() => {
         if (!listing.vehicleTypeId) {
