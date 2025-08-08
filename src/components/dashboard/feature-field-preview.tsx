@@ -60,7 +60,7 @@ const renderField = (
                                     <SelectGroup key={groupIndex}>
                                         {group.label && <SelectLabel>{group.label}</SelectLabel>}
                                         {group.options.filter(opt => opt.value).map((option, optionIndex) => (
-                                            <SelectItem key={optionIndex} value={option.value}>{option.value}</SelectItem>
+                                            <SelectItem key={`${groupIndex}-${optionIndex}`} value={option.value}>{option.value}</SelectItem>
                                         ))}
                                     </SelectGroup>
                                 ))}
@@ -122,4 +122,3 @@ export function FeatureFieldPreview({ name, fieldType, optionGroups = [], icon, 
     </div>
   );
 }
-
