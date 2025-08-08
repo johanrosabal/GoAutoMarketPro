@@ -105,7 +105,7 @@ const featureFormSchema = z.object({
     path: ["optionGroups"],
 }).refine(data => {
     if ((data.fieldType === 'SELECT_SIMPLE' || data.fieldType === 'SELECT_GROUPED' || data.fieldType === 'RADIO') && data.optionGroups) {
-        const allOptions = data.optionGroups.flatMap(g => g.options.map(o => o.value));
+        const allOptions = data.optionGroups.flatMap(g => g.options.map(o => o.value.trim().toLowerCase())).filter(Boolean);
         const uniqueOptions = new Set(allOptions);
         return uniqueOptions.size === allOptions.length;
     }
@@ -368,7 +368,11 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                                 <PlusCircle className="mr-2 h-4 w-4" /> Añadir Grupo de Opciones
                             </Button>
                         </div>
-                        <FormMessage>{form.formState.errors.optionGroups?.message || form.formState.errors.optionGroups?.root?.message}</FormMessage>
+                        <FormField
+                            control={form.control}
+                            name="optionGroups"
+                            render={() => <FormMessage />}
+                        />
                     </div>
                 )}
 
@@ -379,7 +383,11 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                         {fields.length > 0 && 
                             <OptionsArray control={form.control} groupIndex={0} />
                         }
-                        <FormMessage>{form.formState.errors.optionGroups?.message || form.formState.errors.optionGroups?.root?.message}</FormMessage>
+                        <FormField
+                            control={form.control}
+                            name="optionGroups"
+                            render={() => <FormMessage />}
+                        />
                     </div>
                 )}
 
@@ -869,5 +877,3 @@ export default function GeneralFeaturesPage() {
     </div>
   );
 }
-
-    
