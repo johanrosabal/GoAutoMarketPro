@@ -137,7 +137,7 @@ export function Step2Features() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                 <div>
                     <h3 className="text-xl font-semibold mb-4">Características Generales</h3>
-                    <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {generalFeatures.length > 0 ? generalFeatures.map(feature => (
                            <FormField
                                 key={feature.id}
@@ -157,7 +157,7 @@ export function Step2Features() {
                                     </FormItem>
                                 )}
                             />
-                        )) : <p className="text-sm text-muted-foreground">No hay características generales para este tipo de vehículo.</p>}
+                        )) : <p className="text-sm text-muted-foreground md:col-span-2">No hay características generales para este tipo de vehículo.</p>}
                     </div>
                 </div>
                 
@@ -217,5 +217,3 @@ export function Step2Features() {
         </Form>
     );
 }
-
-    
