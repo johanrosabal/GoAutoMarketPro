@@ -49,6 +49,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -225,7 +226,7 @@ export default function ExchangeRatesPage() {
 
   const form = useForm<ExchangeRateFormValues>({
     resolver: zodResolver(exchangeRateFormSchema),
-    defaultValues: { date: new Date(), usdToLocalRate: 0, eurToLocalRate: 0 },
+    defaultValues: { date: new Date() },
   });
 
   useEffect(() => {
@@ -260,8 +261,8 @@ export default function ExchangeRatesPage() {
             form.reset({
                 countryId: "",
                 date: new Date(),
-                usdToLocalRate: 0,
-                eurToLocalRate: 0,
+                usdToLocalRate: undefined,
+                eurToLocalRate: undefined,
             });
         }
     }
