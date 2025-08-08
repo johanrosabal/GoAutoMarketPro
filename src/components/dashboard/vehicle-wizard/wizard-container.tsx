@@ -23,7 +23,7 @@ export function WizardContainer() {
     const ActiveStepComponent = activeStepConfig?.component || Step1BasicInfo;
 
     return (
-        <div className="max-w-5xl mx-auto">
+        <div className="max-w-7xl mx-auto">
             <h1 className="text-3xl font-bold font-headline mb-2">Publicar un Nuevo Vehículo</h1>
             <p className="text-muted-foreground mb-8">Sigue los pasos para crear tu anuncio.</p>
 
