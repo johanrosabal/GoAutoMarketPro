@@ -119,12 +119,19 @@ export function Step1BasicInfo() {
     useEffect(() => {
         form.setValue("modelId", "");
         form.setValue("year", undefined as any);
+        form.setValue("vehicleTypeId", "");
     }, [selectedBrandId, form]);
 
-    // Clear year when model changes
+    // Clear year and set vehicle type when model changes
     useEffect(() => {
         form.setValue("year", undefined as any);
-    }, [selectedModelId, form]);
+        if (selectedModel) {
+            form.setValue("vehicleTypeId", selectedModel.vehicleTypeId);
+        } else {
+            form.setValue("vehicleTypeId", "");
+        }
+    }, [selectedModel, form]);
+
 
     const onSubmit = (data: BasicInfoFormValues) => {
         updateListing(data);
@@ -202,25 +209,6 @@ export function Step1BasicInfo() {
                     />
                 </div>
 
-                 <FormField
-                    control={form.control}
-                    name="vehicleTypeId"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Tipo de Vehículo</FormLabel>
-                             <Combobox
-                                options={vehicleTypes.map(type => ({ value: type.id, label: type.name }))}
-                                value={field.value}
-                                onChange={field.onChange}
-                                placeholder="Selecciona el tipo de tu vehículo..."
-                                searchPlaceholder="Buscar tipo..."
-                                emptyMessage="No se encontró el tipo."
-                            />
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <FormField
                         control={form.control}
@@ -260,6 +248,26 @@ export function Step1BasicInfo() {
                         )}
                     />
                 </div>
+
+                <FormField
+                    control={form.control}
+                    name="vehicleTypeId"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Tipo de Vehículo</FormLabel>
+                             <Combobox
+                                options={vehicleTypes.map(type => ({ value: type.id, label: type.name }))}
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Selecciona el tipo de tu vehículo..."
+                                searchPlaceholder="Buscar tipo..."
+                                emptyMessage="No se encontró el tipo."
+                                disabled={true}
+                            />
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <FormField
                         control={form.control}
@@ -267,7 +275,7 @@ export function Step1BasicInfo() {
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Año</FormLabel>
-                                 <Select onValueChange={field.onChange} value={field.value?.toString()} disabled={!selectedModel}>
+                                 <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()} disabled={!selectedModel}>
                                     <FormControl>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Selecciona el año del modelo" />
