@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { useEffect, useState, memo, useMemo } from "react";
-import { useForm, useFieldArray, type UseFormReturn, useWatch, Controller } from "react-hook-form";
+import { useForm, useFieldArray, type UseFormReturn, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
@@ -448,7 +448,7 @@ const OptionsArray = ({ form, groupIndex }: { form: UseFormReturn<FeatureFormVal
             <FormLabel className="text-sm">Opciones</FormLabel>
             {fields.map((field, index) => (
                 <div key={field.id} className="flex items-center gap-2">
-                    <Controller
+                    <FormField
                         control={control}
                         name={`optionGroups.${groupIndex}.options.${index}.value`}
                         rules={{
@@ -460,10 +460,10 @@ const OptionsArray = ({ form, groupIndex }: { form: UseFormReturn<FeatureFormVal
                                 return occurrences <= 1 || "Este valor ya existe.";
                             }
                         }}
-                        render={({ field, fieldState }) => (
+                        render={({ field }) => (
                              <FormItem className="flex-grow">
                                 <FormControl><Input {...field} placeholder={`Opción ${index + 1}`} /></FormControl>
-                                <FormMessage>{fieldState.error?.message}</FormMessage>
+                                <FormMessage />
                             </FormItem>
                         )}
                     />
@@ -870,3 +870,4 @@ export default function GeneralFeaturesPage() {
   );
 }
 
+    
