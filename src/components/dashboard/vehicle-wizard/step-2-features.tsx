@@ -1,8 +1,8 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
-import { useForm, Controller, useWatch } from "react-hook-form";
+import { useEffect, useState, useMemo } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
@@ -28,7 +28,7 @@ type FeaturesFormValues = z.infer<typeof featuresSchema>;
 export function Step2Features() {
     const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
     const [generalFeatures, setGeneralFeatures] = useState<VehicleFeature[]>([]);
-    const [additionalFeatures, setAdditionalFeatures] = useState<Record<string, AdditionalFeature[]>>({});
+    const [allAdditionalFeatures, setAllAdditionalFeatures] = useState<AdditionalFeature[]>([]);
     const [featureCategories, setFeatureCategories] = useState<FeatureCategory[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -55,58 +55,57 @@ export function Step2Features() {
             setLoading(false);
             return;
         }
-    
+
         const generalQuery = query(
           collection(db, "vehicleFeatures"),
           where("applicableVehicleTypeIds", "array-contains", listing.vehicleTypeId)
         );
-        const categoriesQuery = query(
-          collection(db, "featureCategories"),
-          where("disabled", "!=", true)
-        );
-    
+
+        const categoriesQuery = query(collection(db, "featureCategories"), where("disabled", "!=", true));
+        const additionalFeaturesQuery = query(collection(db, "additionalFeatures"), where("disabled", "!=", true));
+
         const unsubGeneral = onSnapshot(generalQuery, (snapshot) => {
           const features = snapshot.docs.map(
             (doc) => ({ ...doc.data(), id: doc.id } as VehicleFeature)
           ).filter(f => !f.disabled);
           setGeneralFeatures(features);
         });
-    
-        const unsubCategories = onSnapshot(categoriesQuery, (catSnapshot) => {
-          const cats = catSnapshot.docs.map(
-            (doc) => ({ ...doc.data(), id: doc.id } as FeatureCategory)
-          );
-          setFeatureCategories(cats);
-    
-          if (cats.length === 0) {
-            setLoading(false);
-          }
-    
-          const promises = cats.map(category => {
-            return new Promise<void>(resolve => {
-                const featuresQuery = query(
-                    collection(db, "additionalFeatures"),
-                    where("categoryId", "==", category.id),
-                    where("disabled", "!=", true)
-                );
-                onSnapshot(featuresQuery, (featSnapshot) => {
-                    setAdditionalFeatures(prev => ({
-                        ...prev,
-                        [category.id]: featSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as AdditionalFeature))
-                    }));
-                    resolve();
-                });
-            });
-          });
 
-          Promise.all(promises).then(() => setLoading(false));
+        const unsubCategories = onSnapshot(categoriesQuery, (snapshot) => {
+            const cats = snapshot.docs.map(
+              (doc) => ({ ...doc.data(), id: doc.id } as FeatureCategory)
+            );
+            setFeatureCategories(cats);
         });
-    
+
+        const unsubAdditional = onSnapshot(additionalFeaturesQuery, (snapshot) => {
+            const features = snapshot.docs.map(
+                (doc) => ({ ...doc.data(), id: doc.id } as AdditionalFeature)
+            );
+            setAllAdditionalFeatures(features);
+        });
+
+        const timer = setTimeout(() => setLoading(false), 1500); // Give a bit of time for all listeners to fire
+
         return () => {
           unsubGeneral();
           unsubCategories();
+          unsubAdditional();
+          clearTimeout(timer);
         };
       }, [listing.vehicleTypeId]);
+
+      const additionalFeaturesByCategory = useMemo(() => {
+        const grouped: Record<string, AdditionalFeature[]> = {};
+        allAdditionalFeatures.forEach(feature => {
+            if (!grouped[feature.categoryId]) {
+                grouped[feature.categoryId] = [];
+            }
+            grouped[feature.categoryId].push(feature);
+        });
+        return grouped;
+      }, [allAdditionalFeatures]);
+
 
     const onSubmit = (data: FeaturesFormValues) => {
         updateListing(data);
@@ -162,40 +161,42 @@ export function Step2Features() {
                 <div>
                      <h3 className="text-xl font-semibold mb-4">Características Adicionales</h3>
                       <Accordion type="multiple" className="w-full">
-                        {featureCategories.map(category => (
-                             <AccordionItem value={category.id} key={category.id}>
-                                <AccordionTrigger>{category.name}</AccordionTrigger>
-                                <AccordionContent>
-                                    <div className="grid grid-cols-2 gap-4 p-2">
-                                    {(additionalFeatures[category.id] || []).map((feature, index) => (
-                                        <FormField
-                                            key={`${feature.id}-${index}`}
-                                            control={form.control}
-                                            name="additionalFeatureIds"
-                                            render={({ field }) => (
-                                                 <FormItem key={feature.id} className="flex flex-row items-start space-x-3 space-y-0">
-                                                    <FormControl>
-                                                        <Checkbox
-                                                            checked={field.value?.includes(feature.id)}
-                                                            onCheckedChange={(checked) => {
-                                                                return checked
-                                                                ? field.onChange([...(field.value || []), feature.id])
-                                                                : field.onChange(field.value?.filter((value) => value !== feature.id))
-                                                            }}
-                                                        />
-                                                    </FormControl>
-                                                    <FormLabel className="font-normal">{feature.name}</FormLabel>
-                                                </FormItem>
-                                            )}
-                                         />
-                                    ))}
-                                    </div>
-                                    {(!additionalFeatures[category.id] || additionalFeatures[category.id]?.length === 0) && (
-                                        <p className="text-sm text-muted-foreground text-center py-4">No hay características en esta categoría.</p>
-                                    )}
-                                </AccordionContent>
-                             </AccordionItem>
-                        ))}
+                        {featureCategories.map(category => {
+                            const featuresForCategory = additionalFeaturesByCategory[category.id] || [];
+                            if (featuresForCategory.length === 0) return null;
+
+                            return (
+                                <AccordionItem value={category.id} key={category.id}>
+                                    <AccordionTrigger>{category.name}</AccordionTrigger>
+                                    <AccordionContent>
+                                        <div className="grid grid-cols-2 gap-4 p-2">
+                                            {featuresForCategory.map((feature) => (
+                                                <FormField
+                                                    key={feature.id}
+                                                    control={form.control}
+                                                    name="additionalFeatureIds"
+                                                    render={({ field }) => (
+                                                        <FormItem key={feature.id} className="flex flex-row items-start space-x-3 space-y-0">
+                                                            <FormControl>
+                                                                <Checkbox
+                                                                    checked={field.value?.includes(feature.id)}
+                                                                    onCheckedChange={(checked) => {
+                                                                        return checked
+                                                                        ? field.onChange([...(field.value || []), feature.id])
+                                                                        : field.onChange(field.value?.filter((value) => value !== feature.id))
+                                                                    }}
+                                                                />
+                                                            </FormControl>
+                                                            <FormLabel className="font-normal">{feature.name}</FormLabel>
+                                                        </FormItem>
+                                                    )}
+                                                />
+                                            ))}
+                                        </div>
+                                    </AccordionContent>
+                                </AccordionItem>
+                            );
+                        })}
                       </Accordion>
                 </div>
 
