@@ -166,16 +166,14 @@ export function Step1BasicInfo() {
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>Tipo de Vehículo</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                    <SelectTrigger><SelectValue placeholder="Selecciona el tipo de tu vehículo..." /></SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {vehicleTypes.map(type => (
-                                        <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                             <Combobox
+                                options={vehicleTypes.map(type => ({ value: type.id, label: type.name }))}
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Selecciona el tipo de tu vehículo..."
+                                searchPlaceholder="Buscar tipo..."
+                                emptyMessage="No se encontró el tipo."
+                            />
                             <FormMessage />
                         </FormItem>
                     )}
