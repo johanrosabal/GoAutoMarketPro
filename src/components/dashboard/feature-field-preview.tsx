@@ -26,13 +26,31 @@ interface FeatureFieldPreviewProps {
   fieldType: 'TEXT' | 'SELECT_SIMPLE' | 'SELECT_GROUPED' | 'CHECKBOX' | 'RADIO';
   optionGroups?: OptionGroup[];
   icon?: string;
+  maskType?: 'none' | 'numeric' | 'alphanumeric_8';
   form_field?: ControllerRenderProps<any, any>;
 }
+
+const formatNumericInput = (value: string): string => {
+    if (!value) return "";
+    let num = value.replace(/[^\d.]/g, '');
+    const parts = num.split('.');
+    let integerPart = parts[0];
+    let decimalPart = parts.length > 1 ? '.' + parts[1] : '';
+
+    if (integerPart.length > 12) {
+      integerPart = integerPart.slice(0, 12);
+    }
+
+    integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    
+    return integerPart + decimalPart;
+};
 
 const renderField = (
     name: string, 
     fieldType: FeatureFieldPreviewProps['fieldType'], 
     optionGroups: FeatureFieldPreviewProps['optionGroups'], 
+    maskType: FeatureFieldPreviewProps['maskType'],
     field?: ControllerRenderProps<any, any>
 ) => {
     const fieldId = `preview-${name.replace(/\s+/g, '-').toLowerCase()}`;
@@ -43,14 +61,35 @@ const renderField = (
             return (
                 <div className="space-y-2 text-left w-full">
                     <Label htmlFor={fieldId}>{name}</Label>
-                    <Input id={fieldId} type="text" placeholder={`Ej: Valor para ${name}`} disabled={isDisabled} {...field} value={field?.value || ''} />
+                    <Input
+                        id={fieldId}
+                        type="text"
+                        placeholder={`Ej: Valor para ${name}`}
+                        disabled={isDisabled}
+                        {...field}
+                        value={field?.value || ''}
+                        onChange={(e) => {
+                            if (maskType === 'numeric' && field) {
+                                field.onChange(formatNumericInput(e.target.value));
+                            } else if (field) {
+                                field.onChange(e.target.value);
+                            }
+                        }}
+                        inputMode={maskType === 'numeric' ? 'decimal' : 'text'}
+                    />
                 </div>
             );
         case 'SELECT_SIMPLE':
         case 'SELECT_GROUPED':
             const comboboxOptions = (optionGroups ?? [])
-              .flatMap(group => group.options)
-              .filter(opt => opt.value)
+              .flatMap(group => {
+                  if (group.label) {
+                      // Intentionally return something that can be filtered out
+                      // if you don't want to show grouped items in a simple combobox
+                  }
+                  return group.options;
+              })
+              .filter(opt => opt && opt.value)
               .map(opt => ({ value: opt.value, label: opt.value }));
 
             return (
@@ -104,7 +143,7 @@ const renderField = (
     }
 }
 
-export function FeatureFieldPreview({ name, fieldType, optionGroups = [], icon, form_field }: FeatureFieldPreviewProps) {
+export function FeatureFieldPreview({ name, fieldType, optionGroups = [], icon, maskType, form_field }: FeatureFieldPreviewProps) {
   const Icon = icon ? (lucideIcons[icon as keyof typeof lucideIcons] as LucideIcon) : null;
   
   return (
@@ -115,7 +154,7 @@ export function FeatureFieldPreview({ name, fieldType, optionGroups = [], icon, 
         </div>
       )}
       <div className="flex-grow">
-        {renderField(name, fieldType, optionGroups, form_field)}
+        {renderField(name, fieldType, optionGroups, maskType, form_field)}
       </div>
     </div>
   );
