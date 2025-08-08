@@ -4,7 +4,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
+import { useVehicleWizard } from "@/hooks/use-vehicle-wizard.tsx";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -110,7 +110,7 @@ export function Step1BasicInfo() {
         const end = selectedModel.endYear || new Date().getFullYear() + 1;
         const years = [];
         for (let i = end; i >= start; i--) {
-            years.push({ value: i, label: i.toString() });
+            years.push({ value: i.toString(), label: i.toString() });
         }
         return years;
     }, [selectedModel]);
@@ -118,8 +118,6 @@ export function Step1BasicInfo() {
     // Clear model and year when brand changes
     useEffect(() => {
         form.setValue("modelId", "");
-        form.setValue("year", undefined as any);
-        form.setValue("vehicleTypeId", "");
     }, [selectedBrandId, form]);
 
     // Clear year and set vehicle type when model changes
@@ -275,18 +273,15 @@ export function Step1BasicInfo() {
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Año</FormLabel>
-                                 <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()} disabled={!selectedModel}>
-                                    <FormControl>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Selecciona el año del modelo" />
-                                        </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        {yearOptions.map(option => (
-                                            <SelectItem key={option.value} value={option.value.toString()}>{option.label}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <Combobox
+                                    options={yearOptions}
+                                    value={field.value?.toString()}
+                                    onChange={(value) => field.onChange(parseInt(value, 10))}
+                                    placeholder="Selecciona el año..."
+                                    searchPlaceholder="Buscar año..."
+                                    emptyMessage="No se encontró el año."
+                                    disabled={!selectedModel}
+                                />
                                 <FormMessage />
                             </FormItem>
                         )}
