@@ -27,6 +27,7 @@ interface ComboboxProps {
     placeholder?: string;
     searchPlaceholder?: string;
     emptyMessage?: string;
+    disabled?: boolean;
 }
 
 export function Combobox({ 
@@ -35,7 +36,8 @@ export function Combobox({
     onChange,
     placeholder = "Select option...",
     searchPlaceholder = "Search...",
-    emptyMessage = "No options found."
+    emptyMessage = "No options found.",
+    disabled = false,
 }: ComboboxProps) {
   const [open, setOpen] = React.useState(false)
 
@@ -47,6 +49,7 @@ export function Combobox({
           role="combobox"
           aria-expanded={open}
           className="w-full justify-between"
+          disabled={disabled}
         >
           {value
             ? options.find((option) => option.value === value)?.label

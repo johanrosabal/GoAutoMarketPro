@@ -48,7 +48,7 @@ export function Step1BasicInfo() {
             vehicleTypeId: listing.vehicleTypeId || "",
             brandId: listing.brandId || "",
             modelId: listing.modelId || "",
-            year: listing.year || new Date().getFullYear(),
+            year: listing.year || undefined,
             price: listing.price || undefined,
             negotiable: listing.negotiable || false,
         },
@@ -73,16 +73,39 @@ export function Step1BasicInfo() {
     }, []);
     
     const selectedBrandId = form.watch("brandId");
+    const selectedModelId = form.watch("modelId");
 
     const filteredModels = useMemo(() => {
         if (!selectedBrandId) return [];
         return models.filter(model => model.brandId === selectedBrandId);
     }, [models, selectedBrandId]);
+
+    const selectedModel = useMemo(() => {
+      if (!selectedModelId) return null;
+      return models.find(m => m.id === selectedModelId);
+    }, [models, selectedModelId]);
+
+    const yearOptions = useMemo(() => {
+        if (!selectedModel) return [];
+        const start = selectedModel.startYear;
+        const end = selectedModel.endYear || new Date().getFullYear() + 1;
+        const years = [];
+        for (let i = end; i >= start; i--) {
+            years.push({ value: i, label: i.toString() });
+        }
+        return years;
+    }, [selectedModel]);
     
-    // Clear model when brand changes
+    // Clear model and year when brand changes
     useEffect(() => {
         form.setValue("modelId", "");
+        form.setValue("year", undefined as any);
     }, [selectedBrandId, form]);
+
+    // Clear year when model changes
+    useEffect(() => {
+        form.setValue("year", undefined as any);
+    }, [selectedModelId, form]);
 
     const onSubmit = (data: BasicInfoFormValues) => {
         updateListing(data);
@@ -211,6 +234,7 @@ export function Step1BasicInfo() {
                                     placeholder="Selecciona un modelo..."
                                     searchPlaceholder="Buscar modelo..."
                                     emptyMessage="No se encontró el modelo."
+                                    disabled={!selectedBrandId}
                                 />
                                 <FormMessage />
                             </FormItem>
@@ -224,7 +248,18 @@ export function Step1BasicInfo() {
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Año</FormLabel>
-                                <FormControl><Input type="number" placeholder="Ej: 2022" {...field} /></FormControl>
+                                 <Select onValueChange={field.onChange} value={field.value?.toString()} disabled={!selectedModel}>
+                                    <FormControl>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Selecciona el año del modelo" />
+                                        </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {yearOptions.map(option => (
+                                            <SelectItem key={option.value} value={option.value.toString()}>{option.label}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                                 <FormMessage />
                             </FormItem>
                         )}
