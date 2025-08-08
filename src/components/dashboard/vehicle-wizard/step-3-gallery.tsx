@@ -153,7 +153,7 @@ export function Step3Gallery() {
             const dynamicSchema = z.object({
                 gallery: z.object(
                     views.reduce((acc, view) => {
-                        acc[view.id] = z.any().refine(file => file instanceof File, { message: `La imagen para ${view.name} es requerida.` });
+                        acc[view.id] = z.any().refine(file => file instanceof File || typeof file === 'string', { message: `La imagen para ${view.name} es requerida.` });
                         return acc;
                     }, {} as Record<string, z.ZodTypeAny>)
                 ),
@@ -162,14 +162,13 @@ export function Step3Gallery() {
             // @ts-ignore
             form.resolver = zodResolver(dynamicSchema);
             
-            // Set default values from context if they exist
-            const defaultValues: Record<string, any> = {};
-            views.forEach(view => {
-                if(listing.gallery && listing.gallery[view.id]) {
-                    defaultValues[view.id] = listing.gallery[view.id];
-                }
-            });
-            form.reset({ gallery: defaultValues });
+            // Initialize form only once with existing data if available
+            if (listing.gallery && Object.keys(listing.gallery).length > 0) {
+                 const currentGalleryState = form.getValues('gallery');
+                 if(!currentGalleryState || Object.keys(currentGalleryState).length === 0) {
+                    form.reset({ gallery: listing.gallery as any });
+                 }
+            }
 
             setLoading(false);
         });
@@ -179,8 +178,7 @@ export function Step3Gallery() {
 
 
     const onSubmit = (data: GalleryFormValues) => {
-        // We only pass the File objects to the context
-        updateListing({ gallery: data.gallery as any });
+        updateListing(data);
         nextStep();
     }
 
