@@ -32,6 +32,7 @@ export interface Model {
   vehicleTypeId: string;
   startYear: number;
   endYear?: number;
+  hasEndYear?: boolean;
   disabled?: boolean;
 }
 
@@ -42,6 +43,35 @@ export interface Country {
   currencyName?: string;
   disabled?: boolean;
 }
+
+export interface VehicleFeature {
+    id: string;
+    name: string;
+    description?: string;
+    group?: string;
+    fieldType: 'TEXT' | 'SELECT_SIMPLE' | 'SELECT_GROUPED' | 'CHECKBOX' | 'RADIO';
+    icon?: string;
+    optionGroups?: { label?: string; options: { value: string }[] }[];
+    maskType?: 'none' | 'numeric' | 'alphanumeric_8';
+    applicableVehicleTypeIds: string[];
+    disabled?: boolean;
+}
+
+export interface FeatureCategory {
+  id: string;
+  name: string;
+  description?: string;
+  disabled?: boolean;
+}
+
+export interface AdditionalFeature {
+  id: string;
+  categoryId: string;
+  name: string;
+  description?: string;
+  disabled?: boolean;
+}
+
 
 // Represents a vehicle listing being created
 export interface NewVehicleListing {
