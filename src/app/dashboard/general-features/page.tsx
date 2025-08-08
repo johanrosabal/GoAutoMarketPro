@@ -87,7 +87,16 @@ const featureFormSchema = z.object({
   group: z.string().optional(),
   fieldType: z.enum(['TEXT', 'SELECT_SIMPLE', 'SELECT_GROUPED', 'CHECKBOX', 'RADIO']),
   icon: z.string().optional(),
-  optionGroups: z.array(optionGroupSchema).optional(),
+  optionGroups: z.array(optionGroupSchema).optional().refine(
+    (groups) => {
+        if (!groups) return true;
+        const allOptions = groups.flatMap(g => g.options.map(o => o.value.trim().toLowerCase())).filter(Boolean);
+        const uniqueOptions = new Set(allOptions);
+        return allOptions.length === uniqueOptions.size;
+    }, {
+        message: "No puede haber valores de opción duplicados.",
+    }
+  ),
   maskType: z.enum(['none', 'numeric', 'alphanumeric_8']).default('none').optional(),
   applicableVehicleTypeIds: z.array(z.string()).refine(value => value.length > 0, {
     message: "Debes seleccionar al menos un tipo de vehículo.",
@@ -95,7 +104,6 @@ const featureFormSchema = z.object({
 }).refine(data => {
     if ((data.fieldType === 'SELECT_SIMPLE' || data.fieldType === 'SELECT_GROUPED' || data.fieldType === 'RADIO')) {
         if (!data.optionGroups || data.optionGroups.length === 0) return false;
-        // Check that there is at least one option across all groups
         const totalOptions = data.optionGroups.reduce((acc, group) => acc + group.options.length, 0);
         if (totalOptions < 1) return false;
     }
@@ -349,7 +357,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                                         </Button>
                                     </div>
                                     <OptionsArray
-                                        form={form}
+                                        control={form.control}
                                         groupIndex={groupIndex}
                                     />
                                 </div>
@@ -367,7 +375,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                         <Separator className="my-4" />
                         <h3 className="text-lg font-medium mb-2">Opciones</h3>
                         {fields.length > 0 && 
-                            <OptionsArray form={form} groupIndex={0} />
+                            <OptionsArray control={form.control} groupIndex={0} />
                         }
                         <FormMessage>{form.formState.errors.optionGroups?.message || form.formState.errors.optionGroups?.root?.message}</FormMessage>
                     </div>
@@ -436,8 +444,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
     );
 };
 
-const OptionsArray = ({ form, groupIndex }: { form: UseFormReturn<FeatureFormValues>, groupIndex: number }) => {
-    const { control, getValues } = form;
+const OptionsArray = ({ control, groupIndex }: { control: UseFormReturn<FeatureFormValues>['control'], groupIndex: number }) => {
     const { fields, append, remove } = useFieldArray({
         control,
         name: `optionGroups.${groupIndex}.options`,
@@ -451,15 +458,6 @@ const OptionsArray = ({ form, groupIndex }: { form: UseFormReturn<FeatureFormVal
                     <FormField
                         control={control}
                         name={`optionGroups.${groupIndex}.options.${index}.value`}
-                        rules={{
-                            validate: (value) => {
-                                const allOptions = getValues('optionGroups')
-                                    .flatMap(g => g.options.map(o => o.value.trim().toLowerCase()))
-                                    .filter(Boolean);
-                                const occurrences = allOptions.filter(opt => opt === value.trim().toLowerCase()).length;
-                                return occurrences <= 1 || "Este valor ya existe.";
-                            }
-                        }}
                         render={({ field }) => (
                              <FormItem className="flex-grow">
                                 <FormControl><Input {...field} placeholder={`Opción ${index + 1}`} /></FormControl>
@@ -869,5 +867,3 @@ export default function GeneralFeaturesPage() {
     </div>
   );
 }
-
-    
