@@ -64,6 +64,7 @@ import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge,
 import { Separator } from "@/components/ui/separator";
 import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Combobox } from "@/components/ui/combobox";
 
 
 // Types and Schemas
@@ -476,6 +477,7 @@ export default function GeneralFeaturesPage() {
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedFeature, setSelectedFeature] = useState<VehicleFeature | null>(null);
+  const [nameFilter, setNameFilter] = useState("");
   const { toast } = useToast();
 
   const form = useForm<FeatureFormValues>({
@@ -544,6 +546,16 @@ export default function GeneralFeaturesPage() {
 
   const vehicleTypesMap = useMemo(() => new Map(vehicleTypes.map(t => [t.id, t.name])), [vehicleTypes]);
   
+  const filteredFeatures = useMemo(() => {
+    return features.filter(feature => 
+      !nameFilter || feature.name.toLowerCase() === nameFilter.toLowerCase()
+    );
+  }, [features, nameFilter]);
+
+  const featureNames = useMemo(() => {
+    return [...new Set(features.map(f => f.name))].map(name => ({ value: name, label: name }));
+  }, [features]);
+
   const getFieldTypeLabel = (fieldType: VehicleFeature['fieldType']) => {
     switch (fieldType) {
         case 'TEXT': return 'Texto';
@@ -655,8 +667,20 @@ export default function GeneralFeaturesPage() {
 
       <Card id="feature-list-card" className="w-full">
         <CardHeader>
-          <CardTitle>Lista de Características</CardTitle>
-          <CardDescription>Una lista de todas las características de vehículo definidas.</CardDescription>
+           <div className="flex justify-between items-center">
+            <div>
+                <CardTitle>Lista de Características</CardTitle>
+                <CardDescription>Una lista de todas las características de vehículo definidas.</CardDescription>
+            </div>
+             <Combobox
+                options={featureNames}
+                value={nameFilter}
+                onChange={setNameFilter}
+                placeholder="Filtrar por nombre..."
+                searchPlaceholder="Buscar nombre..."
+                emptyMessage="No se encontró el nombre."
+            />
+          </div>
         </CardHeader>
         <CardContent>
           <Table id="features-table">
@@ -684,12 +708,12 @@ export default function GeneralFeaturesPage() {
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                   </TableRow>
                 ))
-              ) : features.length === 0 ? (
+              ) : filteredFeatures.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="h-24 text-center">No se encontraron características.</TableCell>
                 </TableRow>
               ) : (
-                features.map((feature, index) => (
+                filteredFeatures.map((feature, index) => (
                   <TableRow key={feature.id} id={`feature-row-${feature.id}`}>
                     <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell className="font-medium">{feature.name}</TableCell>
