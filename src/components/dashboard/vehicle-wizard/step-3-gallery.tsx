@@ -9,7 +9,7 @@ import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GalleryView } from "@/lib/types";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,10 +18,7 @@ import Image from "next/image";
 import { Input } from "@/components/ui/input";
 
 const gallerySchema = z.object({
-  gallery: z.record(z.instanceof(File)),
-}).refine(data => Object.values(data.gallery).every(file => file instanceof File), {
-    message: "Todas las vistas requeridas deben tener una imagen.",
-    path: ["gallery"],
+  gallery: z.record(z.any()),
 });
 
 type GalleryFormValues = z.infer<typeof gallerySchema>;
@@ -162,9 +159,9 @@ export function Step3Gallery() {
             // @ts-ignore
             form.resolver = zodResolver(dynamicSchema);
             
-            // Initialize form only once with existing data if available
+            // Initialize form with existing data if available
             if (listing.gallery && Object.keys(listing.gallery).length > 0) {
-                 const currentGalleryState = form.getValues('gallery');
+                const currentGalleryState = form.getValues('gallery');
                  if(!currentGalleryState || Object.keys(currentGalleryState).length === 0) {
                     form.reset({ gallery: listing.gallery as any });
                  }
@@ -174,7 +171,16 @@ export function Step3Gallery() {
         });
 
         return () => unsubscribe();
-    }, [listing.vehicleTypeId, form]);
+    }, [listing.vehicleTypeId, listing.gallery, form]);
+
+    // Save state before unmounting (e.g., when clicking "Previous")
+    useEffect(() => {
+        return () => {
+            if (form.formState.isDirty) {
+                updateListing(form.getValues());
+            }
+        };
+    }, [form, updateListing]);
 
 
     const onSubmit = (data: GalleryFormValues) => {
