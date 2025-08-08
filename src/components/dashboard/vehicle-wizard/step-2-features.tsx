@@ -98,6 +98,15 @@ export function Step2Features() {
         };
       }, [listing.vehicleTypeId]);
 
+    // Save state before unmounting
+    useEffect(() => {
+        return () => {
+            if (form.formState.isDirty) {
+                updateListing(form.getValues());
+            }
+        };
+    }, [form, updateListing]);
+
     const onSubmit = (data: FeaturesFormValues) => {
         updateListing(data);
         nextStep();
@@ -137,7 +146,7 @@ export function Step2Features() {
                                             optionGroups={feature.optionGroups}
                                             icon={feature.icon}
                                             maskType={feature.maskType}
-                                            form_field={field} // Pass field for controlled input
+                                            form_field={field}
                                         />
                                         <FormMessage />
                                     </FormItem>
