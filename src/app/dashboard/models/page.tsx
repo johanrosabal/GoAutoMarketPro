@@ -173,6 +173,7 @@ const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submit
                                 <Input 
                                     type="number" 
                                     {...field} 
+                                    value={field.value ?? ''}
                                     onChange={e => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
                                     placeholder="Ej: 2021" 
                                 />
