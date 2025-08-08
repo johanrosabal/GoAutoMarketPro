@@ -38,6 +38,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "../shared/theme-toggle";
 
 interface UserProfile {
   fullName: string;
@@ -172,6 +173,7 @@ export function DashboardHeader() {
       </div>
       <div id="header-right-section" className="flex flex-1 items-center justify-end gap-4">
          <div className="flex items-center gap-3 ml-auto">
+            <ThemeToggle />
           {userProfile && (
              <div className="text-right hidden md:block">
                 <p className="text-sm font-semibold truncate">{userProfile.fullName}</p>

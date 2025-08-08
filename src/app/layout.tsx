@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import { Inter, Poppins, Space_Grotesk } from 'next/font/google';
 import { Toaster } from "@/components/ui/toaster"
+import { ThemeProvider } from '@/components/theme-provider';
 import './globals.css';
 
 const poppins = Poppins({
@@ -29,11 +30,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${poppins.variable} ${spaceGrotesk.variable} dark`}>
+    <html lang="en" suppressHydrationWarning className={`${poppins.variable} ${spaceGrotesk.variable}`}>
       <head />
       <body className="font-body antialiased">
-        {children}
-        <Toaster />
+        <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+        >
+            {children}
+            <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );
