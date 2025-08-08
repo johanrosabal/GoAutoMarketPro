@@ -41,6 +41,7 @@ export interface NewVehicleListing {
     condition: 'NEW' | 'LIKE_NEW' | 'USED';
     title: string;
     price: number;
+    negotiable: boolean;
     year: number;
     vehicleTypeId: string;
     brandId: string;
@@ -61,6 +62,6 @@ export interface NewVehicleListing {
     id?: string; // Will be assigned on save
     status: 'DRAFT' | 'PENDING_PAYMENT' | 'ACTIVE' | 'INACTIVE' | 'SOLD';
     sellerId: string;
-    createdAt: Date;
-    updatedAt: Date;
+    createdAt: any; // Using 'any' for Firestore Timestamp compatibility
+    updatedAt: any;
 }

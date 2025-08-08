@@ -14,6 +14,7 @@ import { db } from "@/lib/firebase";
 import { useEffect, useMemo, useState } from "react";
 import type { Brand, Model, VehicleType } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const basicInfoSchema = z.object({
   listingType: z.enum(['SALE', 'RENT', 'TRADE', 'DEBT_TRANSFER']),
@@ -23,6 +24,7 @@ const basicInfoSchema = z.object({
   modelId: z.string().min(1, "El modelo es requerido."),
   year: z.coerce.number().int().min(1900, "Año inválido.").max(new Date().getFullYear() + 1, "Año inválido."),
   price: z.coerce.number().positive("El precio debe ser un número positivo."),
+  negotiable: z.boolean().default(false),
   title: z.string().min(10, "El título debe tener al menos 10 caracteres.").max(100, "El título no puede exceder los 100 caracteres."),
 });
 
@@ -43,7 +45,8 @@ export function Step1BasicInfo() {
             brandId: listing.brandId || "",
             modelId: listing.modelId || "",
             year: listing.year || new Date().getFullYear(),
-            price: listing.price || 0,
+            price: listing.price || undefined,
+            negotiable: listing.negotiable || false,
             title: listing.title || "",
         },
     });
@@ -196,7 +199,7 @@ export function Step1BasicInfo() {
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Año</FormLabel>
-                                <FormControl><Input type="number" {...field} /></FormControl>
+                                <FormControl><Input type="number" placeholder="Ej: 2022" {...field} /></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
@@ -207,12 +210,32 @@ export function Step1BasicInfo() {
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Precio (USD)</FormLabel>
-                                <FormControl><Input type="number" {...field} /></FormControl>
+                                <FormControl><Input type="number" placeholder="Ej: 25000" {...field} /></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
                     />
                 </div>
+
+                <FormField
+                    control={form.control}
+                    name="negotiable"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-3">
+                            <FormControl>
+                                <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                />
+                            </FormControl>
+                            <div className="space-y-1 leading-none">
+                                <FormLabel>
+                                    Precio es Negociable
+                                </FormLabel>
+                            </div>
+                        </FormItem>
+                    )}
+                />
 
                  <FormField
                     control={form.control}
