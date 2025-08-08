@@ -16,6 +16,8 @@ import type { Brand, Model, VehicleType } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 
 const basicInfoSchema = z.object({
+  listingType: z.enum(['SALE', 'RENT', 'TRADE', 'DEBT_TRANSFER']),
+  condition: z.enum(['NEW', 'LIKE_NEW', 'USED']),
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   brandId: z.string().min(1, "La marca es requerida."),
   modelId: z.string().min(1, "El modelo es requerido."),
@@ -35,6 +37,8 @@ export function Step1BasicInfo() {
     const form = useForm<BasicInfoFormValues>({
         resolver: zodResolver(basicInfoSchema),
         defaultValues: {
+            listingType: listing.listingType || 'SALE',
+            condition: listing.condition || 'USED',
             vehicleTypeId: listing.vehicleTypeId || "",
             brandId: listing.brandId || "",
             modelId: listing.modelId || "",
@@ -82,6 +86,50 @@ export function Step1BasicInfo() {
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <FormField
+                        control={form.control}
+                        name="listingType"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Tipo de Anuncio</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="SALE">Venta</SelectItem>
+                                        <SelectItem value="RENT">Alquiler</SelectItem>
+                                        <SelectItem value="TRADE">Cambio</SelectItem>
+                                        <SelectItem value="DEBT_TRANSFER">Ceder Deuda</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="condition"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Condición</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="NEW">Nuevo</SelectItem>
+                                        <SelectItem value="LIKE_NEW">Semi-Nuevo</SelectItem>
+                                        <SelectItem value="USED">Usado</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
+
                  <FormField
                     control={form.control}
                     name="vehicleTypeId"

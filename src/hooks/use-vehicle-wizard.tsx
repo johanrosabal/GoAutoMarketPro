@@ -18,6 +18,8 @@ const VehicleWizardContext = createContext<VehicleWizardContextType | undefined>
 
 const initialState: Partial<NewVehicleListing> = {
     // Basic Info
+    listingType: 'SALE',
+    condition: 'USED',
     title: "",
     price: 0,
     year: new Date().getFullYear(),

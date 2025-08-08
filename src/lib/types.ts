@@ -37,6 +37,8 @@ export interface Model {
 // Represents a vehicle listing being created
 export interface NewVehicleListing {
     // Step 1
+    listingType: 'SALE' | 'RENT' | 'TRADE' | 'DEBT_TRANSFER';
+    condition: 'NEW' | 'LIKE_NEW' | 'USED';
     title: string;
     price: number;
     year: number;
