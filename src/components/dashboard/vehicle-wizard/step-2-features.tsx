@@ -51,6 +51,7 @@ export function Step2Features() {
     }, [form, updateListing]);
 
     useEffect(() => {
+        setLoading(true);
         if (!listing.vehicleTypeId) {
             setLoading(false);
             return;
@@ -84,8 +85,11 @@ export function Step2Features() {
             );
             setAllAdditionalFeatures(features);
         });
-
-        const timer = setTimeout(() => setLoading(false), 1500); // Give a bit of time for all listeners to fire
+        
+        // This is a simple way to wait for all listeners to likely have fired.
+        // A more robust solution might involve Promise.all if fetching once,
+        // but for realtime listeners, this is a pragmatic approach.
+        const timer = setTimeout(() => setLoading(false), 1500); 
 
         return () => {
           unsubGeneral();
@@ -115,10 +119,16 @@ export function Step2Features() {
     if (loading) {
         return (
             <div className="space-y-6">
-                <Skeleton className="h-10 w-1/3" />
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-10 w-1/3" />
-                <Skeleton className="h-24 w-full" />
+                <div>
+                    <Skeleton className="h-8 w-1/3 mb-4" />
+                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-20 w-full mt-4" />
+                </div>
+                 <div>
+                    <Skeleton className="h-8 w-1/3 mb-4" />
+                    <Skeleton className="h-12 w-full" />
+                     <Skeleton className="h-12 w-full mt-2" />
+                </div>
                 <div className="flex justify-between">
                     <Skeleton className="h-10 w-32" />
                     <Skeleton className="h-10 w-32" />
