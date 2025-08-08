@@ -24,7 +24,7 @@ const basicInfoSchema = z.object({
   listingType: z.enum(['SALE', 'RENT', 'TRADE', 'DEBT_TRANSFER']),
   condition: z.enum(['NEW', 'LIKE_NEW', 'USED']),
   brandId: z.string().min(1, "La marca es requerida."),
-  modelId: z.string().min(1, "El modelo es requerido."),
+  modelId: z.string().min(1, "El modelo es requerida."),
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   year: z.coerce.number().int().min(1900, "Año inválido.").max(new Date().getFullYear() + 1, "Año inválido."),
   price: z.preprocess(
@@ -58,6 +58,7 @@ export function Step1BasicInfo() {
     const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
     const [brands, setBrands] = useState<Brand[]>([]);
     const [models, setModels] = useState<Model[]>([]);
+    const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   
     const form = useForm<BasicInfoFormValues>({
         resolver: zodResolver(basicInfoSchema),
@@ -123,6 +124,16 @@ export function Step1BasicInfo() {
         return years;
     }, [selectedModel]);
     
+    // Update selected country object
+    useEffect(() => {
+        if (selectedCountryId) {
+            const country = countries.find(c => c.id === selectedCountryId);
+            setSelectedCountry(country || null);
+        } else {
+            setSelectedCountry(null);
+        }
+    }, [selectedCountryId, countries]);
+
     // Clear brand, model and year when country changes
     useEffect(() => {
         form.setValue("brandId", "");
@@ -157,7 +168,7 @@ export function Step1BasicInfo() {
                     name="countryId"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>País</FormLabel>
+                            <FormLabel>País de Publicación</FormLabel>
                             <Combobox
                                 options={countries.map(c => ({ value: c.id, label: c.commonName }))}
                                 value={field.value}
@@ -222,7 +233,7 @@ export function Step1BasicInfo() {
                                 options={vehicleTypes.map(type => ({ value: type.id, label: type.name }))}
                                 value={field.value}
                                 onChange={field.onChange}
-                                placeholder="Selecciona el tipo de tu vehículo..."
+                                placeholder="El tipo de tu vehículo aparecerá aquí"
                                 searchPlaceholder="Buscar tipo..."
                                 emptyMessage="No se encontró el tipo."
                                 disabled={true}
@@ -324,17 +335,18 @@ export function Step1BasicInfo() {
                         name="price"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Precio (USD)</FormLabel>
+                                <FormLabel>Precio ({selectedCountry?.currencySymbol || 'Moneda Local'})</FormLabel>
                                 <FormControl>
                                     <Input 
                                         type="text" 
-                                        placeholder="Ej: 25,000.00" 
+                                        placeholder="Ej: 12,500,000.00" 
                                         {...field}
                                         value={field.value ? formatCurrencyInput(String(field.value)) : ""}
                                         onChange={(e) => {
                                             const formattedValue = formatCurrencyInput(e.target.value);
                                             field.onChange(formattedValue);
                                         }}
+                                        disabled={!selectedCountryId}
                                     />
                                 </FormControl>
                                 <FormMessage />

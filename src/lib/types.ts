@@ -38,6 +38,8 @@ export interface Model {
 export interface Country {
   id: string;
   commonName: string;
+  currencySymbol?: string;
+  currencyName?: string;
   disabled?: boolean;
 }
 
