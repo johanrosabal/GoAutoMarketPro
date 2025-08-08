@@ -1,6 +1,13 @@
 
 "use client";
 
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { useAuthState } from "react-firebase-hooks/auth";
+
+import { db, auth } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,57 +25,70 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, PlusCircle } from "lucide-react";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  MoreHorizontal,
+  PlusCircle,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import type { NewVehicleListing } from "@/lib/types";
 
-const mockVehicles = [
-  {
-    id: "1",
-    name: "2021 Urban Explorer Crossover",
-    status: "Activo",
-    price: 28500,
-    totalSales: 25,
-    createdAt: "2023-10-21",
-    imageUrl: "https://placehold.co/64x64",
-    imageHint: "suv car"
-  },
-  {
-    id: "2",
-    name: "2019 Downtown Commuter Sedan",
-    status: "Borrador",
-    price: 17200,
-    totalSales: 0,
-    createdAt: "2023-11-05",
-    imageUrl: "https://placehold.co/64x64",
-    imageHint: "sedan car"
-  },
-  {
-    id: "3",
-    name: "2022 Electric Velocity Hatchback",
-    status: "Activo",
-    price: 35000,
-    totalSales: 52,
-    createdAt: "2023-09-01",
-    imageUrl: "https://placehold.co/64x64",
-    imageHint: "electric car"
-  },
-   {
-    id: "4",
-    name: "2023 Family Voyager Minivan",
-    status: "Pendiente de Pago",
-    price: 42000,
-    totalSales: 0,
-    createdAt: "2023-12-01",
-    imageUrl: "https://placehold.co/64x64",
-    imageHint: "minivan"
-  },
-];
+interface Vehicle extends Partial<NewVehicleListing> {
+    id: string;
+}
 
 
 export default function VehiclesPage() {
   const router = useRouter();
+  const { toast } = useToast();
+  const [user, authLoading] = useAuthState(auth);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+        router.push("/login");
+        return;
+    }
+
+    setLoading(true);
+    const vehiclesCollectionRef = collection(db, "vehicles");
+    const q = query(vehiclesCollectionRef, where("sellerId", "==", user.uid));
+
+    const unsubscribe = onSnapshot(q, 
+        (snapshot) => {
+            const vehiclesList = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            } as Vehicle));
+            setVehicles(vehiclesList);
+            setLoading(false);
+        }, 
+        (error) => {
+            console.error("Error fetching vehicles:", error);
+            toast({
+                variant: "destructive",
+                title: "Error de Carga",
+                description: "No se pudieron obtener los datos de los vehículos.",
+            });
+            setLoading(false);
+        }
+    );
+
+    return () => unsubscribe();
+
+  }, [user, authLoading, router, toast]);
+
 
   const formatPrice = (amount: number) => {
     return new Intl.NumberFormat("es-CR", {
@@ -80,10 +100,21 @@ export default function VehiclesPage() {
   
   const getStatusVariant = (status: string) => {
     switch (status) {
-        case "Activo": return "default";
-        case "Borrador": return "secondary";
-        case "Pendiente de Pago": return "destructive";
+        case "ACTIVE": return "default";
+        case "DRAFT": return "secondary";
+        case "PENDING_PAYMENT": return "destructive";
         default: return "outline";
+    }
+  }
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+        case "ACTIVE": return "Activo";
+        case "DRAFT": return "Borrador";
+        case "PENDING_PAYMENT": return "Pendiente de Pago";
+        case "INACTIVE": return "Inactivo";
+        case "SOLD": return "Vendido";
+        default: return "Desconocido";
     }
   }
 
@@ -113,12 +144,9 @@ export default function VehiclesPage() {
                 <TableHead className="hidden w-[100px] sm:table-cell">
                   <span className="sr-only">Imagen</span>
                 </TableHead>
-                <TableHead>Nombre</TableHead>
+                <TableHead>Título</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead className="hidden md:table-cell">Precio</TableHead>
-                <TableHead className="hidden md:table-cell">
-                  Ventas Totales
-                </TableHead>
                 <TableHead className="hidden md:table-cell">
                   Creado en
                 </TableHead>
@@ -128,28 +156,45 @@ export default function VehiclesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockVehicles.map(vehicle => (
+              {loading ? (
+                Array.from({length: 3}).map((_, i) => (
+                    <TableRow key={i}>
+                         <TableCell className="hidden sm:table-cell">
+                            <Skeleton className="h-16 w-16 rounded-md" />
+                         </TableCell>
+                         <TableCell><Skeleton className="h-5 w-48" /></TableCell>
+                         <TableCell><Skeleton className="h-6 w-24 rounded-full" /></TableCell>
+                         <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-24" /></TableCell>
+                         <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-28" /></TableCell>
+                         <TableCell><Skeleton className="h-8 w-8" /></TableCell>
+                    </TableRow>
+                ))
+              ) : vehicles.length === 0 ? (
+                <TableRow>
+                    <TableCell colSpan={6} className="h-24 text-center">
+                        No has publicado ningún vehículo todavía.
+                    </TableCell>
+                </TableRow>
+              ) : (
+                vehicles.map(vehicle => (
                 <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`}>
                   <TableCell className="hidden sm:table-cell">
                     <Image
-                      alt={vehicle.name}
+                      alt={vehicle.title || "Vehicle image"}
                       className="aspect-square rounded-md object-cover"
                       height="64"
-                      src={vehicle.imageUrl}
+                      src={Object.values(vehicle.gallery || {})[0] || 'https://placehold.co/64x64.png'}
                       width="64"
-                      data-ai-hint={vehicle.imageHint}
+                      data-ai-hint="car"
                     />
                   </TableCell>
-                  <TableCell className="font-medium">{vehicle.name}</TableCell>
+                  <TableCell className="font-medium">{vehicle.title}</TableCell>
                   <TableCell>
-                    <Badge variant={getStatusVariant(vehicle.status) as any}>{vehicle.status}</Badge>
+                    <Badge variant={getStatusVariant(vehicle.status || "") as any}>{getStatusLabel(vehicle.status || "")}</Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{formatPrice(vehicle.price)}</TableCell>
+                  <TableCell className="hidden md:table-cell">{formatPrice(vehicle.price || 0)}</TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {vehicle.totalSales}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {vehicle.createdAt}
+                    {vehicle.createdAt ? new Date(vehicle.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
@@ -166,13 +211,13 @@ export default function VehiclesPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                        <DropdownMenuItem>Editar</DropdownMenuItem>
-                        <DropdownMenuItem>Eliminar</DropdownMenuItem>
+                        <DropdownMenuItem><Pencil className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive"><Trash2 className="mr-2 h-4 w-4" />Eliminar</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
                 </TableRow>
-              ))}
+              )))}
             </TableBody>
           </Table>
         </CardContent>
