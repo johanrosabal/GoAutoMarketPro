@@ -10,3 +10,55 @@ export type Listing = {
   location: string;
   year?: number;
 };
+
+// Firestore document types
+export interface Brand {
+  id: string;
+  name: string;
+  disabled?: boolean;
+}
+
+export interface VehicleType {
+  id: string;
+  name: string;
+  disabled?: boolean;
+}
+
+export interface Model {
+  id: string;
+  name: string;
+  brandId: string;
+  vehicleTypeId: string;
+  startYear: number;
+  endYear?: number;
+  disabled?: boolean;
+}
+
+// Represents a vehicle listing being created
+export interface NewVehicleListing {
+    // Step 1
+    title: string;
+    price: number;
+    year: number;
+    vehicleTypeId: string;
+    brandId: string;
+    modelId: string;
+
+    // Step 2
+    generalFeatures: Record<string, string | boolean | number>; // key: featureId, value: user input
+    additionalFeatureIds: string[];
+
+    // Step 3
+    gallery: Record<string, string>; // key: galleryViewId, value: imageUrl
+
+    // Step 4
+    subscriptionPlanId: string;
+    specialTagIds: string[];
+
+    // Meta
+    id?: string; // Will be assigned on save
+    status: 'DRAFT' | 'PENDING_PAYMENT' | 'ACTIVE' | 'INACTIVE' | 'SOLD';
+    sellerId: string;
+    createdAt: Date;
+    updatedAt: Date;
+}

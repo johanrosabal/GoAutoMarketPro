@@ -1,4 +1,6 @@
 
+"use client";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,6 +20,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { MoreHorizontal, PlusCircle } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const mockVehicles = [
@@ -51,10 +54,22 @@ const mockVehicles = [
     imageUrl: "https://placehold.co/64x64",
     imageHint: "electric car"
   },
+   {
+    id: "4",
+    name: "2023 Family Voyager Minivan",
+    status: "Pendiente de Pago",
+    price: 42000,
+    totalSales: 0,
+    createdAt: "2023-12-01",
+    imageUrl: "https://placehold.co/64x64",
+    imageHint: "minivan"
+  },
 ];
 
 
 export default function VehiclesPage() {
+  const router = useRouter();
+
   const formatPrice = (amount: number) => {
     return new Intl.NumberFormat("es-CR", {
       style: "currency",
@@ -62,6 +77,15 @@ export default function VehiclesPage() {
       minimumFractionDigits: 2,
     }).format(amount);
   };
+  
+  const getStatusVariant = (status: string) => {
+    switch (status) {
+        case "Activo": return "default";
+        case "Borrador": return "secondary";
+        case "Pendiente de Pago": return "destructive";
+        default: return "outline";
+    }
+  }
 
   return (
     <div id="vehicles-page" className="space-y-8">
@@ -72,7 +96,7 @@ export default function VehiclesPage() {
             Gestiona tus listados de vehículos.
           </p>
         </div>
-        <Button id="add-vehicle-button">
+        <Button id="add-vehicle-button" onClick={() => router.push('/dashboard/vehicles/new')}>
           <PlusCircle className="mr-2 h-4 w-4" /> Añadir Vehículo
         </Button>
       </div>
@@ -118,7 +142,7 @@ export default function VehiclesPage() {
                   </TableCell>
                   <TableCell className="font-medium">{vehicle.name}</TableCell>
                   <TableCell>
-                    <Badge variant={vehicle.status === 'Activo' ? 'default' : 'outline'}>{vehicle.status}</Badge>
+                    <Badge variant={getStatusVariant(vehicle.status) as any}>{vehicle.status}</Badge>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{formatPrice(vehicle.price)}</TableCell>
                   <TableCell className="hidden md:table-cell">

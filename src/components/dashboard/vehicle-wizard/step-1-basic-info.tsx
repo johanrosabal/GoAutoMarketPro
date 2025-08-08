@@ -1,0 +1,185 @@
+
+"use client";
+
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Combobox } from "@/components/ui/combobox";
+import { collection, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useEffect, useMemo, useState } from "react";
+import type { Brand, Model, VehicleType } from "@/lib/types";
+
+const basicInfoSchema = z.object({
+  vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
+  brandId: z.string().min(1, "La marca es requerida."),
+  modelId: z.string().min(1, "El modelo es requerido."),
+  year: z.coerce.number().int().min(1900, "Año inválido.").max(new Date().getFullYear() + 1, "Año inválido."),
+  price: z.coerce.number().positive("El precio debe ser un número positivo."),
+  title: z.string().min(10, "El título debe tener al menos 10 caracteres.").max(100, "El título no puede exceder los 100 caracteres."),
+});
+
+type BasicInfoFormValues = z.infer<typeof basicInfoSchema>;
+
+export function Step1BasicInfo() {
+    const { listing, updateListing, nextStep } = useVehicleWizard();
+    const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
+    const [brands, setBrands] = useState<Brand[]>([]);
+    const [models, setModels] = useState<Model[]>([]);
+  
+    const form = useForm<BasicInfoFormValues>({
+        resolver: zodResolver(basicInfoSchema),
+        defaultValues: {
+            vehicleTypeId: listing.vehicleTypeId || "",
+            brandId: listing.brandId || "",
+            modelId: listing.modelId || "",
+            year: listing.year || new Date().getFullYear(),
+            price: listing.price || 0,
+            title: listing.title || "",
+        },
+    });
+
+    // Fetch data from Firestore
+    useEffect(() => {
+        const unsubTypes = onSnapshot(collection(db, "vehicleTypes"), (snap) => {
+            setVehicleTypes(snap.docs.map(d => ({...d.data(), id: d.id } as VehicleType)).filter(vt => !vt.disabled));
+        });
+        const unsubBrands = onSnapshot(collection(db, "brands"), (snap) => {
+            setBrands(snap.docs.map(d => ({...d.data(), id: d.id } as Brand)).filter(b => !b.disabled));
+        });
+        const unsubModels = onSnapshot(collection(db, "models"), (snap) => {
+            setModels(snap.docs.map(d => ({...d.data(), id: d.id } as Model)).filter(m => !m.disabled));
+        });
+        return () => {
+            unsubTypes();
+            unsubBrands();
+            unsubModels();
+        }
+    }, []);
+    
+    const selectedBrandId = form.watch("brandId");
+
+    const filteredModels = useMemo(() => {
+        if (!selectedBrandId) return [];
+        return models.filter(model => model.brandId === selectedBrandId);
+    }, [models, selectedBrandId]);
+    
+    // Clear model when brand changes
+    useEffect(() => {
+        form.setValue("modelId", "");
+    }, [selectedBrandId, form]);
+
+    const onSubmit = (data: BasicInfoFormValues) => {
+        updateListing(data);
+        nextStep();
+    };
+
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                 <FormField
+                    control={form.control}
+                    name="vehicleTypeId"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Tipo de Vehículo</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                    <SelectTrigger><SelectValue placeholder="Selecciona el tipo de tu vehículo..." /></SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {vehicleTypes.map(type => (
+                                        <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <FormField
+                        control={form.control}
+                        name="brandId"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Marca</FormLabel>
+                                <Combobox
+                                    options={brands.map(b => ({ value: b.id, label: b.name }))}
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    placeholder="Selecciona una marca..."
+                                    searchPlaceholder="Buscar marca..."
+                                    emptyMessage="No se encontró la marca."
+                                />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="modelId"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Modelo</FormLabel>
+                                <Combobox
+                                    options={filteredModels.map(m => ({ value: m.id, label: m.name }))}
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    placeholder="Selecciona un modelo..."
+                                    searchPlaceholder="Buscar modelo..."
+                                    emptyMessage="No se encontró el modelo."
+                                />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <FormField
+                        control={form.control}
+                        name="year"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Año</FormLabel>
+                                <FormControl><Input type="number" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="price"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Precio (USD)</FormLabel>
+                                <FormControl><Input type="number" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
+
+                 <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Título del Anuncio</FormLabel>
+                            <FormControl><Input {...field} placeholder="Ej: Toyota Corolla 2022 en excelente estado" /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                 <div className="flex justify-end">
+                    <Button type="submit">Siguiente: Características</Button>
+                </div>
+            </form>
+        </Form>
+    );
+}
