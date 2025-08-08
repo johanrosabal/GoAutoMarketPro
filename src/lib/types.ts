@@ -35,9 +35,16 @@ export interface Model {
   disabled?: boolean;
 }
 
+export interface Country {
+  id: string;
+  commonName: string;
+  disabled?: boolean;
+}
+
 // Represents a vehicle listing being created
 export interface NewVehicleListing {
     // Step 1
+    countryId: string;
     listingType: 'SALE' | 'RENT' | 'TRADE' | 'DEBT_TRANSFER';
     condition: 'NEW' | 'LIKE_NEW' | 'USED';
     title: string;

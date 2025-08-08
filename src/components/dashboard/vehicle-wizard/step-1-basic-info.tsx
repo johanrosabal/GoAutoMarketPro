@@ -12,19 +12,20 @@ import { Combobox } from "@/components/ui/combobox";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useEffect, useMemo, useState } from "react";
-import type { Brand, Model, VehicleType } from "@/lib/types";
+import type { Brand, Model, VehicleType, Country } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 
 const basicInfoSchema = z.object({
+  countryId: z.string().min(1, "El país es requerido."),
   title: z.string().min(10, "El título debe tener al menos 10 caracteres.").max(100, "El título no puede exceder los 100 caracteres."),
   sellerDescription: z.string().optional(),
   listingType: z.enum(['SALE', 'RENT', 'TRADE', 'DEBT_TRANSFER']),
   condition: z.enum(['NEW', 'LIKE_NEW', 'USED']),
-  vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   brandId: z.string().min(1, "La marca es requerida."),
   modelId: z.string().min(1, "El modelo es requerido."),
+  vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   year: z.coerce.number().int().min(1900, "Año inválido.").max(new Date().getFullYear() + 1, "Año inválido."),
   price: z.preprocess(
     (val) => String(val).replace(/,/g, ''),
@@ -53,6 +54,7 @@ const formatCurrencyInput = (value: string): string => {
 
 export function Step1BasicInfo() {
     const { listing, updateListing, nextStep } = useVehicleWizard();
+    const [countries, setCountries] = useState<Country[]>([]);
     const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
     const [brands, setBrands] = useState<Brand[]>([]);
     const [models, setModels] = useState<Model[]>([]);
@@ -60,13 +62,14 @@ export function Step1BasicInfo() {
     const form = useForm<BasicInfoFormValues>({
         resolver: zodResolver(basicInfoSchema),
         defaultValues: {
+            countryId: listing.countryId || "",
             title: listing.title || "",
             sellerDescription: listing.sellerDescription || "",
             listingType: listing.listingType || 'SALE',
             condition: listing.condition || 'USED',
-            vehicleTypeId: listing.vehicleTypeId || "",
             brandId: listing.brandId || "",
             modelId: listing.modelId || "",
+            vehicleTypeId: listing.vehicleTypeId || "",
             year: listing.year || undefined,
             price: listing.price || undefined,
             negotiable: listing.negotiable || false,
@@ -75,6 +78,9 @@ export function Step1BasicInfo() {
 
     // Fetch data from Firestore
     useEffect(() => {
+        const unsubCountries = onSnapshot(collection(db, "countries"), (snap) => {
+            setCountries(snap.docs.map(d => ({...d.data(), id: d.id } as Country)).filter(c => !c.disabled));
+        });
         const unsubTypes = onSnapshot(collection(db, "vehicleTypes"), (snap) => {
             setVehicleTypes(snap.docs.map(d => ({...d.data(), id: d.id } as VehicleType)).filter(vt => !vt.disabled));
         });
@@ -85,12 +91,14 @@ export function Step1BasicInfo() {
             setModels(snap.docs.map(d => ({...d.data(), id: d.id } as Model)).filter(m => !m.disabled));
         });
         return () => {
+            unsubCountries();
             unsubTypes();
             unsubBrands();
             unsubModels();
         }
     }, []);
     
+    const selectedCountryId = form.watch("countryId");
     const selectedBrandId = form.watch("brandId");
     const selectedModelId = form.watch("modelId");
 
@@ -115,6 +123,11 @@ export function Step1BasicInfo() {
         return years;
     }, [selectedModel]);
     
+    // Clear brand, model and year when country changes
+    useEffect(() => {
+        form.setValue("brandId", "");
+    }, [selectedCountryId, form]);
+
     // Clear model and year when brand changes
     useEffect(() => {
         form.setValue("modelId", "");
@@ -139,6 +152,86 @@ export function Step1BasicInfo() {
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                 <FormField
+                    control={form.control}
+                    name="countryId"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>País</FormLabel>
+                            <Combobox
+                                options={countries.map(c => ({ value: c.id, label: c.commonName }))}
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Selecciona un país..."
+                                searchPlaceholder="Buscar país..."
+                                emptyMessage="No se encontró el país."
+                            />
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <FormField
+                        control={form.control}
+                        name="brandId"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Marca</FormLabel>
+                                <Combobox
+                                    options={brands.map(b => ({ value: b.id, label: b.name }))}
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    placeholder="Selecciona una marca..."
+                                    searchPlaceholder="Buscar marca..."
+                                    emptyMessage="No se encontró la marca."
+                                    disabled={!selectedCountryId}
+                                />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="modelId"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Modelo</FormLabel>
+                                <Combobox
+                                    options={filteredModels.map(m => ({ value: m.id, label: m.name }))}
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    placeholder="Selecciona un modelo..."
+                                    searchPlaceholder="Buscar modelo..."
+                                    emptyMessage="No se encontró el modelo."
+                                    disabled={!selectedBrandId}
+                                />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
+
+                <FormField
+                    control={form.control}
+                    name="vehicleTypeId"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Tipo de Vehículo</FormLabel>
+                             <Combobox
+                                options={vehicleTypes.map(type => ({ value: type.id, label: type.name }))}
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Selecciona el tipo de tu vehículo..."
+                                searchPlaceholder="Buscar tipo..."
+                                emptyMessage="No se encontró el tipo."
+                                disabled={true}
+                            />
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+
                 <FormField
                     control={form.control}
                     name="title"
@@ -206,66 +299,6 @@ export function Step1BasicInfo() {
                         )}
                     />
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     <FormField
-                        control={form.control}
-                        name="brandId"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Marca</FormLabel>
-                                <Combobox
-                                    options={brands.map(b => ({ value: b.id, label: b.name }))}
-                                    value={field.value}
-                                    onChange={field.onChange}
-                                    placeholder="Selecciona una marca..."
-                                    searchPlaceholder="Buscar marca..."
-                                    emptyMessage="No se encontró la marca."
-                                />
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                     <FormField
-                        control={form.control}
-                        name="modelId"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Modelo</FormLabel>
-                                <Combobox
-                                    options={filteredModels.map(m => ({ value: m.id, label: m.name }))}
-                                    value={field.value}
-                                    onChange={field.onChange}
-                                    placeholder="Selecciona un modelo..."
-                                    searchPlaceholder="Buscar modelo..."
-                                    emptyMessage="No se encontró el modelo."
-                                    disabled={!selectedBrandId}
-                                />
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </div>
-
-                <FormField
-                    control={form.control}
-                    name="vehicleTypeId"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Tipo de Vehículo</FormLabel>
-                             <Combobox
-                                options={vehicleTypes.map(type => ({ value: type.id, label: type.name }))}
-                                value={field.value}
-                                onChange={field.onChange}
-                                placeholder="Selecciona el tipo de tu vehículo..."
-                                searchPlaceholder="Buscar tipo..."
-                                emptyMessage="No se encontró el tipo."
-                                disabled={true}
-                            />
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <FormField
                         control={form.control}

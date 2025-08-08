@@ -18,6 +18,7 @@ const VehicleWizardContext = createContext<VehicleWizardContextType | undefined>
 
 const initialState: Partial<NewVehicleListing> = {
     // Basic Info
+    countryId: "",
     listingType: 'SALE',
     condition: 'USED',
     title: "",
