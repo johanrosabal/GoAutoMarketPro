@@ -41,7 +41,7 @@ const ImageUploader = memo(({ view, control, name }: ImageUploaderProps) => {
             name={name}
             render={({ field: { onChange, value } }) => (
                 <FormItem>
-                    <CardHeader className="p-0 mb-2">
+                    <CardHeader className="p-0 mb-2 min-h-[90px]">
                         <CardTitle className="text-base">{view.name}</CardTitle>
                         <CardDescription>{view.description}</CardDescription>
                     </CardHeader>
