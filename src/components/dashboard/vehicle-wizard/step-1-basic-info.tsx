@@ -26,11 +26,30 @@ const basicInfoSchema = z.object({
   brandId: z.string().min(1, "La marca es requerida."),
   modelId: z.string().min(1, "El modelo es requerido."),
   year: z.coerce.number().int().min(1900, "Año inválido.").max(new Date().getFullYear() + 1, "Año inválido."),
-  price: z.coerce.number().positive("El precio debe ser un número positivo."),
+  price: z.preprocess(
+    (val) => String(val).replace(/,/g, ''),
+    z.coerce.number({invalid_type_error: "El precio debe ser un número."}).positive("El precio debe ser un número positivo.")
+  ),
   negotiable: z.boolean().default(false),
 });
 
 type BasicInfoFormValues = z.infer<typeof basicInfoSchema>;
+
+const formatCurrencyInput = (value: string): string => {
+    if (!value) return "";
+    let num = value.replace(/[^\d.]/g, '');
+    const parts = num.split('.');
+    let integerPart = parts[0];
+    let decimalPart = parts.length > 1 ? '.' + parts[1].slice(0, 2) : '';
+
+    if (integerPart.length > 12) {
+      integerPart = integerPart.slice(0, 12);
+    }
+
+    integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    
+    return integerPart + decimalPart;
+};
 
 export function Step1BasicInfo() {
     const { listing, updateListing, nextStep } = useVehicleWizard();
@@ -270,7 +289,18 @@ export function Step1BasicInfo() {
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Precio (USD)</FormLabel>
-                                <FormControl><Input type="number" placeholder="Ej: 25000" {...field} /></FormControl>
+                                <FormControl>
+                                    <Input 
+                                        type="text" 
+                                        placeholder="Ej: 25,000.00" 
+                                        {...field}
+                                        value={field.value ? formatCurrencyInput(String(field.value)) : ""}
+                                        onChange={(e) => {
+                                            const formattedValue = formatCurrencyInput(e.target.value);
+                                            field.onChange(formattedValue);
+                                        }}
+                                    />
+                                </FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
