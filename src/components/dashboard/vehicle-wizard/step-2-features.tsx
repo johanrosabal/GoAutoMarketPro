@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
@@ -40,13 +40,13 @@ export function Step2Features() {
         },
     });
 
-    const watchedValues = useWatch({ control: form.control });
-
     useEffect(() => {
-        if (form.formState.isDirty) {
-            updateListing(watchedValues);
-        }
-    }, [watchedValues, form.formState.isDirty, updateListing]);
+        return () => {
+            if (form.formState.isDirty) {
+                updateListing(form.getValues());
+            }
+        };
+    }, []);
 
     useEffect(() => {
         setLoading(true);
@@ -84,9 +84,6 @@ export function Step2Features() {
             setAllAdditionalFeatures(features);
         });
         
-        // This is a simple way to wait for all listeners to likely have fired.
-        // A more robust solution might involve Promise.all if fetching once,
-        // but for realtime listeners, this is a pragmatic approach.
         const timer = setTimeout(() => setLoading(false), 1500); 
 
         return () => {
@@ -220,3 +217,5 @@ export function Step2Features() {
         </Form>
     );
 }
+
+    
