@@ -100,6 +100,7 @@ export function Step1BasicInfo() {
                 updateListing(form.getValues());
             }
         };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
@@ -138,10 +139,11 @@ export function Step1BasicInfo() {
     }, [models, selectedModelId]);
     
     useEffect(() => {
-        if(selectedModel) {
-            form.setValue("year", undefined);
+        if (selectedModelId) {
+            form.setValue('year', undefined, { shouldValidate: true });
         }
-    }, [selectedModel, form]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedModelId]);
 
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];
@@ -274,7 +276,6 @@ export function Step1BasicInfo() {
                                         field.onChange(value);
                                         const model = models.find(m => m.id === value);
                                         form.setValue("vehicleTypeId", model?.vehicleTypeId || "");
-                                        form.setValue("year", undefined);
                                         form.trigger("vehicleTypeId");
                                     }}
                                     placeholder="Selecciona un modelo..."
