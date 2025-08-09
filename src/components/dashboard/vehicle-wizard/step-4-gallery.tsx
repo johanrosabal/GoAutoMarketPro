@@ -240,7 +240,7 @@ export function Step4Gallery() {
                         Anterior: Características Adicionales
                     </Button>
                     <Button type="submit" disabled={requiredViews.length === 0}>
-                        Siguiente: Plan y Mejoras
+                        Siguiente: Ubicación
                     </Button>
                 </div>
             </form>

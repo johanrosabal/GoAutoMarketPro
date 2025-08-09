@@ -44,6 +44,8 @@ const initialState: Partial<NewVehicleListing> = {
     additionalFeatureIds: [],
     // Gallery
     gallery: {},
+    // Location
+    locationIds: [],
     // Plan
     subscriptionPlanId: "",
     specialTagIds: [],
@@ -61,7 +63,7 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
     const router = useRouter();
     const { toast } = useToast();
 
-    const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 5));
+    const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 6));
     const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
     const goToStep = (step: number) => setCurrentStep(step);
     

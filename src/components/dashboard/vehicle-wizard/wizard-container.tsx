@@ -9,6 +9,7 @@ import { Step1BasicInfo } from "./step-1-basic-info";
 import { Step2GeneralFeatures } from "./step-2-general-features";
 import { Step3AdditionalFeatures } from "./step-3-additional-features";
 import { Step4Gallery } from "./step-4-gallery";
+import { Step5Location } from "./step-5-location";
 import { Step5Upgrades } from "./step-5-upgrades";
 
 const steps = [
@@ -16,7 +17,8 @@ const steps = [
     { id: 2, title: "Características Generales", description: "Añade las características y especificaciones del vehículo.", component: Step2GeneralFeatures },
     { id: 3, title: "Características Adicionales", description: "Selecciona los extras y comodidades.", component: Step3AdditionalFeatures },
     { id: 4, title: "Galería de Imágenes", description: "Sube las fotos requeridas para tu anuncio.", component: Step4Gallery },
-    { id: 5, title: "Plan y Mejoras", description: "Elige un plan de suscripción y etiquetas especiales.", component: Step5Upgrades },
+    { id: 5, title: "Información de Ubicación", description: "Especifica dónde se encuentra el vehículo.", component: Step5Location },
+    { id: 6, title: "Plan y Mejoras", description: "Elige un plan de suscripción y etiquetas especiales.", component: Step5Upgrades },
 ];
 
 function WizardContainerInternal() {

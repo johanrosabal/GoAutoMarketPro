@@ -1,4 +1,5 @@
 
+
 export type Listing = {
   id: string;
   type: "Vehículo" | "Repuesto" | "Servicio";
@@ -129,12 +130,17 @@ export interface NewVehicleListing {
 
     // Step 2
     generalFeatures: Record<string, string | boolean | number>; // key: featureId, value: user input
+    
+    // Step 3
     additionalFeatureIds: string[];
 
-    // Step 3
-    gallery: Record<string, string | File>; // key: galleryViewId, value: imageUrl or File
-
     // Step 4
+    gallery: Record<string, string | File>; // key: galleryViewId, value: imageUrl or File
+    
+    // Step 5
+    locationIds: string[];
+
+    // Step 6
     subscriptionPlanId: string;
     specialTagIds: string[];
 

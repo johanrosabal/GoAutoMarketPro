@@ -243,7 +243,7 @@ export function Step5Upgrades() {
 
                 <div className="flex justify-between pt-4">
                     <Button type="button" variant="outline" onClick={prevStep} disabled={isSaving}>
-                        Anterior: Galería
+                        Anterior: Ubicación
                     </Button>
                     <Button type="submit" disabled={isSaving}>
                         {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
