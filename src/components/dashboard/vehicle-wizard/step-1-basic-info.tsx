@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useForm, useWatch } from "react-hook-form";
+import { useEffect, useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
@@ -11,12 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Combobox } from "@/components/ui/combobox";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { useEffect, useMemo, useState } from "react";
-import type { Brand, Model, VehicleType, Country } from "@/lib/types";
+import type { Brand, Model, VehicleType, Country, GenerateTitleInput } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { generateTitle, type GenerateTitleInput } from "@/ai/flows/generate-title-flow";
+import { generateTitle } from "@/ai/flows/generate-title-flow";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -223,7 +223,6 @@ export function Step1BasicInfo() {
                                 value={field.value}
                                 onChange={(value) => {
                                     field.onChange(value);
-                                    form.setValue("brandId", "");
                                 }}
                                 placeholder="Selecciona un país..."
                                 searchPlaceholder="Buscar país..."
@@ -233,7 +232,7 @@ export function Step1BasicInfo() {
                         </FormItem>
                     )}
                 />
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                      <FormField
                         control={form.control}
