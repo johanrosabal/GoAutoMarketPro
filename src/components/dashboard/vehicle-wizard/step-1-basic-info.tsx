@@ -31,8 +31,9 @@ const basicInfoSchema = z.object({
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   year: z.preprocess(
     (val) => {
-      if (val === "" || val === null || val === undefined) return undefined;
-      const num = parseInt(String(val), 10);
+      const strVal = String(val);
+      if (strVal === "" || strVal === "null" || strVal === "undefined") return undefined;
+      const num = parseInt(strVal, 10);
       return isNaN(num) ? undefined : num;
     },
     z.number({
@@ -41,7 +42,7 @@ const basicInfoSchema = z.object({
       })
      .int()
      .min(1900, "Año inválido.")
-     .max(new Date().getFullYear(), `El año no puede ser superior a ${new Date().getFullYear()}.`)
+     .max(new Date().getFullYear() + 1, `El año no puede ser superior a ${new Date().getFullYear() + 1}.`)
   ),
   price: z.preprocess(
     (val) => String(val).replace(/,/g, ''),
@@ -163,9 +164,12 @@ export function Step1BasicInfo() {
 
     useEffect(() => {
         if (selectedModelId) {
-            form.setValue('year', undefined, { shouldValidate: true });
+            const model = models.find(m => m.id === selectedModelId);
+            if(model?.vehicleTypeId) {
+                form.setValue("vehicleTypeId", model.vehicleTypeId, { shouldValidate: true });
+            }
         }
-    }, [selectedModelId, form]);
+    }, [selectedModelId, models, form]);
 
     const handleGenerateTitle = async () => {
         const { brandId, modelId, year, condition } = form.getValues();
@@ -252,7 +256,7 @@ export function Step1BasicInfo() {
                                     onChange={(value) => {
                                         field.onChange(value);
                                         form.setValue("modelId", "");
-                                        form.setValue("year", undefined);
+                                        form.setValue("year", undefined, { shouldValidate: true });
                                     }}
                                     placeholder="Selecciona una marca..."
                                     searchPlaceholder="Buscar marca..."
@@ -297,8 +301,12 @@ export function Step1BasicInfo() {
                                     options={yearOptions}
                                     value={String(field.value || '')}
                                     onChange={(value) => {
-                                        const num = parseInt(value, 10);
-                                        field.onChange(isNaN(num) ? undefined : num);
+                                        if (value === '') {
+                                            field.onChange(undefined);
+                                        } else {
+                                            const num = parseInt(value, 10);
+                                            field.onChange(isNaN(num) ? undefined : num);
+                                        }
                                     }}
                                     placeholder="Seleccionar Año"
                                     searchPlaceholder="Buscar año..."
