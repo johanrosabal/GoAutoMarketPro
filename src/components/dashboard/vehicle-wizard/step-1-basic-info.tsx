@@ -16,7 +16,7 @@ import type { Brand, Model, VehicleType, Country } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { generateTitle, GenerateTitleInput } from "@/ai/flows/generate-title-flow";
+import { generateTitle, type GenerateTitleInput } from "@/ai/flows/generate-title-flow";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -38,6 +38,7 @@ const basicInfoSchema = z.object({
 });
 
 type BasicInfoFormValues = z.infer<typeof basicInfoSchema>;
+
 
 const formatCurrencyInput = (value: string): string => {
     if (!value) return "";
@@ -91,6 +92,7 @@ export function Step1BasicInfo() {
                 updateListing(form.getValues());
             }
         };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Fetch data from Firestore
@@ -221,11 +223,7 @@ export function Step1BasicInfo() {
                                 value={field.value}
                                 onChange={(value) => {
                                     field.onChange(value);
-                                    // Clear dependent fields
                                     form.setValue("brandId", "");
-                                    form.setValue("modelId", "");
-                                    form.setValue("vehicleTypeId", "");
-                                    form.setValue("year", undefined as any);
                                 }}
                                 placeholder="Selecciona un país..."
                                 searchPlaceholder="Buscar país..."
@@ -235,6 +233,51 @@ export function Step1BasicInfo() {
                         </FormItem>
                     )}
                 />
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <FormField
+                        control={form.control}
+                        name="year"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Año</FormLabel>
+                                <Combobox
+                                    options={yearOptions}
+                                    value={field.value?.toString()}
+                                    onChange={(value) => field.onChange(parseInt(value, 10))}
+                                    placeholder="Selecciona el año..."
+                                    searchPlaceholder="Buscar año..."
+                                    emptyMessage="No se encontró el año."
+                                    disabled={!selectedModel}
+                                />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="price"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Precio ({selectedCountry?.currencySymbol || 'Moneda Local'})</FormLabel>
+                                <FormControl>
+                                    <Input 
+                                        type="text" 
+                                        placeholder="Ej: 12,500,000.00" 
+                                        {...field}
+                                        value={field.value ? formatCurrencyInput(String(field.value)) : ""}
+                                        onChange={(e) => {
+                                            const formattedValue = formatCurrencyInput(e.target.value);
+                                            field.onChange(formattedValue);
+                                        }}
+                                        disabled={!selectedCountryId}
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <FormField
@@ -248,10 +291,7 @@ export function Step1BasicInfo() {
                                     value={field.value}
                                     onChange={(value) => {
                                         field.onChange(value);
-                                        // Clear dependent fields
                                         form.setValue("modelId", "");
-                                        form.setValue("vehicleTypeId", "");
-                                        form.setValue("year", undefined as any);
                                     }}
                                     placeholder="Selecciona una marca..."
                                     searchPlaceholder="Buscar marca..."
@@ -273,7 +313,6 @@ export function Step1BasicInfo() {
                                     value={field.value}
                                     onChange={(value) => {
                                         field.onChange(value);
-                                        // Clear dependent fields
                                         form.setValue("year", undefined as any);
                                     }}
                                     placeholder="Selecciona un modelo..."
@@ -393,50 +432,7 @@ export function Step1BasicInfo() {
                         )}
                     />
                 </div>
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     <FormField
-                        control={form.control}
-                        name="year"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Año</FormLabel>
-                                <Combobox
-                                    options={yearOptions}
-                                    value={field.value?.toString()}
-                                    onChange={(value) => field.onChange(parseInt(value, 10))}
-                                    placeholder="Selecciona el año..."
-                                    searchPlaceholder="Buscar año..."
-                                    emptyMessage="No se encontró el año."
-                                    disabled={!selectedModel}
-                                />
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                     <FormField
-                        control={form.control}
-                        name="price"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Precio ({selectedCountry?.currencySymbol || 'Moneda Local'})</FormLabel>
-                                <FormControl>
-                                    <Input 
-                                        type="text" 
-                                        placeholder="Ej: 12,500,000.00" 
-                                        {...field}
-                                        value={field.value ? formatCurrencyInput(String(field.value)) : ""}
-                                        onChange={(e) => {
-                                            const formattedValue = formatCurrencyInput(e.target.value);
-                                            field.onChange(formattedValue);
-                                        }}
-                                        disabled={!selectedCountryId}
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </div>
+                
 
                 <FormField
                     control={form.control}
