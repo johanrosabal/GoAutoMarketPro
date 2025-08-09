@@ -30,19 +30,14 @@ const basicInfoSchema = z.object({
   modelId: z.string().min(1, "El modelo es requerida."),
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   year: z.preprocess(
-    (val) => {
-      const strVal = String(val);
-      if (strVal === "" || strVal === "null" || strVal === "undefined") return undefined;
-      const num = parseInt(strVal, 10);
-      return isNaN(num) ? undefined : num;
-    },
+    (val) => (val === "" || val === null || val === undefined) ? undefined : parseInt(String(val), 10),
     z.number({
-        invalid_type_error: "El año debe ser un número.",
         required_error: "El año es requerido.",
+        invalid_type_error: "El año debe ser un número.",
       })
      .int()
      .min(1900, "Año inválido.")
-     .max(new Date().getFullYear() + 1, `El año no puede ser superior a ${new Date().getFullYear() + 1}.`)
+     .max(new Date().getFullYear(), `El año no puede ser superior a ${new Date().getFullYear()}.`)
   ),
   price: z.preprocess(
     (val) => String(val).replace(/,/g, ''),
