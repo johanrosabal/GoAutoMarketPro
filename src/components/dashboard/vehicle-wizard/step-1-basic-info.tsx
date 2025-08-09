@@ -287,8 +287,8 @@ export function Step1BasicInfo() {
                                 <Combobox
                                     options={yearOptions}
                                     value={field.value?.toString()}
-                                    onChange={(value) => {
-                                        if (value === "") {
+                                     onChange={(value) => {
+                                        if (value === "" || isNaN(parseInt(value, 10))) {
                                             field.onChange(undefined);
                                         } else {
                                             field.onChange(parseInt(value, 10));
