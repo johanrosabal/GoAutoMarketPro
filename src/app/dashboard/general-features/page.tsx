@@ -395,35 +395,49 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                      <FormField
                         control={form.control}
                         name="applicableVehicleTypeIds"
-                        render={() => (
+                        render={({ field }) => (
                             <FormItem>
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 py-2">
-                                {vehicleTypes.map((item) => (
-                                <FormField
-                                    key={item.id}
-                                    control={form.control}
-                                    name="applicableVehicleTypeIds"
-                                    render={({ field }) => {
-                                    return (
-                                        <FormItem key={item.id} className="flex flex-row items-start space-x-3 space-y-0">
-                                            <FormControl>
-                                                <Checkbox
-                                                    checked={field.value?.includes(item.id)}
-                                                    onCheckedChange={(checked) => {
-                                                        return checked
-                                                        ? field.onChange([...(field.value || []), item.id])
-                                                        : field.onChange(field.value?.filter((value) => value !== item.id))
-                                                    }}
-                                                />
-                                            </FormControl>
-                                            <FormLabel className="font-normal">{item.name}</FormLabel>
-                                        </FormItem>
-                                    )
-                                    }}
-                                />
-                                ))}
-                            </div>
-                            <FormMessage />
+                                <div className="flex items-center space-x-3 py-2">
+                                    <Checkbox
+                                        id="select-all-vehicle-types"
+                                        checked={field.value?.length === vehicleTypes.length}
+                                        onCheckedChange={(checked) => {
+                                            field.onChange(
+                                                checked ? vehicleTypes.map((type) => type.id) : []
+                                            );
+                                        }}
+                                    />
+                                    <FormLabel htmlFor="select-all-vehicle-types" className="font-bold">
+                                        Seleccionar Todos
+                                    </FormLabel>
+                                </div>
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 py-2">
+                                    {vehicleTypes.map((item) => (
+                                    <FormField
+                                        key={item.id}
+                                        control={form.control}
+                                        name="applicableVehicleTypeIds"
+                                        render={({ field }) => {
+                                        return (
+                                            <FormItem key={item.id} className="flex flex-row items-start space-x-3 space-y-0">
+                                                <FormControl>
+                                                    <Checkbox
+                                                        checked={field.value?.includes(item.id)}
+                                                        onCheckedChange={(checked) => {
+                                                            return checked
+                                                            ? field.onChange([...(field.value || []), item.id])
+                                                            : field.onChange(field.value?.filter((value) => value !== item.id))
+                                                        }}
+                                                    />
+                                                </FormControl>
+                                                <FormLabel className="font-normal">{item.name}</FormLabel>
+                                            </FormItem>
+                                        )
+                                        }}
+                                    />
+                                    ))}
+                                </div>
+                                <FormMessage />
                             </FormItem>
                         )}
                         />
@@ -862,4 +876,5 @@ export default function GeneralFeaturesPage() {
     </div>
   );
 }
+
 
