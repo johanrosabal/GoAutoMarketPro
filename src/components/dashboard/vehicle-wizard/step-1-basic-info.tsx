@@ -162,14 +162,17 @@ export function Step1BasicInfo() {
     }, [selectedCountryId, countries]);
 
     useEffect(() => {
-        if(selectedModelId){
-             const model = models.find(m => m.id === selectedModelId);
-             if (model?.vehicleTypeId) {
-                 form.setValue("vehicleTypeId", model.vehicleTypeId, { shouldValidate: true });
-             }
+        const model = models.find(m => m.id === selectedModelId);
+        if (model?.vehicleTypeId) {
+            form.setValue("vehicleTypeId", model.vehicleTypeId, { shouldValidate: true });
         }
     }, [selectedModelId, models, form]);
 
+     useEffect(() => {
+        if (selectedModel) {
+            form.setValue('year', undefined, { shouldValidate: true });
+        }
+    }, [selectedModel, form]);
 
     const handleGenerateTitle = async () => {
         const { brandId, modelId, year, condition } = form.getValues();
@@ -300,7 +303,7 @@ export function Step1BasicInfo() {
                                 <FormLabel>Año</FormLabel>
                                 <Combobox
                                     options={yearOptions}
-                                    value={String(field.value || '')}
+                                    value={field.value ? String(field.value) : ""}
                                     onChange={(value) => {
                                         field.onChange(parseInt(value, 10));
                                     }}
