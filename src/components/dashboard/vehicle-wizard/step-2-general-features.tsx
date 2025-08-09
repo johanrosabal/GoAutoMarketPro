@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -17,11 +17,10 @@ import { Bot, Loader2 } from "lucide-react";
 import { autocompleteVehicleStep } from "@/ai/flows/autocomplete-vehicle-flow";
 import { useToast } from "@/hooks/use-toast";
 
-const featuresSchema = z.object({
-  generalFeatures: z.record(z.any()),
-});
 
-type FeaturesFormValues = z.infer<typeof featuresSchema>;
+type FeaturesFormValues = z.infer<z.ZodObject<{
+    generalFeatures: z.ZodObject<any, any, any>;
+}>>;
 
 export function Step2GeneralFeatures() {
     const { listing, prevStep, nextStep, updateListing, showAutocomplete } = useVehicleWizard();
@@ -30,8 +29,35 @@ export function Step2GeneralFeatures() {
     const [isAutocompleting, setIsAutocompleting] = useState(false);
     const { toast } = useToast();
 
+    const dynamicSchema = useMemo(() => {
+        const shape = generalFeatures.reduce((acc, feature) => {
+            let fieldSchema;
+            switch(feature.fieldType) {
+                case 'CHECKBOX':
+                    // A checkbox can be false, so we don't require it to be true, just to exist.
+                    fieldSchema = z.boolean().optional();
+                    break;
+                case 'TEXT':
+                case 'SELECT_SIMPLE':
+                case 'SELECT_GROUPED':
+                case 'RADIO':
+                    fieldSchema = z.string({ required_error: `${feature.name} es requerido.`}).min(1, `${feature.name} es requerido.`);
+                    break;
+                default:
+                    fieldSchema = z.any();
+            }
+            acc[feature.id] = fieldSchema;
+            return acc;
+        }, {} as Record<string, z.ZodTypeAny>);
+
+        return z.object({
+            generalFeatures: z.object(shape),
+        });
+    }, [generalFeatures]);
+
+
     const form = useForm<FeaturesFormValues>({
-        resolver: zodResolver(featuresSchema),
+        resolver: zodResolver(dynamicSchema),
         defaultValues: {
             generalFeatures: listing.generalFeatures || {},
         },
@@ -81,7 +107,7 @@ export function Step2GeneralFeatures() {
                 // The result keys might be like "generalFeatures.featureId"
                 for (const key in result) {
                     if (Object.prototype.hasOwnProperty.call(result, key)) {
-                         form.setValue(key as any, result[key], { shouldDirty: true });
+                         form.setValue(key as any, result[key], { shouldDirty: true, shouldValidate: true });
                     }
                 }
                 toast({
