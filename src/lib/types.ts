@@ -1,5 +1,4 @@
 
-
 export type Listing = {
   id: string;
   type: "Vehículo" | "Repuesto" | "Servicio";
@@ -45,6 +44,13 @@ export interface Country {
 }
 
 export interface ListingType {
+  id: string;
+  name: string;
+  value: string;
+  disabled?: boolean;
+}
+
+export interface VehicleCondition {
   id: string;
   name: string;
   value: string;
@@ -111,7 +117,7 @@ export interface NewVehicleListing {
     // Step 1
     countryId: string;
     listingType: string;
-    condition: 'NEW' | 'LIKE_NEW' | 'USED';
+    condition: string;
     title: string;
     sellerDescription?: string;
     price: number;

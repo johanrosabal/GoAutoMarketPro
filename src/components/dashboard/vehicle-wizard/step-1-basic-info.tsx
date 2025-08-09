@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Combobox } from "@/components/ui/combobox";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Brand, Model, VehicleType, Country, NewVehicleListing, ListingType } from "@/lib/types";
+import { Brand, Model, VehicleType, Country, NewVehicleListing, ListingType, VehicleCondition } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,7 +26,7 @@ const basicInfoSchema = z.object({
   title: z.string().min(10, "El título debe tener al menos 10 caracteres.").max(100, "El título no puede exceder los 100 caracteres."),
   sellerDescription: z.string().optional(),
   listingType: z.string().min(1, "El tipo de anuncio es requerido."),
-  condition: z.enum(['NEW', 'LIKE_NEW', 'USED']),
+  condition: z.string().min(1, "La condición es requerida."),
   brandId: z.string().min(1, "La marca es requerida."),
   modelId: z.string().min(1, "El modelo es requerida."),
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
@@ -65,6 +65,7 @@ export function Step1BasicInfo() {
     const [countries, setCountries] = useState<Country[]>([]);
     const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
     const [listingTypes, setListingTypes] = useState<ListingType[]>([]);
+    const [vehicleConditions, setVehicleConditions] = useState<VehicleCondition[]>([]);
     const [brands, setBrands] = useState<Brand[]>([]);
     const [models, setModels] = useState<Model[]>([]);
     const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
@@ -78,8 +79,8 @@ export function Step1BasicInfo() {
             countryId: listing.countryId || "",
             title: listing.title || "",
             sellerDescription: listing.sellerDescription || "",
-            listingType: listing.listingType || undefined,
-            condition: listing.condition || 'USED',
+            listingType: listing.listingType || "",
+            condition: listing.condition || undefined,
             brandId: listing.brandId || "",
             modelId: listing.modelId || "",
             vehicleTypeId: listing.vehicleTypeId || "",
@@ -108,6 +109,9 @@ export function Step1BasicInfo() {
          const unsubListingTypes = onSnapshot(collection(db, "listingTypes"), (snap) => {
             setListingTypes(snap.docs.map(d => ({...d.data(), id: d.id } as ListingType)).filter(lt => !lt.disabled));
         });
+        const unsubConditions = onSnapshot(collection(db, "vehicleConditions"), (snap) => {
+            setVehicleConditions(snap.docs.map(d => ({...d.data(), id: d.id } as VehicleCondition)).filter(vc => !vc.disabled));
+        });
         const unsubBrands = onSnapshot(collection(db, "brands"), (snap) => {
             setBrands(snap.docs.map(d => ({...d.data(), id: d.id } as Brand)).filter(b => !b.disabled));
         });
@@ -118,6 +122,7 @@ export function Step1BasicInfo() {
             unsubCountries();
             unsubTypes();
             unsubListingTypes();
+            unsubConditions();
             unsubBrands();
             unsubModels();
         }
@@ -168,11 +173,11 @@ export function Step1BasicInfo() {
 
     const handleGenerateTitle = async () => {
         const { brandId, modelId, year, condition } = form.getValues();
-        if (!brandId || !modelId || !year) {
+        if (!brandId || !modelId || !year || !condition) {
             toast({
                 variant: 'destructive',
                 title: 'Información Incompleta',
-                description: 'Por favor, selecciona marca, modelo y año antes de generar un título.',
+                description: 'Por favor, selecciona marca, modelo, año y condición antes de generar un título.',
             });
             return;
         }
@@ -185,7 +190,7 @@ export function Step1BasicInfo() {
             const input: GenerateTitleInput = {
                 brandName,
                 modelName,
-                year: year,
+                year,
                 condition,
             };
 
@@ -469,7 +474,7 @@ export function Step1BasicInfo() {
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Tipo de Anuncio</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                                     <FormControl>
                                         <SelectTrigger><SelectValue placeholder="Selecciona un tipo" /></SelectTrigger>
                                     </FormControl>
@@ -489,14 +494,14 @@ export function Step1BasicInfo() {
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Condición</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                                     <FormControl>
-                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                        <SelectTrigger><SelectValue placeholder="Selecciona una condición" /></SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
-                                        <SelectItem value="NEW">Nuevo</SelectItem>
-                                        <SelectItem value="LIKE_NEW">Semi-Nuevo</SelectItem>
-                                        <SelectItem value="USED">Usado</SelectItem>
+                                        {vehicleConditions.map((condition) => (
+                                          <SelectItem key={condition.id} value={condition.value}>{condition.name}</SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                                 <FormMessage />

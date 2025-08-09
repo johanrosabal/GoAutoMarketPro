@@ -25,6 +25,7 @@ import {
   Network,
   CandlestickChart,
   ClipboardList,
+  HeartHandshake,
 } from "lucide-react";
 import { Logo } from "@/components/icons/logo";
 import { cn } from "@/lib/utils";
@@ -69,6 +70,7 @@ const managementNavItems = [
   { href: "/dashboard/vehicle-types", label: "Tipos de Vehículo", icon: Shapes, roles: ["ADMIN"] },
   { href: "/dashboard/models", label: "Modelos", icon: Car, roles: ["ADMIN"] },
   { href: "/dashboard/listing-types", label: "Tipos de Anuncio", icon: ClipboardList, roles: ["ADMIN"] },
+  { href: "/dashboard/vehicle-conditions", label: "Condiciones de Vehículo", icon: HeartHandshake, roles: ["ADMIN"] },
   { href: "/dashboard/special-tags", label: "Etiquetas Especiales", icon: Tag, roles: ["ADMIN"] },
   { href: "/dashboard/subscription-plans", label: "Planes de Suscripción", icon: Wallet, roles: ["ADMIN"] },
   { href: "/dashboard/general-features", label: "Características Generales", icon: Shapes, roles: ["ADMIN"] },

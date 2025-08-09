@@ -30,7 +30,7 @@ const initialState: Partial<NewVehicleListing> = {
     // Basic Info
     countryId: "",
     listingType: "",
-    condition: 'USED',
+    condition: undefined,
     title: "",
     sellerDescription: "",
     price: 0,
