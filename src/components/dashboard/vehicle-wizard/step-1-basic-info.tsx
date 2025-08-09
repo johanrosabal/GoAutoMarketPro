@@ -12,11 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Combobox } from "@/components/ui/combobox";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import type { Brand, Model, VehicleType, Country, NewVehicleListing } from "@/lib/types";
+import type { Brand, Model, VehicleType, Country, NewVehicleListing, GenerateTitleInput } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { generateTitle, type GenerateTitleInput } from "@/ai/flows/generate-title-flow";
+import { generateTitle } from "@/ai/flows/generate-title-flow";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -37,7 +37,7 @@ const basicInfoSchema = z.object({
     z.number({ required_error: "El año es requerido." })
      .int()
      .min(1900, "Año inválido.")
-     .max(new Date().getFullYear() + 1, "Año inválido.")
+     .max(new Date().getFullYear() + 1, `El año no puede ser superior a ${new Date().getFullYear() + 1}.`)
   ),
   price: z.preprocess(
     (val) => String(val).replace(/,/g, ''),
@@ -163,6 +163,7 @@ export function Step1BasicInfo() {
         } else {
             form.setValue("vehicleTypeId", "", { shouldValidate: true, shouldDirty: true });
         }
+        form.trigger("vehicleTypeId");
     }, [selectedModel, form]);
 
 
@@ -295,8 +296,12 @@ export function Step1BasicInfo() {
                                     options={yearOptions}
                                     value={String(field.value || '')}
                                     onChange={(value) => {
-                                        const num = parseInt(value, 10);
-                                        field.onChange(isNaN(num) ? undefined : num);
+                                        if (value === "") {
+                                            field.onChange(undefined);
+                                        } else {
+                                            const num = parseInt(value, 10);
+                                            field.onChange(isNaN(num) ? undefined : num);
+                                        }
                                     }}
                                     placeholder="Seleccionar Marca y Modelo"
                                     searchPlaceholder="Buscar año..."
