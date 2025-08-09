@@ -12,11 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Combobox } from "@/components/ui/combobox";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Brand, Model, VehicleType, Country, NewVehicleListing, GenerateTitleInput } from "@/lib/types";
+import { Brand, Model, VehicleType, Country, NewVehicleListing } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { generateTitle } from "@/ai/flows/generate-title-flow";
+import { generateTitle, GenerateTitleInput } from "@/ai/flows/generate-title-flow";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -30,15 +30,18 @@ const basicInfoSchema = z.object({
   modelId: z.string().min(1, "El modelo es requerida."),
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   year: z.preprocess(
-    (val) => (val === "" ? undefined : val),
-    z.coerce
-      .number({
+    (val) => {
+      if (val === "" || val === null || val === undefined) return undefined;
+      const num = parseInt(String(val), 10);
+      return isNaN(num) ? undefined : num;
+    },
+    z.number({
         invalid_type_error: "El año debe ser un número.",
         required_error: "El año es requerido.",
       })
      .int()
      .min(1900, "Año inválido.")
-     .max(new Date().getFullYear() + 1, `El año no puede ser superior a ${new Date().getFullYear() + 1}.`)
+     .max(new Date().getFullYear(), `El año no puede ser superior a ${new Date().getFullYear()}.`)
   ),
   price: z.preprocess(
     (val) => String(val).replace(/,/g, ''),
@@ -137,12 +140,6 @@ export function Step1BasicInfo() {
       if (!selectedModelId) return null;
       return models.find(m => m.id === selectedModelId);
     }, [models, selectedModelId]);
-    
-    useEffect(() => {
-        if (selectedModelId) {
-            form.setValue('year', undefined, { shouldValidate: true });
-        }
-    }, [selectedModelId, form]);
 
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];
@@ -164,6 +161,11 @@ export function Step1BasicInfo() {
         }
     }, [selectedCountryId, countries]);
 
+    useEffect(() => {
+        if (selectedModelId) {
+            form.setValue('year', undefined, { shouldValidate: true });
+        }
+    }, [selectedModelId, form]);
 
     const handleGenerateTitle = async () => {
         const { brandId, modelId, year, condition } = form.getValues();
@@ -207,7 +209,6 @@ export function Step1BasicInfo() {
             setIsGeneratingTitle(false);
         }
     };
-
 
     const onSubmit = (data: BasicInfoFormValues) => {
         updateListing(data as Partial<NewVehicleListing>);
