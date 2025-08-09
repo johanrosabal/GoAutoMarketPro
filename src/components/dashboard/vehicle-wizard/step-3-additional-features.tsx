@@ -53,6 +53,7 @@ export function Step3AdditionalFeatures() {
               (doc) => ({ ...doc.data(), id: doc.id } as FeatureCategory)
             );
             setFeatureCategories(cats);
+            setLoading(false);
         });
 
         const unsubAdditional = onSnapshot(additionalFeaturesQuery, (snapshot) => {
@@ -60,14 +61,12 @@ export function Step3AdditionalFeatures() {
                 (doc) => ({ ...doc.data(), id: doc.id } as AdditionalFeature)
             );
             setAllAdditionalFeatures(features);
+            setLoading(false);
         });
         
-        const timer = setTimeout(() => setLoading(false), 500); 
-
         return () => {
           unsubCategories();
           unsubAdditional();
-          clearTimeout(timer);
         };
       }, []);
 
