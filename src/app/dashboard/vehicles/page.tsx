@@ -4,10 +4,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where, deleteDoc, doc } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 
-import { db, auth } from "@/lib/firebase";
+import { db, auth, storage } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -38,9 +38,21 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import type { NewVehicleListing } from "@/lib/types";
+import { deleteObject, ref } from "firebase/storage";
 
 interface Vehicle extends Partial<NewVehicleListing> {
     id: string;
@@ -53,6 +65,7 @@ export default function VehiclesPage() {
   const [user, authLoading] = useAuthState(auth);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
+  const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -88,6 +101,52 @@ export default function VehiclesPage() {
     return () => unsubscribe();
 
   }, [user, authLoading, router, toast]);
+  
+  const handleEditVehicle = (vehicleId: string) => {
+    router.push(`/dashboard/vehicles/new?id=${vehicleId}`);
+  };
+
+  const handleDeleteVehicle = async () => {
+    if (!vehicleToDelete) return;
+    
+    try {
+        // Delete images from storage first
+        if (vehicleToDelete.gallery) {
+            for (const viewId in vehicleToDelete.gallery) {
+                const imageUrl = vehicleToDelete.gallery[viewId] as string;
+                if(imageUrl && imageUrl.includes('firebasestorage.googleapis.com')) {
+                    const imageRef = ref(storage, imageUrl);
+                    await deleteObject(imageRef).catch(err => {
+                        // Log error if file doesn't exist, but don't block deletion
+                        if (err.code === 'storage/object-not-found') {
+                            console.warn(`Image not found, skipping deletion: ${imageUrl}`);
+                        } else {
+                            throw err; // Re-throw other errors
+                        }
+                    });
+                }
+            }
+        }
+
+        // Delete Firestore document
+        await deleteDoc(doc(db, "vehicles", vehicleToDelete.id));
+
+        toast({
+            title: "Vehículo Eliminado",
+            description: "El listado ha sido eliminado exitosamente.",
+        });
+
+    } catch(error) {
+        console.error("Error deleting vehicle:", error);
+        toast({
+            variant: "destructive",
+            title: "Error al Eliminar",
+            description: "No se pudo eliminar el vehículo.",
+        });
+    } finally {
+        setVehicleToDelete(null);
+    }
+  };
 
 
   const formatPrice = (amount: number) => {
@@ -194,27 +253,45 @@ export default function VehiclesPage() {
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{formatPrice(vehicle.price || 0)}</TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {vehicle.createdAt ? new Date(vehicle.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
+                    {vehicle.createdAt?.seconds ? new Date(vehicle.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
                   </TableCell>
                   <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          id={`vehicle-actions-button-${vehicle.id}`}
-                          aria-haspopup="true"
-                          size="icon"
-                          variant="ghost"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Menú</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                        <DropdownMenuItem><Pencil className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive"><Trash2 className="mr-2 h-4 w-4" />Eliminar</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <AlertDialog>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            id={`vehicle-actions-button-${vehicle.id}`}
+                            aria-haspopup="true"
+                            size="icon"
+                            variant="ghost"
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Menú</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                          <DropdownMenuItem onSelect={() => handleEditVehicle(vehicle.id)}><Pencil className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
+                          <AlertDialogTrigger asChild>
+                            <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setVehicleToDelete(vehicle); }} className="text-destructive">
+                                <Trash2 className="mr-2 h-4 w-4" />Eliminar
+                            </DropdownMenuItem>
+                          </AlertDialogTrigger>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                      <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                Esta acción no se puede deshacer. Esto eliminará permanentemente el anuncio para <span className="font-bold">{vehicleToDelete?.title}</span>.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel onClick={() => setVehicleToDelete(null)}>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleDeleteVehicle}>Continuar</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                   </TableCell>
                 </TableRow>
               )))}

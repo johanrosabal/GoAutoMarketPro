@@ -1,10 +1,10 @@
 
 "use client";
 
-import { createContext, useContext, useState, ReactNode, Dispatch, SetStateAction } from 'react';
-import { useRouter } from 'next/navigation';
+import { createContext, useContext, useState, ReactNode, Dispatch, SetStateAction, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthState } from 'react-firebase-hooks/auth';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { auth, db, storage } from '@/lib/firebase';
 import type { NewVehicleListing } from '@/lib/types';
@@ -15,12 +15,13 @@ interface VehicleWizardContextType {
     listing: Partial<NewVehicleListing>;
     showAutocomplete: boolean;
     isSaving: boolean;
+    isEditing: boolean;
     setShowAutocomplete: Dispatch<SetStateAction<boolean>>;
     nextStep: () => void;
     prevStep: () => void;
     goToStep: (step: number) => void;
     updateListing: (data: Partial<NewVehicleListing>) => void;
-    saveListingAsDraft: () => Promise<void>;
+    saveListing: () => Promise<void>;
     resetWizard: () => void;
 }
 
@@ -58,10 +59,35 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
     const [listing, setListing] = useState<Partial<NewVehicleListing>>(initialState);
     const [showAutocomplete, setShowAutocomplete] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
 
     const [user] = useAuthState(auth);
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { toast } = useToast();
+    
+    useEffect(() => {
+        const vehicleId = searchParams.get('id');
+        if (vehicleId) {
+            setIsEditing(true);
+            const fetchVehicle = async () => {
+                const docRef = doc(db, "vehicles", vehicleId);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    const vehicleData = docSnap.data() as NewVehicleListing;
+                    // Firestore timestamps need to be handled carefully, but for now we'll load them as is
+                    setListing({ ...vehicleData, id: docSnap.id });
+                } else {
+                    toast({ variant: 'destructive', title: 'Error', description: 'No se encontró el vehículo para editar.' });
+                    router.push('/dashboard/vehicles');
+                }
+            };
+            fetchVehicle();
+        } else {
+            setIsEditing(false);
+            setListing(initialState);
+        }
+    }, [searchParams, router, toast]);
 
     const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 6));
     const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
@@ -71,18 +97,17 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
         setListing(prev => ({ ...prev, ...data }));
     };
     
-    const saveListingAsDraft = async () => {
+    const saveListing = async () => {
         if (!user) {
             toast({ variant: 'destructive', title: 'Error', description: 'Debes iniciar sesión para guardar.' });
             return;
         }
         setIsSaving(true);
         try {
-            // Upload gallery images to Firebase Storage and get URLs
             const galleryUrls: Record<string, string> = {};
             if (listing.gallery) {
                 for (const viewId in listing.gallery) {
-                    const file = listing.gallery[viewId] as File;
+                    const file = listing.gallery[viewId] as File | string;
                     if (file instanceof File) {
                         const storageRef = ref(storage, `vehicle-images/${user.uid}/${Date.now()}-${file.name}`);
                         const snapshot = await uploadBytes(storageRef, file);
@@ -93,24 +118,38 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
                 }
             }
 
-            const finalListing: Omit<NewVehicleListing, 'id'> = {
-                ...initialState,
+            const finalListingData = {
                 ...listing,
                 gallery: galleryUrls,
-                status: 'DRAFT',
                 sellerId: user.uid,
-                createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
-            } as Omit<NewVehicleListing, 'id'>;
+            };
+            
+            // Remove id and createdAt if they exist, to avoid writing them back during update
+            delete (finalListingData as any).id;
+            delete (finalListingData as any).createdAt;
 
-            await addDoc(collection(db, "vehicles"), finalListing);
 
-            toast({ title: 'Borrador Guardado', description: 'Tu anuncio ha sido guardado como borrador.' });
+            if (isEditing && listing.id) {
+                const docRef = doc(db, 'vehicles', listing.id);
+                await updateDoc(docRef, finalListingData);
+                 toast({ title: 'Anuncio Actualizado', description: 'Tu anuncio ha sido actualizado correctamente.' });
+            } else {
+                 const docData = {
+                    ...initialState,
+                    ...finalListingData,
+                    status: 'DRAFT',
+                    createdAt: serverTimestamp(),
+                 }
+                await addDoc(collection(db, "vehicles"), docData);
+                toast({ title: 'Borrador Guardado', description: 'Tu anuncio ha sido guardado como borrador.' });
+            }
+
             resetWizard();
             router.push('/dashboard/vehicles');
         } catch (error) {
-            console.error("Error saving draft:", error);
-            toast({ variant: 'destructive', title: 'Error al Guardar', description: 'No se pudo guardar el borrador.' });
+            console.error("Error saving listing:", error);
+            toast({ variant: 'destructive', title: 'Error al Guardar', description: 'No se pudo guardar el anuncio.' });
         } finally {
             setIsSaving(false);
         }
@@ -121,10 +160,11 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
         setCurrentStep(1);
         setListing(initialState);
         setShowAutocomplete(false);
+        setIsEditing(false);
     };
 
     return (
-        <VehicleWizardContext.Provider value={{ currentStep, listing, showAutocomplete, isSaving, setShowAutocomplete, nextStep, prevStep, goToStep, updateListing, saveListingAsDraft, resetWizard }}>
+        <VehicleWizardContext.Provider value={{ currentStep, listing, showAutocomplete, isSaving, isEditing, setShowAutocomplete, nextStep, prevStep, goToStep, updateListing, saveListing, resetWizard }}>
             {children}
         </VehicleWizardContext.Provider>
     );

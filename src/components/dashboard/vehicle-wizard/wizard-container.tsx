@@ -22,7 +22,7 @@ const steps = [
 ];
 
 function WizardContainerInternal() {
-    const { currentStep, setShowAutocomplete } = useVehicleWizard();
+    const { currentStep, setShowAutocomplete, isEditing } = useVehicleWizard();
     const searchParams = useSearchParams();
 
     React.useEffect(() => {
@@ -37,10 +37,11 @@ function WizardContainerInternal() {
     
     // Fallback to the first step if the current step is not found
     const ActiveStepComponent = activeStepConfig?.component || Step1BasicInfo;
+    const title = isEditing ? 'Editar Vehículo' : 'Publicar un Nuevo Vehículo';
 
     return (
         <div className="max-w-7xl mx-auto">
-            <h1 className="text-3xl font-bold font-headline mb-2">Publicar un Nuevo Vehículo</h1>
+            <h1 className="text-3xl font-bold font-headline mb-2">{title}</h1>
             <p className="text-muted-foreground mb-8">Sigue los pasos para crear tu anuncio.</p>
 
             <div className="flex gap-8 items-start">

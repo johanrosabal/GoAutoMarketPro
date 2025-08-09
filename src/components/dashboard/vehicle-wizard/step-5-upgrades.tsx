@@ -33,7 +33,7 @@ const formatCurrency = (amount: number) => {
 };
 
 export function Step5Upgrades() {
-    const { listing, prevStep, updateListing, showAutocomplete, saveListingAsDraft, isSaving } = useVehicleWizard();
+    const { listing, prevStep, updateListing, showAutocomplete, saveListing, isSaving, isEditing } = useVehicleWizard();
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [tags, setTags] = useState<SpecialTag[]>([]);
     const [loading, setLoading] = useState(true);
@@ -126,7 +126,7 @@ export function Step5Upgrades() {
 
     const onSubmit = async (data: UpgradesFormValues) => {
         await updateListing(data);
-        await saveListingAsDraft();
+        await saveListing();
     };
 
     if (loading) {
@@ -247,7 +247,7 @@ export function Step5Upgrades() {
                     </Button>
                     <Button type="submit" disabled={isSaving}>
                         {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                        Finalizar y Guardar Borrador
+                        {isEditing ? 'Actualizar Anuncio' : 'Guardar Borrador'}
                     </Button>
                 </div>
             </form>
