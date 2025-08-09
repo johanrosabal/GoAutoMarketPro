@@ -898,6 +898,3 @@ export default function GeneralFeaturesPage() {
     </div>
   );
 }
-
-
-
