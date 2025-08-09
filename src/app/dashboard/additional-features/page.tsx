@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, memo, useMemo } from "react";
+import { useEffect, useState, memo, useMemo, Fragment } from "react";
 import { useForm, useFieldArray, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -19,10 +19,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Eye } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Eye, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 // Types and Schemas
 interface VehicleType {
@@ -170,6 +171,7 @@ export default function AdditionalFeaturesPage() {
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedFeature, setSelectedFeature] = useState<AdditionalFeature | null>(null);
+  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
 
   const form = useForm<FeatureFormValues>({
@@ -275,6 +277,10 @@ export default function AdditionalFeaturesPage() {
     }
   }
   
+  const toggleRow = (id: string) => {
+    setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
   return (
     <div id="additional-features-page" className="space-y-8">
       <div id="features-header" className="flex items-center justify-between">
@@ -315,6 +321,7 @@ export default function AdditionalFeaturesPage() {
           <Table id="features-table">
             <TableHeader>
               <TableRow>
+                <TableHead className="w-12"></TableHead>
                 <TableHead>Nombre del Grupo</TableHead>
                 <TableHead>Nº de Opciones</TableHead>
                 <TableHead>Aplica A</TableHead>
@@ -326,6 +333,7 @@ export default function AdditionalFeaturesPage() {
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
+                    <TableCell><Skeleton className="h-4 w-4" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
@@ -335,73 +343,99 @@ export default function AdditionalFeaturesPage() {
                 ))
               ) : features.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron características.</TableCell>
+                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron características.</TableCell>
                 </TableRow>
               ) : (
                 features.map(feature => (
-                  <TableRow key={feature.id} id={`feature-row-${feature.id}`}>
-                    <TableCell className="font-medium">{feature.name}</TableCell>
-                    <TableCell>{feature.options?.length || 0}</TableCell>
-                    <TableCell className="max-w-xs truncate">
-                        {(feature.applicableVehicleTypeIds || []).map(id => vehicleTypesMap.get(id)).join(', ')}
-                    </TableCell>
-                    <TableCell>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger>
-                            {feature.disabled ? (
-                              <Ban className="h-5 w-5 text-destructive" />
-                            ) : (
-                              <CheckCircle className="h-5 w-5 text-green-500" />
-                            )}
-                          </TooltipTrigger>
-                          <TooltipContent><p>{feature.disabled ? 'Inactiva' : 'Activa'}</p></TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableCell>
-                    <TableCell>
-                      <AlertDialog>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button id={`feature-actions-button-${feature.id}`} aria-haspopup="true" size="icon" variant="ghost">
-                              <MoreHorizontal />
-                              <span className="sr-only">Menú</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                             <DropdownMenuItem onClick={() => { setSelectedFeature(feature); setIsDetailsDialogOpen(true); }}>
-                              <Eye className="mr-2 h-4 w-4" /> Ver Detalles
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => { setSelectedFeature(feature); setIsFormDialogOpen(true); }}>
-                              <Pencil className="mr-2 h-4 w-4" /> Editar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleToggleActive(feature)}>
-                              {feature.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                              {feature.disabled ? 'Activar' : 'Desactivar'}
-                            </DropdownMenuItem>
-                            <AlertDialogTrigger asChild>
-                              <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                  <Fragment key={feature.id}>
+                    <TableRow id={`feature-row-${feature.id}`} className={expandedRows[feature.id] ? "border-b-0" : ""}>
+                       <TableCell>
+                          <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => toggleRow(feature.id)}
+                              disabled={!feature.options || feature.options.length === 0}
+                          >
+                              <ChevronRight className={cn("h-4 w-4 transition-transform", expandedRows[feature.id] && "rotate-90")} />
+                          </Button>
+                      </TableCell>
+                      <TableCell className="font-medium">{feature.name}</TableCell>
+                      <TableCell>{feature.options?.length || 0}</TableCell>
+                      <TableCell className="max-w-xs truncate">
+                          {(feature.applicableVehicleTypeIds || []).map(id => vehicleTypesMap.get(id)).join(', ')}
+                      </TableCell>
+                      <TableCell>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger>
+                              {feature.disabled ? (
+                                <Ban className="h-5 w-5 text-destructive" />
+                              ) : (
+                                <CheckCircle className="h-5 w-5 text-green-500" />
+                              )}
+                            </TooltipTrigger>
+                            <TooltipContent><p>{feature.disabled ? 'Inactiva' : 'Activa'}</p></TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </TableCell>
+                      <TableCell>
+                        <AlertDialog>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button id={`feature-actions-button-${feature.id}`} aria-haspopup="true" size="icon" variant="ghost">
+                                <MoreHorizontal />
+                                <span className="sr-only">Menú</span>
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                               <DropdownMenuItem onClick={() => { setSelectedFeature(feature); setIsDetailsDialogOpen(true); }}>
+                                <Eye className="mr-2 h-4 w-4" /> Ver Detalles
                               </DropdownMenuItem>
-                            </AlertDialogTrigger>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Esta acción no se puede deshacer. Esto eliminará permanentemente el grupo <span className="font-bold">{feature.name}</span>.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteFeature(feature.id)}>Continuar</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </TableCell>
-                  </TableRow>
+                              <DropdownMenuItem onClick={() => { setSelectedFeature(feature); setIsFormDialogOpen(true); }}>
+                                <Pencil className="mr-2 h-4 w-4" /> Editar
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleToggleActive(feature)}>
+                                {feature.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
+                                {feature.disabled ? 'Activar' : 'Desactivar'}
+                              </DropdownMenuItem>
+                              <AlertDialogTrigger asChild>
+                                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                  <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                                </DropdownMenuItem>
+                              </AlertDialogTrigger>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Esta acción no se puede deshacer. Esto eliminará permanentemente el grupo <span className="font-bold">{feature.name}</span>.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDeleteFeature(feature.id)}>Continuar</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </TableCell>
+                    </TableRow>
+                     {expandedRows[feature.id] && feature.options && feature.options.length > 0 && (
+                      <TableRow id={`options-row-${feature.id}`} className="bg-muted/50 hover:bg-muted/50">
+                          <TableCell colSpan={6} className="py-2 px-4">
+                              <div className="p-2 border-l-4 border-primary/50">
+                                  <h4 className="font-semibold text-sm mb-2">Opciones en "{feature.name}"</h4>
+                                  <ul className="list-disc pl-5 text-sm grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-1">
+                                      {feature.options.map((option, index) => (
+                                          <li key={index}>{option.value}</li>
+                                      ))}
+                                  </ul>
+                              </div>
+                          </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
                 ))
               )}
             </TableBody>
