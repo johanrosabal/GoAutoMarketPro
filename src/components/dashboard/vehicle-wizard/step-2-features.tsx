@@ -46,6 +46,7 @@ export function Step2Features() {
                 updateListing(form.getValues());
             }
         };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
