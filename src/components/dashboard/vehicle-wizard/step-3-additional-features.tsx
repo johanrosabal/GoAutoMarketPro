@@ -97,7 +97,7 @@ export function Step3AdditionalFeatures() {
                      <Skeleton className="h-12 w-full mt-2" />
                 </div>
                 <div className="flex justify-between">
-                    <Skeleton className="h-10 w-32" />
+                    <Skeleton className="h-10 w-48" />
                     <Skeleton className="h-10 w-32" />
                 </div>
             </div>
