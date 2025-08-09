@@ -58,10 +58,12 @@ import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2 } from "lucide-react";
 import { Combobox } from "@/components/ui/combobox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, X } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+
 
 // Types and Schemas
 interface Country {
@@ -223,6 +225,8 @@ export default function ExchangeRatesPage() {
   const [editingRate, setEditingRate] = useState<ExchangeRate | null>(null);
   const { toast } = useToast();
   const [user] = useAuthState(auth);
+  const [countryFilter, setCountryFilter] = useState("");
+  const [dateFilter, setDateFilter] = useState<Date | undefined>();
 
   const form = useForm<ExchangeRateFormValues>({
     resolver: zodResolver(exchangeRateFormSchema),
@@ -271,6 +275,14 @@ export default function ExchangeRatesPage() {
   const countriesMap = useMemo(() => {
     return new Map(countries.map(c => [c.id, { name: c.commonName, symbol: c.currencySymbol }]));
   }, [countries]);
+
+  const filteredExchangeRates = useMemo(() => {
+    return exchangeRates.filter(rate => {
+        const countryMatch = countryFilter ? rate.countryId === countryFilter : true;
+        const dateMatch = dateFilter ? format(rate.date.toDate(), 'yyyy-MM-dd') === format(dateFilter, 'yyyy-MM-dd') : true;
+        return countryMatch && dateMatch;
+    });
+  }, [exchangeRates, countryFilter, dateFilter]);
 
   async function onSubmit(data: ExchangeRateFormValues) {
     if (!user) {
@@ -348,8 +360,48 @@ export default function ExchangeRatesPage() {
 
       <Card id="rates-list-card">
         <CardHeader>
-          <CardTitle>Historial de Tipos de Cambio</CardTitle>
-          <CardDescription>Una lista de todas las tasas de cambio registradas, ordenadas por fecha.</CardDescription>
+            <div className="flex justify-between items-center">
+                <div>
+                    <CardTitle>Historial de Tipos de Cambio</CardTitle>
+                    <CardDescription>Una lista de todas las tasas de cambio registradas, ordenadas por fecha.</CardDescription>
+                </div>
+                 <div className="flex items-center gap-2">
+                    <Select value={countryFilter} onValueChange={(value) => setCountryFilter(value === "all" ? "" : value)}>
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="Filtrar por País" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Todos los Países</SelectItem>
+                            {countries.map(country => (
+                                <SelectItem key={country.id} value={country.id}>{country.commonName}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                     <Popover>
+                        <PopoverTrigger asChild>
+                            <Button
+                            variant={"outline"}
+                            className={cn(
+                                "w-[240px] justify-start text-left font-normal",
+                                !dateFilter && "text-muted-foreground"
+                            )}
+                            >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {dateFilter ? format(dateFilter, "PPP") : <span>Filtrar por Fecha</span>}
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                                mode="single"
+                                selected={dateFilter}
+                                onSelect={setDateFilter}
+                                initialFocus
+                            />
+                        </PopoverContent>
+                    </Popover>
+                    {dateFilter && <Button variant="ghost" size="icon" onClick={() => setDateFilter(undefined)}><X className="h-4 w-4"/></Button>}
+                </div>
+            </div>
         </CardHeader>
         <CardContent>
           <Table id="rates-table">
@@ -373,12 +425,12 @@ export default function ExchangeRatesPage() {
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                   </TableRow>
                 ))
-              ) : exchangeRates.length === 0 ? (
+              ) : filteredExchangeRates.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron tasas de cambio.</TableCell>
+                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron tasas de cambio para los filtros seleccionados.</TableCell>
                 </TableRow>
               ) : (
-                exchangeRates.map(rate => (
+                filteredExchangeRates.map(rate => (
                   <TableRow key={rate.id} id={`rate-row-${rate.id}`}>
                     <TableCell>{format(rate.date.toDate(), "PPP")}</TableCell>
                     <TableCell className="font-medium">{countriesMap.get(rate.countryId)?.name || 'N/A'}</TableCell>
@@ -429,3 +481,5 @@ export default function ExchangeRatesPage() {
     </div>
   );
 }
+
+    
