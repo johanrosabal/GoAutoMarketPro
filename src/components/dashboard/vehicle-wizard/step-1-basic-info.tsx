@@ -289,7 +289,7 @@ export function Step1BasicInfo() {
                                     options={yearOptions}
                                     value={field.value?.toString()}
                                     onChange={(value) => field.onChange(parseInt(value, 10))}
-                                    placeholder="Selecciona el año..."
+                                    placeholder="Seleccionar Marca y Modelo"
                                     searchPlaceholder="Buscar año..."
                                     emptyMessage="No se encontró el año."
                                     disabled={!selectedModel}
