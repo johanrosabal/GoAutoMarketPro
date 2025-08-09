@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Combobox } from "@/components/ui/combobox";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import type { Brand, Model, VehicleType, Country } from "@/lib/types";
+import type { Brand, Model, VehicleType, Country, NewVehicleListing } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,7 +29,16 @@ const basicInfoSchema = z.object({
   brandId: z.string().min(1, "La marca es requerida."),
   modelId: z.string().min(1, "El modelo es requerida."),
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
-  year: z.coerce.number().int().min(1900, "Año inválido.").max(new Date().getFullYear() + 1, "Año inválido."),
+  year: z.preprocess(
+    (val) => {
+        const num = parseInt(String(val), 10);
+        return isNaN(num) ? undefined : num;
+    },
+    z.number({ required_error: "El año es requerido." })
+     .int()
+     .min(1900, "Año inválido.")
+     .max(new Date().getFullYear() + 1, "Año inválido.")
+  ),
   price: z.preprocess(
     (val) => String(val).replace(/,/g, ''),
     z.coerce.number({invalid_type_error: "El precio debe ser un número."}).positive("El precio debe ser un número positivo.")
@@ -85,17 +94,14 @@ export function Step1BasicInfo() {
         },
     });
 
-    // Save state on unmount
     useEffect(() => {
         return () => {
             if (form.formState.isDirty) {
                 updateListing(form.getValues());
             }
         };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Fetch data from Firestore
     useEffect(() => {
         const unsubCountries = onSnapshot(collection(db, "countries"), (snap) => {
             setCountries(snap.docs.map(d => ({...d.data(), id: d.id } as Country)).filter(c => !c.disabled));
@@ -142,7 +148,6 @@ export function Step1BasicInfo() {
         return years;
     }, [selectedModel]);
     
-    // Update selected country object
     useEffect(() => {
         if (selectedCountryId) {
             const country = countries.find(c => c.id === selectedCountryId);
@@ -152,10 +157,11 @@ export function Step1BasicInfo() {
         }
     }, [selectedCountryId, countries]);
 
-    // Set vehicle type when model changes
     useEffect(() => {
         if (selectedModel) {
             form.setValue("vehicleTypeId", selectedModel.vehicleTypeId, { shouldValidate: true, shouldDirty: true });
+        } else {
+            form.setValue("vehicleTypeId", "", { shouldValidate: true, shouldDirty: true });
         }
     }, [selectedModel, form]);
 
@@ -205,7 +211,7 @@ export function Step1BasicInfo() {
 
 
     const onSubmit = (data: BasicInfoFormValues) => {
-        updateListing(data);
+        updateListing(data as Partial<NewVehicleListing>);
         nextStep();
     };
 
@@ -246,6 +252,7 @@ export function Step1BasicInfo() {
                                     onChange={(value) => {
                                         field.onChange(value);
                                         form.setValue("modelId", "");
+                                        form.setValue("year", undefined);
                                     }}
                                     placeholder="Selecciona una marca..."
                                     searchPlaceholder="Buscar marca..."
@@ -267,7 +274,7 @@ export function Step1BasicInfo() {
                                     value={field.value}
                                     onChange={(value) => {
                                         field.onChange(value);
-                                        form.setValue("year", undefined as any);
+                                        form.setValue("year", undefined);
                                     }}
                                     placeholder="Selecciona un modelo..."
                                     searchPlaceholder="Buscar modelo..."
@@ -286,13 +293,10 @@ export function Step1BasicInfo() {
                                 <FormLabel>Año</FormLabel>
                                 <Combobox
                                     options={yearOptions}
-                                    value={field.value?.toString()}
-                                     onChange={(value) => {
-                                        if (value === "" || isNaN(parseInt(value, 10))) {
-                                            field.onChange(undefined);
-                                        } else {
-                                            field.onChange(parseInt(value, 10));
-                                        }
+                                    value={String(field.value || '')}
+                                    onChange={(value) => {
+                                        const num = parseInt(value, 10);
+                                        field.onChange(isNaN(num) ? undefined : num);
                                     }}
                                     placeholder="Seleccionar Marca y Modelo"
                                     searchPlaceholder="Buscar año..."
