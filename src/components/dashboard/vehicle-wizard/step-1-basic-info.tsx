@@ -31,7 +31,8 @@ const basicInfoSchema = z.object({
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   year: z.preprocess(
     (val) => {
-        const num = parseInt(String(val), 10);
+        if (val === "" || val === null || val === undefined) return undefined;
+        const num = Number(val);
         return isNaN(num) ? undefined : num;
     },
     z.number({ required_error: "El año es requerido." })
@@ -230,7 +231,7 @@ export function Step1BasicInfo() {
                         </FormItem>
                     )}
                 />
-                
+                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                      <FormField
                         control={form.control}
@@ -269,6 +270,7 @@ export function Step1BasicInfo() {
                                         const model = models.find(m => m.id === value);
                                         form.setValue("vehicleTypeId", model?.vehicleTypeId || "");
                                         form.setValue("year", undefined);
+                                        form.trigger("vehicleTypeId");
                                     }}
                                     placeholder="Selecciona un modelo..."
                                     searchPlaceholder="Buscar modelo..."
@@ -289,12 +291,8 @@ export function Step1BasicInfo() {
                                     options={yearOptions}
                                     value={String(field.value || '')}
                                     onChange={(value) => {
-                                        if (value === "") {
-                                            field.onChange(undefined);
-                                        } else {
-                                            const num = parseInt(value, 10);
-                                            field.onChange(isNaN(num) ? undefined : num);
-                                        }
+                                        const num = parseInt(value, 10);
+                                        field.onChange(isNaN(num) ? undefined : num);
                                     }}
                                     placeholder="Seleccionar Marca y Modelo"
                                     searchPlaceholder="Buscar año..."
@@ -306,7 +304,7 @@ export function Step1BasicInfo() {
                         )}
                     />
                 </div>
-                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                     <FormField
                         control={form.control}
                         name="price"
