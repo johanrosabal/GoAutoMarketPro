@@ -29,20 +29,7 @@ const basicInfoSchema = z.object({
   brandId: z.string().min(1, "La marca es requerida."),
   modelId: z.string().min(1, "El modelo es requerida."),
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
-  year: z.preprocess(
-    (val) => {
-        if (typeof val === 'string' && val.trim() === '') return undefined;
-        const num = parseInt(String(val), 10);
-        return isNaN(num) ? undefined : num;
-    },
-    z.number({
-        required_error: "El año es requerido.",
-        invalid_type_error: "El año debe ser un número.",
-      })
-     .int()
-     .min(1900, "Año inválido.")
-     .max(new Date().getFullYear() + 1, `El año no puede ser superior a ${new Date().getFullYear() + 1}.`)
-  ),
+  year: z.string().min(1, "El año es requerido."),
   price: z.preprocess(
     (val) => String(val).replace(/,/g, ''),
     z.coerce.number({invalid_type_error: "El precio debe ser un número."}).positive("El precio debe ser un número positivo.")
@@ -91,7 +78,7 @@ export function Step1BasicInfo() {
             brandId: listing.brandId || "",
             modelId: listing.modelId || "",
             vehicleTypeId: listing.vehicleTypeId || "",
-            year: listing.year || undefined,
+            year: listing.year ? String(listing.year) : "",
             price: listing.price || undefined,
             negotiable: listing.negotiable || false,
         },
@@ -100,7 +87,12 @@ export function Step1BasicInfo() {
     useEffect(() => {
         return () => {
             if (form.formState.isDirty) {
-                updateListing(form.getValues());
+                const values = form.getValues();
+                const dataToUpdate = {
+                    ...values,
+                    year: parseInt(values.year, 10),
+                };
+                updateListing(dataToUpdate);
             }
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -163,14 +155,14 @@ export function Step1BasicInfo() {
 
     useEffect(() => {
         const model = models.find(m => m.id === selectedModelId);
-        if (model?.vehicleTypeId) {
+        if (model?.vehicleTypeId && model.vehicleTypeId !== form.getValues('vehicleTypeId')) {
             form.setValue("vehicleTypeId", model.vehicleTypeId, { shouldValidate: true });
         }
     }, [selectedModelId, models, form]);
 
      useEffect(() => {
         if (selectedModel) {
-            form.setValue('year', undefined, { shouldValidate: true });
+            form.setValue('year', "", { shouldValidate: true });
         }
     }, [selectedModel, form]);
 
@@ -193,7 +185,7 @@ export function Step1BasicInfo() {
             const input: GenerateTitleInput = {
                 brandName,
                 modelName,
-                year,
+                year: parseInt(year, 10),
                 condition,
             };
 
@@ -218,7 +210,11 @@ export function Step1BasicInfo() {
     };
 
     const onSubmit = (data: BasicInfoFormValues) => {
-        updateListing(data as Partial<NewVehicleListing>);
+        const dataToUpdate = {
+            ...data,
+            year: parseInt(data.year, 10),
+        };
+        updateListing(dataToUpdate as Partial<NewVehicleListing>);
         nextStep();
     };
 
@@ -259,7 +255,7 @@ export function Step1BasicInfo() {
                                     onChange={(value) => {
                                         field.onChange(value);
                                         form.setValue("modelId", "", { shouldValidate: true });
-                                        form.setValue("year", undefined, { shouldValidate: true });
+                                        form.setValue("year", "", { shouldValidate: true });
                                         form.setValue("vehicleTypeId", "", { shouldValidate: true });
                                     }}
                                     placeholder="Selecciona una marca..."
@@ -282,9 +278,6 @@ export function Step1BasicInfo() {
                                     value={field.value}
                                     onChange={(value) => {
                                         field.onChange(value);
-                                        const model = models.find(m => m.id === value);
-                                        form.setValue("vehicleTypeId", model?.vehicleTypeId || "", { shouldValidate: true });
-                                        form.setValue("year", undefined, { shouldValidate: true });
                                     }}
                                     placeholder="Selecciona un modelo..."
                                     searchPlaceholder="Buscar modelo..."
@@ -303,14 +296,12 @@ export function Step1BasicInfo() {
                                 <FormLabel>Año</FormLabel>
                                 <Combobox
                                     options={yearOptions}
-                                    value={field.value ? String(field.value) : ""}
-                                    onChange={(value) => {
-                                        field.onChange(parseInt(value, 10));
-                                    }}
+                                    value={field.value}
+                                    onChange={field.onChange}
                                     placeholder="Seleccionar Año"
                                     searchPlaceholder="Buscar año..."
                                     emptyMessage="No se encontró el año."
-                                    disabled={!selectedModelId}
+                                    disabled={!selectedModel}
                                 />
                                 <FormMessage />
                             </FormItem>
