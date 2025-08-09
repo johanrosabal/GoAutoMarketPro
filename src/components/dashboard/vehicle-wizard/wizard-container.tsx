@@ -11,6 +11,7 @@ import { Step3AdditionalFeatures } from "./step-3-additional-features";
 import { Step4Gallery } from "./step-4-gallery";
 import { Step5Location } from "./step-5-location";
 import { Step5Upgrades } from "./step-5-upgrades";
+import { cn } from "@/lib/utils";
 
 const steps = [
     { id: 1, title: "Información Básica", description: "Completa los detalles principales de tu vehículo.", component: Step1BasicInfo },
@@ -22,7 +23,7 @@ const steps = [
 ];
 
 function WizardContainerInternal() {
-    const { currentStep, setShowAutocomplete, isEditing } = useVehicleWizard();
+    const { currentStep, setShowAutocomplete, isEditing, goToStep } = useVehicleWizard();
     const searchParams = useSearchParams();
 
     React.useEffect(() => {
@@ -48,7 +49,14 @@ function WizardContainerInternal() {
                 <div className="w-1/3 sticky top-24">
                    <ol className="space-y-4">
                        {steps.map(step => (
-                           <li key={step.id} className="flex items-center gap-4">
+                           <li 
+                                key={step.id} 
+                                className={cn(
+                                    "flex items-center gap-4 p-2 rounded-md",
+                                    isEditing && "cursor-pointer hover:bg-muted"
+                                )}
+                                onClick={() => isEditing && goToStep(step.id)}
+                            >
                                <div className={`flex items-center justify-center w-8 h-8 rounded-full font-bold ${currentStep >= step.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
                                    {step.id}
                                </div>
