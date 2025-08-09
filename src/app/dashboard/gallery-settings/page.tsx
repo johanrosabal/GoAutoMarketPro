@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
+import { Combobox } from "@/components/ui/combobox";
 
 // Types and Schemas
 interface VehicleType {
@@ -93,6 +94,7 @@ export default function GallerySettingsPage() {
   const [loading, setLoading] = useState(true);
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [selectedView, setSelectedView] = useState<GalleryView | null>(null);
+  const [vehicleTypeFilter, setVehicleTypeFilter] = useState("");
   const { toast } = useToast();
 
   const form = useForm<GalleryViewFormValues>({
@@ -247,6 +249,12 @@ export default function GallerySettingsPage() {
       });
     }
   };
+  
+  const filteredVehicleTypes = useMemo(() => {
+      return vehicleTypes
+        .filter(t => !t.disabled)
+        .filter(t => !vehicleTypeFilter || t.id === vehicleTypeFilter);
+  }, [vehicleTypes, vehicleTypeFilter]);
 
 
   return (
@@ -339,8 +347,20 @@ export default function GallerySettingsPage() {
 
       <Card id="view-assignment-card" className="w-full">
         <CardHeader>
-          <CardTitle>Asignación de Vistas a Tipos de Vehículo</CardTitle>
-          <CardDescription>Marca las casillas para asignar una vista a un tipo de vehículo.</CardDescription>
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>Asignación de Vistas a Tipos de Vehículo</CardTitle>
+              <CardDescription>Marca las casillas para asignar una vista a un tipo de vehículo.</CardDescription>
+            </div>
+            <Combobox
+                options={vehicleTypes.filter(t => !t.disabled).map(t => ({value: t.id, label: t.name}))}
+                value={vehicleTypeFilter}
+                onChange={setVehicleTypeFilter}
+                placeholder="Filtrar por Tipo de Vehículo..."
+                searchPlaceholder="Buscar tipo..."
+                emptyMessage="No se encontró el tipo."
+            />
+          </div>
         </CardHeader>
         <CardContent>
           <div className="border rounded-lg overflow-x-auto">
@@ -367,12 +387,12 @@ export default function GallerySettingsPage() {
                         ))}
                     </TableRow>
                     ))
-                ) : vehicleTypes.filter(t => !t.disabled).length === 0 ? (
+                ) : filteredVehicleTypes.length === 0 ? (
                     <TableRow>
                         <TableCell colSpan={galleryViews.length + 3} className="h-24 text-center">No hay tipos de vehículo activos para asignar.</TableCell>
                     </TableRow>
                 ) : (
-                    vehicleTypes.filter(t => !t.disabled).map((type, index) => {
+                    filteredVehicleTypes.map((type, index) => {
                       const activeViews = galleryViews.filter(v => !v.disabled);
                       const allChecked = activeViews.every(view => view.applicableVehicleTypeIds.includes(type.id));
                       
