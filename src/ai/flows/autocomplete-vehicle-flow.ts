@@ -7,6 +7,13 @@
 import { ai } from '@/ai/genkit';
 import { NewVehicleListing } from '@/lib/types';
 import { z } from 'zod';
+import { handlebars } from 'genkit/handlebars';
+
+// Register a Handlebars helper to stringify JSON.
+// This makes it available for use in the prompt template.
+handlebars.registerHelper('jsonStringify', (context) => {
+    return JSON.stringify(context, null, 2);
+});
 
 const AutocompleteInputSchema = z.object({
   step: z.number().describe('The current step of the wizard.'),
