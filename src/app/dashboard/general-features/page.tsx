@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { useEffect, useState, memo, useMemo } from "react";
-import { useForm, useFieldArray, type UseFormReturn, useWatch, get, Field, Controller } from "react-hook-form";
+import { useForm, useFieldArray, type UseFormReturn, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
@@ -84,6 +84,7 @@ const optionGroupSchema = z.object({
 const featureFormSchema = z.object({
   name: z.string().min(1, "El nombre de la característica es requerido."),
   description: z.string().optional(),
+  order: z.coerce.number().int().min(0, "El orden debe ser un número positivo."),
   group: z.string().optional(),
   fieldType: z.enum(['TEXT', 'SELECT_SIMPLE', 'SELECT_GROUPED', 'CHECKBOX', 'RADIO']),
   icon: z.string().optional(),
@@ -255,10 +256,8 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                     </FormItem>
                 )} />
 
-                <FormField
-                    control={form.control}
-                    name="icon"
-                    render={({ field }) => (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField control={form.control} name="icon" render={({ field }) => (
                         <FormItem>
                             <FormLabel>Icono (Opcional)</FormLabel>
                             <FormControl>
@@ -267,7 +266,23 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                             <FormMessage />
                         </FormItem>
                     )}
-                />
+                    />
+                     <FormField control={form.control} name="order" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Orden</FormLabel>
+                            <FormControl>
+                                <Input
+                                    type="number"
+                                    min="0"
+                                    {...field}
+                                    onChange={(e) => field.onChange(parseInt(e.target.value, 10) || 0)}
+                                />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                </div>
+
 
                 {watchedValues.fieldType === 'TEXT' && (
                   <FormField
@@ -502,6 +517,7 @@ export default function GeneralFeaturesPage() {
     defaultValues: {
       name: "",
       description: "",
+      order: 0,
       group: "",
       fieldType: 'TEXT',
       optionGroups: [],
@@ -549,25 +565,29 @@ export default function GeneralFeaturesPage() {
                 description: selectedFeature.description || "",
                 group: selectedFeature.group || "",
                 icon: selectedFeature.icon || "",
+                order: selectedFeature.order || 0,
                 maskType: maskType,
                 optionGroups: selectedFeature.optionGroups || [],
             });
         } else {
+            const nextOrder = features.length > 0 ? Math.max(...features.map(f => f.order || 0)) + 1 : 1;
             form.reset({
                 name: "", description: "", group: "", fieldType: "TEXT",
-                optionGroups: [], applicableVehicleTypeIds: [], icon: "", maskType: 'none',
+                optionGroups: [], applicableVehicleTypeIds: [], icon: "",
+                order: nextOrder, maskType: 'none',
             });
         }
     }
-  }, [isFormDialogOpen, selectedFeature, form]);
+  }, [isFormDialogOpen, selectedFeature, form, features]);
 
   const vehicleTypesMap = useMemo(() => new Map(vehicleTypes.map(t => [t.id, t.name])), [vehicleTypes]);
   
-  const filteredFeatures = useMemo(() => {
-    return features.filter(feature => 
-      !nameFilter || feature.name.toLowerCase() === nameFilter.toLowerCase()
-    );
+  const sortedAndFilteredFeatures = useMemo(() => {
+    return features
+      .filter(feature => !nameFilter || feature.name.toLowerCase() === nameFilter.toLowerCase())
+      .sort((a, b) => (a.order || 999) - (b.order || 999));
   }, [features, nameFilter]);
+
 
   const featureNames = useMemo(() => {
     return [...new Set(features.map(f => f.name))].map(name => ({ value: name, label: name }));
@@ -703,7 +723,7 @@ export default function GeneralFeaturesPage() {
           <Table id="features-table">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50px]">#</TableHead>
+                <TableHead className="w-[80px]">Orden</TableHead>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Grupo</TableHead>
                 <TableHead>Tipo de Campo</TableHead>
@@ -716,7 +736,7 @@ export default function GeneralFeaturesPage() {
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
-                    <TableCell><Skeleton className="h-4 w-[30px]" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-[50px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
@@ -725,14 +745,14 @@ export default function GeneralFeaturesPage() {
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                   </TableRow>
                 ))
-              ) : filteredFeatures.length === 0 ? (
+              ) : sortedAndFilteredFeatures.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="h-24 text-center">No se encontraron características.</TableCell>
                 </TableRow>
               ) : (
-                filteredFeatures.map((feature, index) => (
+                sortedAndFilteredFeatures.map((feature) => (
                   <TableRow key={feature.id} id={`feature-row-${feature.id}`}>
-                    <TableCell className="font-medium">{index + 1}</TableCell>
+                    <TableCell className="font-medium">{feature.order}</TableCell>
                     <TableCell className="font-medium">{feature.name}</TableCell>
                     <TableCell>{feature.group || 'N/A'}</TableCell>
                     <TableCell><Badge variant="secondary">{getFieldTypeLabel(feature.fieldType)}</Badge></TableCell>
@@ -814,6 +834,8 @@ export default function GeneralFeaturesPage() {
                   <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                       <p className="font-medium text-muted-foreground">Nombre</p>
                       <p>{selectedFeature.name}</p>
+                       <p className="font-medium text-muted-foreground">Orden</p>
+                      <p>{selectedFeature.order}</p>
                       <p className="font-medium text-muted-foreground">Descripción</p>
                       <p>{selectedFeature.description || 'N/A'}</p>
                       <p className="font-medium text-muted-foreground">Icono</p>
@@ -876,5 +898,6 @@ export default function GeneralFeaturesPage() {
     </div>
   );
 }
+
 
 

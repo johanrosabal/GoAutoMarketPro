@@ -69,6 +69,7 @@ export interface VehicleFeature {
     id: string;
     name: string;
     description?: string;
+    order: number;
     group?: string;
     fieldType: 'TEXT' | 'SELECT_SIMPLE' | 'SELECT_GROUPED' | 'CHECKBOX' | 'RADIO';
     icon?: string;
