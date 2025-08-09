@@ -234,52 +234,7 @@ export function Step1BasicInfo() {
                     )}
                 />
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     <FormField
-                        control={form.control}
-                        name="year"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Año</FormLabel>
-                                <Combobox
-                                    options={yearOptions}
-                                    value={field.value?.toString()}
-                                    onChange={(value) => field.onChange(parseInt(value, 10))}
-                                    placeholder="Selecciona el año..."
-                                    searchPlaceholder="Buscar año..."
-                                    emptyMessage="No se encontró el año."
-                                    disabled={!selectedModel}
-                                />
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                     <FormField
-                        control={form.control}
-                        name="price"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Precio ({selectedCountry?.currencySymbol || 'Moneda Local'})</FormLabel>
-                                <FormControl>
-                                    <Input 
-                                        type="text" 
-                                        placeholder="Ej: 12,500,000.00" 
-                                        {...field}
-                                        value={field.value ? formatCurrencyInput(String(field.value)) : ""}
-                                        onChange={(e) => {
-                                            const formattedValue = formatCurrencyInput(e.target.value);
-                                            field.onChange(formattedValue);
-                                        }}
-                                        disabled={!selectedCountryId}
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                      <FormField
                         control={form.control}
                         name="brandId"
@@ -324,7 +279,50 @@ export function Step1BasicInfo() {
                             </FormItem>
                         )}
                     />
+                     <FormField
+                        control={form.control}
+                        name="year"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Año</FormLabel>
+                                <Combobox
+                                    options={yearOptions}
+                                    value={field.value?.toString()}
+                                    onChange={(value) => field.onChange(parseInt(value, 10))}
+                                    placeholder="Selecciona el año..."
+                                    searchPlaceholder="Buscar año..."
+                                    emptyMessage="No se encontró el año."
+                                    disabled={!selectedModel}
+                                />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                 </div>
+
+                 <FormField
+                    control={form.control}
+                    name="price"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Precio ({selectedCountry?.currencySymbol || 'Moneda Local'})</FormLabel>
+                            <FormControl>
+                                <Input 
+                                    type="text" 
+                                    placeholder="Ej: 12,500,000.00" 
+                                    {...field}
+                                    value={field.value ? formatCurrencyInput(String(field.value)) : ""}
+                                    onChange={(e) => {
+                                        const formattedValue = formatCurrencyInput(e.target.value);
+                                        field.onChange(formattedValue);
+                                    }}
+                                    disabled={!selectedCountryId}
+                                />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
 
                 <FormField
                     control={form.control}
