@@ -138,11 +138,11 @@ export default function VehicleTypeCategoriesPage() {
     });
 
     if (!nameFilter) {
-      return { parentCategories, subCategoriesByParent };
+      return { filteredParentCategories: parentCategories, subCategoriesByParent };
     }
 
     const lowercasedFilter = nameFilter.toLowerCase();
-    const filteredParentCategories = parentCategories.filter(p => {
+    const filteredParents = parentCategories.filter(p => {
         if (p.name.toLowerCase().includes(lowercasedFilter)) {
             return true;
         }
@@ -150,7 +150,7 @@ export default function VehicleTypeCategoriesPage() {
         return children.some(child => child.name.toLowerCase().includes(lowercasedFilter));
     });
 
-    return { parentCategories, subCategoriesByParent, filteredParentCategories };
+    return { filteredParentCategories: filteredParents, subCategoriesByParent };
   }, [categories, nameFilter]);
 
   async function onSubmit(data: CategoryFormValues) {
