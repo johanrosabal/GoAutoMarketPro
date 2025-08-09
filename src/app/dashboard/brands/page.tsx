@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch, getDocs } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
@@ -380,6 +380,32 @@ export default function BrandsPage() {
       });
     }
   }
+
+  async function handleBulkToggleActive(activate: boolean) {
+    const actionText = activate ? 'activar' : 'desactivar';
+    const actionTextPast = activate ? 'activadas' : 'desactivadas';
+
+    try {
+        const brandsCollectionRef = collection(db, "brands");
+        const querySnapshot = await getDocs(brandsCollectionRef);
+        if (querySnapshot.empty) {
+            toast({ title: `No se Encontraron Marcas`, description: `No hay marcas para ${actionText}.` });
+            return;
+        }
+        
+        const batch = writeBatch(db);
+        querySnapshot.docs.forEach(doc => {
+            batch.update(doc.ref, { disabled: !activate });
+        });
+        
+        await batch.commit();
+        
+        toast({ title: `Todas las Marcas ${actionTextPast}`, description: `Todas las marcas han sido marcadas como ${activate ? 'activas' : 'inactivas'}.` });
+    } catch (error) {
+        console.error(`Error al ${actionText} todas las marcas:`, error);
+        toast({ variant: "destructive", title: `Error en ${actionText}`, description: `No se pudieron ${actionText} todas las marcas.` });
+    }
+  }
   
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -393,31 +419,71 @@ export default function BrandsPage() {
           <h1 className="text-3xl font-bold font-headline">Gestionar Marcas</h1>
           <p className="text-muted-foreground">Añade, edita y gestiona las marcas de vehículos.</p>
         </div>
-        <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
-            <DialogTrigger asChild>
-                <Button id="add-brand-button" onClick={() => { setSelectedBrand(null); form.reset(); }}>
-                  <PlusCircle /> Añadir Marca
+        <div className="flex items-center gap-2">
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button id="activate-all-brands-button" variant="outline">
+                  <CheckCircle className="mr-2 h-4 w-4" /> Activar Todas
                 </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>{selectedBrand ? 'Editar Marca' : 'Añadir Nueva Marca'}</DialogTitle>
-                    <DialogDescription>
-                       {selectedBrand ? 'Actualiza los detalles de esta marca.' : 'Introduce los detalles para la nueva marca.'}
-                    </DialogDescription>
-                </DialogHeader>
-                <BrandForm 
-                    form={form} 
-                    onSubmit={onSubmit} 
-                    setIsFormDialogOpen={setIsFormDialogOpen} 
-                    countries={countries}
-                    logoPreview={logoPreview}
-                    handleFileChange={handleFileChange}
-                    handleRemoveLogo={handleRemoveLogo}
-                    fileInputRef={fileInputRef}
-                />
-            </DialogContent>
-        </Dialog>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esto marcará todas las marcas como activas.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => handleBulkToggleActive(true)}>Continuar</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button id="deactivate-all-brands-button" variant="outline">
+                  <Ban className="mr-2 h-4 w-4" /> Desactivar Todas
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esto marcará todas las marcas como inactivas.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => handleBulkToggleActive(false)}>Continuar</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
+                <DialogTrigger asChild>
+                    <Button id="add-brand-button" onClick={() => { setSelectedBrand(null); form.reset(); }}>
+                      <PlusCircle /> Añadir Marca
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>{selectedBrand ? 'Editar Marca' : 'Añadir Nueva Marca'}</DialogTitle>
+                        <DialogDescription>
+                           {selectedBrand ? 'Actualiza los detalles de esta marca.' : 'Introduce los detalles para la nueva marca.'}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <BrandForm 
+                        form={form} 
+                        onSubmit={onSubmit} 
+                        setIsFormDialogOpen={setIsFormDialogOpen} 
+                        countries={countries}
+                        logoPreview={logoPreview}
+                        handleFileChange={handleFileChange}
+                        handleRemoveLogo={handleRemoveLogo}
+                        fileInputRef={fileInputRef}
+                    />
+                </DialogContent>
+            </Dialog>
+        </div>
       </div>
 
       <Card id="brand-list-card">
