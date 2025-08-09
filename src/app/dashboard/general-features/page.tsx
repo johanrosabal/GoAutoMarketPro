@@ -64,8 +64,6 @@ import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge,
 import { Separator } from "@/components/ui/separator";
 import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Combobox } from "@/components/ui/combobox";
-
 
 // Types and Schemas
 interface VehicleType {
@@ -275,7 +273,8 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                                     type="number"
                                     min="0"
                                     {...field}
-                                    onChange={(e) => field.onChange(parseInt(e.target.value, 10) || 0)}
+                                    value={field.value ?? ''}
+                                    onChange={(e) => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
                                 />
                             </FormControl>
                             <FormMessage />
@@ -565,7 +564,7 @@ export default function GeneralFeaturesPage() {
                 description: selectedFeature.description || "",
                 group: selectedFeature.group || "",
                 icon: selectedFeature.icon || "",
-                order: selectedFeature.order || 0,
+                order: selectedFeature.order ?? 0,
                 maskType: maskType,
                 optionGroups: selectedFeature.optionGroups || [],
             });
@@ -580,18 +579,12 @@ export default function GeneralFeaturesPage() {
     }
   }, [isFormDialogOpen, selectedFeature, form, features]);
 
-  const vehicleTypesMap = useMemo(() => new Map(vehicleTypes.map(t => [t.id, t.name])), [vehicleTypes]);
-  
   const sortedAndFilteredFeatures = useMemo(() => {
     return features
       .filter(feature => !nameFilter || feature.name.toLowerCase().includes(nameFilter.toLowerCase()))
       .sort((a, b) => (a.order || 999) - (b.order || 999));
   }, [features, nameFilter]);
 
-
-  const featureNames = useMemo(() => {
-    return [...new Set(features.map(f => f.name))].map(name => ({ value: name, label: name }));
-  }, [features]);
 
   const getFieldTypeLabel = (fieldType: VehicleFeature['fieldType']) => {
     switch (fieldType) {
@@ -709,7 +702,7 @@ export default function GeneralFeaturesPage() {
                 <CardTitle>Lista de Características</CardTitle>
                 <CardDescription>Una lista de todas las características de vehículo definidas.</CardDescription>
             </div>
-            <div className="flex items-center gap-2">
+             <div className="flex items-center gap-2">
                  <Input
                     placeholder="Filtrar por nombre..."
                     value={nameFilter}
@@ -758,7 +751,7 @@ export default function GeneralFeaturesPage() {
                     <TableCell>{feature.group || 'N/A'}</TableCell>
                     <TableCell><Badge variant="secondary">{getFieldTypeLabel(feature.fieldType)}</Badge></TableCell>
                     <TableCell className="max-w-xs truncate">
-                        {feature.applicableVehicleTypeIds.map(id => vehicleTypesMap.get(id)).join(', ')}
+                        {feature.applicableVehicleTypeIds.map(id => vehicleTypes.find(vt => vt.id === id)?.name || 'Desconocido').join(', ')}
                     </TableCell>
                     <TableCell>
                       <TooltipProvider>
@@ -882,7 +875,7 @@ export default function GeneralFeaturesPage() {
                     <div className="flex flex-wrap gap-1">
                       {selectedFeature.applicableVehicleTypeIds.length > 0 ? (
                         selectedFeature.applicableVehicleTypeIds.map(id => (
-                          <Badge key={id} variant="secondary">{vehicleTypesMap.get(id) || id}</Badge>
+                          <Badge key={id} variant="secondary">{vehicleTypes.find(vt => vt.id === id)?.name || id}</Badge>
                         ))
                       ) : (
                         <p className="text-sm text-muted-foreground">No asignado a ningún tipo de vehículo.</p>
