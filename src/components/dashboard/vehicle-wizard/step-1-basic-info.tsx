@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Combobox } from "@/components/ui/combobox";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import type { Brand, Model, VehicleType, Country, NewVehicleListing, GenerateTitleInput } from "@/lib/types";
+import { Brand, Model, VehicleType, Country, NewVehicleListing, GenerateTitleInput } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -157,15 +157,6 @@ export function Step1BasicInfo() {
         }
     }, [selectedCountryId, countries]);
 
-    useEffect(() => {
-        if (selectedModel) {
-            form.setValue("vehicleTypeId", selectedModel.vehicleTypeId, { shouldValidate: true, shouldDirty: true });
-        } else {
-            form.setValue("vehicleTypeId", "", { shouldValidate: true, shouldDirty: true });
-        }
-        form.trigger("vehicleTypeId");
-    }, [selectedModel, form]);
-
 
     const handleGenerateTitle = async () => {
         const { brandId, modelId, year, condition } = form.getValues();
@@ -239,7 +230,7 @@ export function Step1BasicInfo() {
                         </FormItem>
                     )}
                 />
-
+                
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                      <FormField
                         control={form.control}
@@ -275,6 +266,8 @@ export function Step1BasicInfo() {
                                     value={field.value}
                                     onChange={(value) => {
                                         field.onChange(value);
+                                        const model = models.find(m => m.id === value);
+                                        form.setValue("vehicleTypeId", model?.vehicleTypeId || "");
                                         form.setValue("year", undefined);
                                     }}
                                     placeholder="Selecciona un modelo..."
