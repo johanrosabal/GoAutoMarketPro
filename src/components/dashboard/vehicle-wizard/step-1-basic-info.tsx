@@ -12,20 +12,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Combobox } from "@/components/ui/combobox";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Brand, Model, VehicleType, Country, NewVehicleListing } from "@/lib/types";
+import { Brand, Model, VehicleType, Country, NewVehicleListing, ListingType } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { generateTitle, GenerateTitleInput } from "@/ai/flows/generate-title-flow";
 import { Sparkles, Loader2, Bot } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { autocompleteVehicleStep } from "@/ai/flows/autocomplete-vehicle-flow";
+import { autocompleteVehicleStep, AutocompleteInput } from "@/ai/flows/autocomplete-vehicle-flow";
 
 const basicInfoSchema = z.object({
   countryId: z.string().min(1, "El país es requerido."),
   title: z.string().min(10, "El título debe tener al menos 10 caracteres.").max(100, "El título no puede exceder los 100 caracteres."),
   sellerDescription: z.string().optional(),
-  listingType: z.enum(['SALE', 'RENT', 'TRADE', 'DEBT_TRANSFER']),
+  listingType: z.string().min(1, "El tipo de anuncio es requerido."),
   condition: z.enum(['NEW', 'LIKE_NEW', 'USED']),
   brandId: z.string().min(1, "La marca es requerida."),
   modelId: z.string().min(1, "El modelo es requerida."),
@@ -64,6 +64,7 @@ export function Step1BasicInfo() {
     const { listing, updateListing, nextStep, showAutocomplete } = useVehicleWizard();
     const [countries, setCountries] = useState<Country[]>([]);
     const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
+    const [listingTypes, setListingTypes] = useState<ListingType[]>([]);
     const [brands, setBrands] = useState<Brand[]>([]);
     const [models, setModels] = useState<Model[]>([]);
     const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
@@ -77,7 +78,7 @@ export function Step1BasicInfo() {
             countryId: listing.countryId || "",
             title: listing.title || "",
             sellerDescription: listing.sellerDescription || "",
-            listingType: listing.listingType || 'SALE',
+            listingType: listing.listingType || undefined,
             condition: listing.condition || 'USED',
             brandId: listing.brandId || "",
             modelId: listing.modelId || "",
@@ -104,6 +105,9 @@ export function Step1BasicInfo() {
         const unsubTypes = onSnapshot(collection(db, "vehicleTypes"), (snap) => {
             setVehicleTypes(snap.docs.map(d => ({...d.data(), id: d.id } as VehicleType)).filter(vt => !vt.disabled));
         });
+         const unsubListingTypes = onSnapshot(collection(db, "listingTypes"), (snap) => {
+            setListingTypes(snap.docs.map(d => ({...d.data(), id: d.id } as ListingType)).filter(lt => !lt.disabled));
+        });
         const unsubBrands = onSnapshot(collection(db, "brands"), (snap) => {
             setBrands(snap.docs.map(d => ({...d.data(), id: d.id } as Brand)).filter(b => !b.disabled));
         });
@@ -113,6 +117,7 @@ export function Step1BasicInfo() {
         return () => {
             unsubCountries();
             unsubTypes();
+            unsubListingTypes();
             unsubBrands();
             unsubModels();
         }
@@ -206,26 +211,19 @@ export function Step1BasicInfo() {
     
     const handleAutocomplete = async () => {
         const { brandId, modelId, year, condition, countryId } = form.getValues();
-        if (!brandId || !modelId || !year || !countryId || !condition) {
-            toast({
-                variant: 'destructive',
-                title: 'Información Incompleta',
-                description: 'Por favor, selecciona país, marca, modelo, año y condición antes de autocompletar.',
-            });
-            return;
-        }
+        
         setIsAutocompleting(true);
         try {
-            const currentData = { ...listing, ...form.getValues() };
-            const result = await autocompleteVehicleStep({
+            const input: AutocompleteInput = {
                 step: 1,
-                listing: currentData,
-                brandId: brandId,
-                modelId: modelId,
-                year: year,
-                condition: condition,
-                countryId: countryId,
-            });
+                listing: { ...listing, ...form.getValues() },
+                brandId,
+                modelId,
+                year,
+                condition,
+                countryId,
+            }
+            const result = await autocompleteVehicleStep(input);
 
             if (result.title) form.setValue('title', result.title, { shouldDirty: true, shouldValidate: true });
             if (result.sellerDescription) form.setValue('sellerDescription', result.sellerDescription, { shouldDirty: true, shouldValidate: true });
@@ -473,13 +471,12 @@ export function Step1BasicInfo() {
                                 <FormLabel>Tipo de Anuncio</FormLabel>
                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                                     <FormControl>
-                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                        <SelectTrigger><SelectValue placeholder="Selecciona un tipo" /></SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
-                                        <SelectItem value="SALE">Venta</SelectItem>
-                                        <SelectItem value="RENT">Alquiler</SelectItem>
-                                        <SelectItem value="TRADE">Cambio</SelectItem>
-                                        <SelectItem value="DEBT_TRANSFER">Ceder Deuda</SelectItem>
+                                        {listingTypes.map((type) => (
+                                          <SelectItem key={type.id} value={type.value}>{type.name}</SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                                 <FormMessage />
