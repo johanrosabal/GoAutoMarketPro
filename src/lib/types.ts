@@ -57,18 +57,12 @@ export interface VehicleFeature {
     disabled?: boolean;
 }
 
-export interface FeatureCategory {
-  id: string;
-  name: string;
-  description?: string;
-  disabled?: boolean;
-}
-
 export interface AdditionalFeature {
   id: string;
-  categoryId: string;
   name: string;
   description?: string;
+  options: { value: string }[];
+  applicableVehicleTypeIds: string[];
   disabled?: boolean;
 }
 

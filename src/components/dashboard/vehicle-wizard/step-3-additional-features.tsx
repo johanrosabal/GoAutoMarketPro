@@ -11,7 +11,7 @@ import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AdditionalFeature, FeatureCategory } from "@/lib/types";
+import type { AdditionalFeature } from "@/lib/types";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Bot, Loader2 } from "lucide-react";
@@ -27,7 +27,6 @@ type FeaturesFormValues = z.infer<typeof featuresSchema>;
 export function Step3AdditionalFeatures() {
     const { listing, prevStep, nextStep, updateListing, showAutocomplete } = useVehicleWizard();
     const [allAdditionalFeatures, setAllAdditionalFeatures] = useState<AdditionalFeature[]>([]);
-    const [featureCategories, setFeatureCategories] = useState<FeatureCategory[]>([]);
     const [loading, setLoading] = useState(true);
     const [isAutocompleting, setIsAutocompleting] = useState(false);
     const { toast } = useToast();
@@ -50,52 +49,24 @@ export function Step3AdditionalFeatures() {
 
     useEffect(() => {
         setLoading(true);
-        const categoriesQuery = query(collection(db, "featureCategories"), where("disabled", "!=", true));
-        const additionalFeaturesQuery = query(collection(db, "additionalFeatures"), where("disabled", "!=", true));
-
-        let catLoaded = false;
-        let featLoaded = false;
-
-        const checkLoadingDone = () => {
-            if (catLoaded && featLoaded) {
-                setLoading(false);
-            }
+        if (!listing.vehicleTypeId) {
+            setLoading(false);
+            return;
         }
+        
+        const q = query(collection(db, "additionalFeatures"), where("applicableVehicleTypeIds", "array-contains", listing.vehicleTypeId));
 
-        const unsubCategories = onSnapshot(categoriesQuery, (snapshot) => {
-            const cats = snapshot.docs.map(
-              (doc) => ({ ...doc.data(), id: doc.id } as FeatureCategory)
-            );
-            setFeatureCategories(cats);
-            catLoaded = true;
-            checkLoadingDone();
-        });
-
-        const unsubAdditional = onSnapshot(additionalFeaturesQuery, (snapshot) => {
+        const unsubscribe = onSnapshot(q, (snapshot) => {
             const features = snapshot.docs.map(
                 (doc) => ({ ...doc.data(), id: doc.id } as AdditionalFeature)
-            );
+            ).filter(f => !f.disabled);
             setAllAdditionalFeatures(features);
-            featLoaded = true;
-            checkLoadingDone();
+            setLoading(false);
         });
         
-        return () => {
-          unsubCategories();
-          unsubAdditional();
-        };
-      }, []);
+        return () => unsubscribe();
+      }, [listing.vehicleTypeId]);
 
-      const additionalFeaturesByCategory = useMemo(() => {
-        const grouped: Record<string, AdditionalFeature[]> = {};
-        allAdditionalFeatures.forEach(feature => {
-            if (!grouped[feature.categoryId]) {
-                grouped[feature.categoryId] = [];
-            }
-            grouped[feature.categoryId].push(feature);
-        });
-        return grouped;
-      }, [allAdditionalFeatures]);
       
       const handleAutocomplete = async () => {
         setIsAutocompleting(true);
@@ -164,37 +135,39 @@ export function Step3AdditionalFeatures() {
                 <div>
                      <h3 className="text-xl font-semibold mb-4">Características Adicionales</h3>
                       <Accordion type="multiple" className="w-full">
-                        {featureCategories.map(category => {
-                            const featuresForCategory = additionalFeaturesByCategory[category.id] || [];
-                            if (featuresForCategory.length === 0) return null;
+                        {allAdditionalFeatures.map(featureGroup => {
+                            if (featureGroup.options.length === 0) return null;
 
                             return (
-                                <AccordionItem value={category.id} key={category.id}>
-                                    <AccordionTrigger>{category.name}</AccordionTrigger>
+                                <AccordionItem value={featureGroup.id} key={featureGroup.id}>
+                                    <AccordionTrigger>{featureGroup.name}</AccordionTrigger>
                                     <AccordionContent>
                                         <div className="grid grid-cols-2 gap-4 p-2">
-                                            {featuresForCategory.map((feature) => (
-                                                <FormField
-                                                    key={feature.id}
-                                                    control={form.control}
-                                                    name="additionalFeatureIds"
-                                                    render={({ field }) => (
-                                                        <FormItem key={feature.id} className="flex flex-row items-start space-x-3 space-y-0">
-                                                            <FormControl>
-                                                                <Checkbox
-                                                                    checked={field.value?.includes(feature.id)}
-                                                                    onCheckedChange={(checked) => {
-                                                                        return checked
-                                                                        ? field.onChange([...(field.value || []), feature.id])
-                                                                        : field.onChange(field.value?.filter((value) => value !== feature.id))
-                                                                    }}
-                                                                />
-                                                            </FormControl>
-                                                            <FormLabel className="font-normal">{feature.name}</FormLabel>
-                                                        </FormItem>
-                                                    )}
-                                                />
-                                            ))}
+                                            {featureGroup.options.map((option) => {
+                                                const featureId = `${featureGroup.id}::${option.value}`;
+                                                return (
+                                                    <FormField
+                                                        key={featureId}
+                                                        control={form.control}
+                                                        name="additionalFeatureIds"
+                                                        render={({ field }) => (
+                                                            <FormItem key={featureId} className="flex flex-row items-start space-x-3 space-y-0">
+                                                                <FormControl>
+                                                                    <Checkbox
+                                                                        checked={field.value?.includes(featureId)}
+                                                                        onCheckedChange={(checked) => {
+                                                                            return checked
+                                                                            ? field.onChange([...(field.value || []), featureId])
+                                                                            : field.onChange(field.value?.filter((value) => value !== featureId))
+                                                                        }}
+                                                                    />
+                                                                </FormControl>
+                                                                <FormLabel className="font-normal">{option.value}</FormLabel>
+                                                            </FormItem>
+                                                        )}
+                                                    />
+                                                )
+                                            })}
                                         </div>
                                     </AccordionContent>
                                 </AccordionItem>
