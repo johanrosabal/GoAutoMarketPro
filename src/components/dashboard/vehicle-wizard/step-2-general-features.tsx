@@ -78,9 +78,10 @@ export function Step2GeneralFeatures() {
             const result = await autocompleteVehicleStep({ step: 2, listing: currentData });
 
             if (result) {
-                for (const featureId in result) {
-                    if (Object.prototype.hasOwnProperty.call(result, featureId)) {
-                        form.setValue(`generalFeatures.${featureId}`, result[featureId], { shouldDirty: true });
+                // The result keys might be like "generalFeatures.featureId"
+                for (const key in result) {
+                    if (Object.prototype.hasOwnProperty.call(result, key)) {
+                         form.setValue(key as any, result[key], { shouldDirty: true });
                     }
                 }
                 toast({
