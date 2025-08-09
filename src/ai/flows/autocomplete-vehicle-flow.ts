@@ -5,8 +5,8 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { Brand, Model, NewVehicleListing, VehicleFeature } from '@/lib/types';
-import { collection, getDocs, query, where, doc, getDoc } from 'firebase/firestore';
+import { Brand, Model, Country, NewVehicleListing } from '@/lib/types';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { z } from 'zod';
 
@@ -15,6 +15,9 @@ const AutocompleteInputSchema = z.object({
   listing: z.any().describe('The current state of the vehicle listing.'),
   brandId: z.string().optional(),
   modelId: z.string().optional(),
+  year: z.number().optional(),
+  condition: z.string().optional(),
+  countryId: z.string().optional(),
 });
 export type AutocompleteInput = z.infer<typeof AutocompleteInputSchema>;
 
@@ -50,7 +53,7 @@ const autocompletePrompt = ai.definePrompt({
     {{{contextJson}}}
     \`\`\`
 
-    - If step is 1 (Basic Info): Based on Brand, Model, Year, and Condition, suggest a compelling 'title', a realistic 'price' (as a number), and a descriptive 'sellerDescription'. If the country is 'Costa Rica', the currency should be in Colones (e.g., 15,000,000). For other countries, use USD. The JSON output should be: { "title": "...", "price": ..., "sellerDescription": "..." }.
+    - If step is 1 (Basic Info): Based on Brand, Model, Year, Condition, and Country, suggest a compelling 'title', a realistic 'price' (as a number), and a descriptive 'sellerDescription'. If the country is 'Costa Rica', the currency should be in Colones (e.g., 15,000,000). For other countries, use USD. The JSON output should be: { "title": "...", "price": ..., "sellerDescription": "..." }.
     - If step is 2 (General Features): Based on the vehicle type, brand, and model, and using the provided context of applicable general features, suggest appropriate values for these features. For example, for a Toyota sedan, suggest common features like '4' for doors, 'Automática' for transmission, 'Gasolina' for fuel type. The output should be a single JSON object where keys are the feature IDs and values are the suggested inputs. Example: { "generalFeatures.featureId1": "4", "generalFeatures.featureId2": "Automática" }.
     - If step is 3 (Additional Features): Based on the vehicle type, brand, model, and year, suggest a list of relevant additional feature IDs to be checked. The output should be a JSON object with a single key "additionalFeatureIds" containing an array of strings. Example: { "additionalFeatureIds": ["featId1", "featId2"] }.
     - If step is 4 (Gallery): This step is for image uploads, so you don't need to return anything. Return an empty JSON object.
@@ -67,25 +70,33 @@ const autocompleteVehicleFlow = ai.defineFlow(
     outputSchema: AutocompleteOutputSchema,
   },
   async (input) => {
-    const { listing, step, brandId, modelId } = input;
+    const { listing, step, brandId, modelId, countryId, year, condition } = input;
     let context = {};
 
     // Fetch additional context from Firebase based on the current step and listing data
-    if (step === 1 && brandId && modelId) {
+    if (step === 1 && brandId && modelId && countryId) {
         const brandDocRef = doc(db, "brands", brandId);
         const modelDocRef = doc(db, "models", modelId);
-        const [brandDoc, modelDoc] = await Promise.all([
+        const countryDocRef = doc(db, "countries", countryId);
+        
+        const [brandDoc, modelDoc, countryDoc] = await Promise.all([
             getDoc(brandDocRef),
-            getDoc(modelDocRef)
+            getDoc(modelDocRef),
+            getDoc(countryDocRef)
         ]);
+        
         context = {
             brand: brandDoc.data() as Brand,
             model: modelDoc.data() as Model,
+            country: countryDoc.data() as Country,
+            year,
+            condition,
         };
     } else if (step === 2 && listing.vehicleTypeId) {
+        const { getDocs, query, collection, where } = await import('firebase/firestore');
         const featuresQuery = query(collection(db, "vehicleFeatures"), where("applicableVehicleTypeIds", "array-contains", listing.vehicleTypeId));
         const featuresSnapshot = await getDocs(featuresQuery);
-        const applicableFeatures = featuresSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as VehicleFeature));
+        const applicableFeatures = featuresSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
         context = { applicableFeatures };
     }
 

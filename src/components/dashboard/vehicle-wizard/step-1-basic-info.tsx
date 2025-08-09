@@ -205,7 +205,15 @@ export function Step1BasicInfo() {
     };
     
     const handleAutocomplete = async () => {
-        const { brandId, modelId } = form.getValues();
+        const { brandId, modelId, year, condition, countryId } = form.getValues();
+        if (!brandId || !modelId || !year || !countryId || !condition) {
+            toast({
+                variant: 'destructive',
+                title: 'Información Incompleta',
+                description: 'Por favor, selecciona país, marca, modelo, año y condición antes de autocompletar.',
+            });
+            return;
+        }
         setIsAutocompleting(true);
         try {
             const currentData = { ...listing, ...form.getValues() };
@@ -213,12 +221,15 @@ export function Step1BasicInfo() {
                 step: 1,
                 listing: currentData,
                 brandId: brandId,
-                modelId: modelId
+                modelId: modelId,
+                year: year,
+                condition: condition,
+                countryId: countryId,
             });
 
-            if (result.title) form.setValue('title', result.title, { shouldDirty: true });
-            if (result.sellerDescription) form.setValue('sellerDescription', result.sellerDescription, { shouldDirty: true });
-            if (result.price) form.setValue('price', result.price, { shouldDirty: true });
+            if (result.title) form.setValue('title', result.title, { shouldDirty: true, shouldValidate: true });
+            if (result.sellerDescription) form.setValue('sellerDescription', result.sellerDescription, { shouldDirty: true, shouldValidate: true });
+            if (result.price) form.setValue('price', result.price, { shouldDirty: true, shouldValidate: true });
 
             toast({
                 title: "Campos Autocompletados",
