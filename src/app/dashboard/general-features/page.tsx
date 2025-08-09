@@ -60,7 +60,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge, Palette, Cog, Calendar, Users, Fuel, Car, Wrench, MapPin, Sparkles, Wind, Thermometer, Speaker, type LucideIcon, icons as lucideIcons, GaugeCircle, Paintbrush, Settings, UsersRound, CarFront, CarTaxiFront, Truck, Bike, Ship, Plane, AirVent, Sun, Moon, Snowflake, Battery, BatteryCharging, Bluetooth, Usb, Siren, Key, Lock, Unlock, Shield, ShieldCheck, Camera, Video, Volume2, Mic, Radio, Eye } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge, Palette, Cog, Calendar, Users, Fuel, Car, Wrench, MapPin, Sparkles, Wind, Thermometer, Speaker, type LucideIcon, icons as lucideIcons, GaugeCircle, Paintbrush, Settings, UsersRound, CarFront, CarTaxiFront, Truck, Bike, Ship, Plane, AirVent, Sun, Moon, Snowflake, Battery, BatteryCharging, Bluetooth, Usb, Siren, Key, Lock, Shield, ShieldCheck, Camera, Video, Volume2, Mic, Radio, Eye } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -584,7 +584,7 @@ export default function GeneralFeaturesPage() {
   
   const sortedAndFilteredFeatures = useMemo(() => {
     return features
-      .filter(feature => !nameFilter || feature.name.toLowerCase() === nameFilter.toLowerCase())
+      .filter(feature => !nameFilter || feature.name.toLowerCase().includes(nameFilter.toLowerCase()))
       .sort((a, b) => (a.order || 999) - (b.order || 999));
   }, [features, nameFilter]);
 
@@ -709,14 +709,15 @@ export default function GeneralFeaturesPage() {
                 <CardTitle>Lista de Características</CardTitle>
                 <CardDescription>Una lista de todas las características de vehículo definidas.</CardDescription>
             </div>
-             <Combobox
-                options={featureNames}
-                value={nameFilter}
-                onChange={setNameFilter}
-                placeholder="Filtrar por nombre..."
-                searchPlaceholder="Buscar nombre..."
-                emptyMessage="No se encontró el nombre."
-            />
+            <div className="flex items-center gap-2">
+                 <Input
+                    placeholder="Filtrar por nombre..."
+                    value={nameFilter}
+                    onChange={(e) => setNameFilter(e.target.value)}
+                    className="max-w-sm"
+                />
+                {nameFilter && <Button variant="ghost" size="icon" onClick={() => setNameFilter("")}><X className="h-4 w-4"/></Button>}
+            </div>
           </div>
         </CardHeader>
         <CardContent>
