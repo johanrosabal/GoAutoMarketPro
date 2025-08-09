@@ -341,7 +341,7 @@ export default function AdditionalFeaturesPage() {
                 features.map(feature => (
                   <TableRow key={feature.id} id={`feature-row-${feature.id}`}>
                     <TableCell className="font-medium">{feature.name}</TableCell>
-                    <TableCell>{feature.options.length}</TableCell>
+                    <TableCell>{feature.options?.length || 0}</TableCell>
                     <TableCell className="max-w-xs truncate">
                         {feature.applicableVehicleTypeIds.map(id => vehicleTypesMap.get(id)).join(', ')}
                     </TableCell>
@@ -428,9 +428,9 @@ export default function AdditionalFeaturesPage() {
                     <Separator className="my-2"/>
                     <h4 className="font-medium text-sm mb-2">Opciones</h4>
                     <ul className="list-disc pl-5 text-sm space-y-1">
-                      {selectedFeature.options.map((option, index) => (
+                      {selectedFeature.options?.map((option, index) => (
                          <li key={index}>{option.value}</li>
-                      ))}
+                      )) || <li>No hay opciones</li>}
                     </ul>
                   </div>
 

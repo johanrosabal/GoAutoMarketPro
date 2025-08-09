@@ -96,7 +96,9 @@ const featureFormSchema = z.object({
     if ((data.fieldType.startsWith('SELECT') || data.fieldType === 'RADIO') && data.optionGroups) {
         const allOptions = data.optionGroups.flatMap(g => g.options.map(o => o.value.trim().toLowerCase())).filter(Boolean);
         const uniqueOptions = new Set(allOptions);
-        return allOptions.length === uniqueOptions.size;
+        if (allOptions.length !== uniqueOptions.size) {
+            return false;
+        }
     }
     return true;
 }, {
@@ -860,3 +862,4 @@ export default function GeneralFeaturesPage() {
     </div>
   );
 }
+
