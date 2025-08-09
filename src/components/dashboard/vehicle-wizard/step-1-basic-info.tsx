@@ -134,7 +134,7 @@ export function Step1BasicInfo() {
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];
         const start = selectedModel.startYear;
-        const end = selectedModel.endYear || new Date().getFullYear() + 1;
+        const end = selectedModel.endYear || new Date().getFullYear();
         const years = [];
         for (let i = end; i >= start; i--) {
             years.push({ value: i.toString(), label: i.toString() });
@@ -304,30 +304,50 @@ export function Step1BasicInfo() {
                         )}
                     />
                 </div>
-
-                 <FormField
-                    control={form.control}
-                    name="price"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Precio ({selectedCountry?.currencySymbol || 'Moneda Local'})</FormLabel>
-                            <FormControl>
-                                <Input 
-                                    type="text" 
-                                    placeholder="Ej: 12,500,000.00" 
-                                    {...field}
-                                    value={field.value ? formatCurrencyInput(String(field.value)) : ""}
-                                    onChange={(e) => {
-                                        const formattedValue = formatCurrencyInput(e.target.value);
-                                        field.onChange(formattedValue);
-                                    }}
-                                    disabled={!selectedCountryId}
-                                />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
+                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    <FormField
+                        control={form.control}
+                        name="price"
+                        render={({ field }) => (
+                            <FormItem className="md:col-span-2">
+                                <FormLabel>Precio ({selectedCountry?.currencySymbol || 'Moneda Local'})</FormLabel>
+                                <FormControl>
+                                    <Input 
+                                        type="text" 
+                                        placeholder="Ej: 12,500,000.00" 
+                                        {...field}
+                                        value={field.value ? formatCurrencyInput(String(field.value)) : ""}
+                                        onChange={(e) => {
+                                            const formattedValue = formatCurrencyInput(e.target.value);
+                                            field.onChange(formattedValue);
+                                        }}
+                                        disabled={!selectedCountryId}
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="negotiable"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-3 h-10">
+                                <FormControl>
+                                    <Checkbox
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                    />
+                                </FormControl>
+                                <div className="space-y-1 leading-none">
+                                    <FormLabel>
+                                        Precio es Negociable
+                                    </FormLabel>
+                                </div>
+                            </FormItem>
+                        )}
+                    />
+                 </div>
 
                 <FormField
                     control={form.control}
@@ -437,25 +457,6 @@ export function Step1BasicInfo() {
                 </div>
                 
 
-                <FormField
-                    control={form.control}
-                    name="negotiable"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-3">
-                            <FormControl>
-                                <Checkbox
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                                />
-                            </FormControl>
-                            <div className="space-y-1 leading-none">
-                                <FormLabel>
-                                    Precio es Negociable
-                                </FormLabel>
-                            </div>
-                        </FormItem>
-                    )}
-                />
                  <div className="flex justify-end pt-4">
                     <Button type="submit">Siguiente: Características</Button>
                 </div>
