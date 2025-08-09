@@ -13,7 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from "@/component
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GalleryView } from "@/lib/types";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { UploadCloud, Trash2 } from "lucide-react";
+import { UploadCloud, Trash2, Bot } from "lucide-react";
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
 
@@ -119,7 +119,7 @@ const ImageUploader = memo(({ view, control, name }: ImageUploaderProps) => {
 ImageUploader.displayName = "ImageUploader";
 
 export function Step4Gallery() {
-    const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
+    const { listing, prevStep, nextStep, updateListing, showAutocomplete } = useVehicleWizard();
     const [requiredViews, setRequiredViews] = useState<GalleryView[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -202,6 +202,14 @@ export function Step4Gallery() {
     return (
          <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                 {showAutocomplete && (
+                    <div className="flex justify-end">
+                        <Button type="button" variant="outline">
+                            <Bot className="mr-2 h-4 w-4" />
+                            Autocompletar
+                        </Button>
+                    </div>
+                )}
                 {requiredViews.length === 0 ? (
                     <p className="text-center text-muted-foreground py-10">No hay vistas de galería requeridas para este tipo de vehículo.</p>
                 ) : (

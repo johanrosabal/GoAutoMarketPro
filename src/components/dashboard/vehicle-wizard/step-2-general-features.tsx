@@ -13,6 +13,7 @@ import { Form, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { VehicleFeature } from "@/lib/types";
 import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
+import { Bot } from "lucide-react";
 
 const featuresSchema = z.object({
   generalFeatures: z.record(z.any()),
@@ -21,7 +22,7 @@ const featuresSchema = z.object({
 type FeaturesFormValues = z.infer<typeof featuresSchema>;
 
 export function Step2GeneralFeatures() {
-    const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
+    const { listing, prevStep, nextStep, updateListing, showAutocomplete } = useVehicleWizard();
     const [generalFeatures, setGeneralFeatures] = useState<VehicleFeature[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -90,6 +91,14 @@ export function Step2GeneralFeatures() {
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                {showAutocomplete && (
+                    <div className="flex justify-end">
+                        <Button type="button" variant="outline">
+                            <Bot className="mr-2 h-4 w-4" />
+                            Autocompletar
+                        </Button>
+                    </div>
+                )}
                 <div>
                     <h3 className="text-xl font-semibold mb-4">Características Generales</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

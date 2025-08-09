@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { AdditionalFeature, FeatureCategory } from "@/lib/types";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Bot } from "lucide-react";
 
 const featuresSchema = z.object({
   additionalFeatureIds: z.array(z.string()),
@@ -22,7 +23,7 @@ const featuresSchema = z.object({
 type FeaturesFormValues = z.infer<typeof featuresSchema>;
 
 export function Step3AdditionalFeatures() {
-    const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
+    const { listing, prevStep, nextStep, updateListing, showAutocomplete } = useVehicleWizard();
     const [allAdditionalFeatures, setAllAdditionalFeatures] = useState<AdditionalFeature[]>([]);
     const [featureCategories, setFeatureCategories] = useState<FeatureCategory[]>([]);
     const [loading, setLoading] = useState(true);
@@ -44,16 +45,25 @@ export function Step3AdditionalFeatures() {
     }, []);
 
     useEffect(() => {
-        setLoading(true);
         const categoriesQuery = query(collection(db, "featureCategories"), where("disabled", "!=", true));
         const additionalFeaturesQuery = query(collection(db, "additionalFeatures"), where("disabled", "!=", true));
+
+        let catLoaded = false;
+        let featLoaded = false;
+
+        const checkLoadingDone = () => {
+            if (catLoaded && featLoaded) {
+                setLoading(false);
+            }
+        }
 
         const unsubCategories = onSnapshot(categoriesQuery, (snapshot) => {
             const cats = snapshot.docs.map(
               (doc) => ({ ...doc.data(), id: doc.id } as FeatureCategory)
             );
             setFeatureCategories(cats);
-            setLoading(false);
+            catLoaded = true;
+            checkLoadingDone();
         });
 
         const unsubAdditional = onSnapshot(additionalFeaturesQuery, (snapshot) => {
@@ -61,7 +71,8 @@ export function Step3AdditionalFeatures() {
                 (doc) => ({ ...doc.data(), id: doc.id } as AdditionalFeature)
             );
             setAllAdditionalFeatures(features);
-            setLoading(false);
+            featLoaded = true;
+            checkLoadingDone();
         });
         
         return () => {
@@ -106,6 +117,14 @@ export function Step3AdditionalFeatures() {
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                 {showAutocomplete && (
+                    <div className="flex justify-end">
+                        <Button type="button" variant="outline">
+                            <Bot className="mr-2 h-4 w-4" />
+                            Autocompletar
+                        </Button>
+                    </div>
+                )}
                 <div>
                      <h3 className="text-xl font-semibold mb-4">Características Adicionales</h3>
                       <Accordion type="multiple" className="w-full">

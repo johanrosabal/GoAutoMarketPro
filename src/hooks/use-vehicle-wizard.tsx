@@ -1,12 +1,14 @@
 
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, ReactNode, Dispatch, SetStateAction } from 'react';
 import type { NewVehicleListing } from '@/lib/types';
 
 interface VehicleWizardContextType {
     currentStep: number;
     listing: Partial<NewVehicleListing>;
+    showAutocomplete: boolean;
+    setShowAutocomplete: Dispatch<SetStateAction<boolean>>;
     nextStep: () => void;
     prevStep: () => void;
     goToStep: (step: number) => void;
@@ -44,6 +46,7 @@ const initialState: Partial<NewVehicleListing> = {
 export function VehicleWizardProvider({ children }: { children: ReactNode }) {
     const [currentStep, setCurrentStep] = useState(1);
     const [listing, setListing] = useState<Partial<NewVehicleListing>>(initialState);
+    const [showAutocomplete, setShowAutocomplete] = useState(false);
 
     const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 5));
     const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
@@ -56,10 +59,11 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
     const resetWizard = () => {
         setCurrentStep(1);
         setListing(initialState);
+        setShowAutocomplete(false);
     };
 
     return (
-        <VehicleWizardContext.Provider value={{ currentStep, listing, nextStep, prevStep, goToStep, updateListing, resetWizard }}>
+        <VehicleWizardContext.Provider value={{ currentStep, listing, showAutocomplete, setShowAutocomplete, nextStep, prevStep, goToStep, updateListing, resetWizard }}>
             {children}
         </VehicleWizardContext.Provider>
     );

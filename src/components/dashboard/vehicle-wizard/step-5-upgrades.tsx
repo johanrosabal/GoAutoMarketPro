@@ -17,6 +17,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { Checkbox } from "@/components/ui/checkbox";
 import { AnimatedBadge } from "@/components/ui/animated-badge";
 import { Separator } from "@/components/ui/separator";
+import { Bot } from "lucide-react";
 
 const upgradesSchema = z.object({
   subscriptionPlanId: z.string().min(1, "Debes seleccionar un plan de suscripción."),
@@ -30,7 +31,7 @@ const formatCurrency = (amount: number) => {
 };
 
 export function Step5Upgrades() {
-    const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
+    const { listing, prevStep, nextStep, updateListing, showAutocomplete } = useVehicleWizard();
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [tags, setTags] = useState<SpecialTag[]>([]);
     const [loading, setLoading] = useState(true);
@@ -108,6 +109,14 @@ export function Step5Upgrades() {
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                 {showAutocomplete && (
+                    <div className="flex justify-end">
+                        <Button type="button" variant="outline">
+                            <Bot className="mr-2 h-4 w-4" />
+                            Autocompletar
+                        </Button>
+                    </div>
+                )}
                 <div>
                     <h3 className="text-xl font-semibold mb-4">Plan de Suscripción</h3>
                      <FormField

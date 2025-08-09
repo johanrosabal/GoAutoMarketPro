@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { generateTitle, GenerateTitleInput } from "@/ai/flows/generate-title-flow";
-import { Sparkles, Loader2 } from "lucide-react";
+import { Sparkles, Loader2, Bot } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const basicInfoSchema = z.object({
@@ -60,7 +60,7 @@ const formatCurrencyInput = (value: string): string => {
 };
 
 export function Step1BasicInfo() {
-    const { listing, updateListing, nextStep } = useVehicleWizard();
+    const { listing, updateListing, nextStep, showAutocomplete } = useVehicleWizard();
     const [countries, setCountries] = useState<Country[]>([]);
     const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
     const [brands, setBrands] = useState<Brand[]>([]);
@@ -210,6 +210,14 @@ export function Step1BasicInfo() {
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                {showAutocomplete && (
+                    <div className="flex justify-end">
+                        <Button type="button" variant="outline">
+                            <Bot className="mr-2 h-4 w-4" />
+                            Autocompletar
+                        </Button>
+                    </div>
+                )}
                  <FormField
                     control={form.control}
                     name="countryId"
@@ -221,10 +229,10 @@ export function Step1BasicInfo() {
                                 value={field.value}
                                 onChange={(value) => {
                                     field.onChange(value);
-                                    form.setValue("brandId", "");
-                                    form.setValue("modelId", "");
-                                    form.setValue("year", undefined);
-                                    form.setValue("vehicleTypeId", "");
+                                    form.setValue("brandId", "", { shouldValidate: false });
+                                    form.setValue("modelId", "", { shouldValidate: false });
+                                    form.setValue("year", undefined, { shouldValidate: false });
+                                    form.setValue("vehicleTypeId", "", { shouldValidate: false });
                                 }}
                                 placeholder="Selecciona un país..."
                                 searchPlaceholder="Buscar país..."
@@ -247,9 +255,9 @@ export function Step1BasicInfo() {
                                     value={field.value}
                                     onChange={(value) => {
                                         field.onChange(value);
-                                        form.setValue("modelId", "");
-                                        form.setValue("year", undefined);
-                                        form.setValue("vehicleTypeId", "");
+                                        form.setValue("modelId", "", { shouldValidate: false });
+                                        form.setValue("year", undefined, { shouldValidate: false });
+                                        form.setValue("vehicleTypeId", "", { shouldValidate: false });
                                     }}
                                     placeholder="Selecciona una marca..."
                                     searchPlaceholder="Buscar marca..."
@@ -271,7 +279,7 @@ export function Step1BasicInfo() {
                                     value={field.value}
                                     onChange={(value) => {
                                         field.onChange(value);
-                                        form.setValue("year", undefined);
+                                        form.setValue("year", undefined, { shouldValidate: false });
                                     }}
                                     placeholder="Selecciona un modelo..."
                                     searchPlaceholder="Buscar modelo..."

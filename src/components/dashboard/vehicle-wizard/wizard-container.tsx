@@ -1,6 +1,8 @@
 
 "use client";
 
+import React from "react";
+import { useSearchParams } from 'next/navigation';
 import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Step1BasicInfo } from "./step-1-basic-info";
@@ -17,8 +19,18 @@ const steps = [
     { id: 5, title: "Plan y Mejoras", description: "Elige un plan de suscripción y etiquetas especiales.", component: Step5Upgrades },
 ];
 
-export function WizardContainer() {
-    const { currentStep } = useVehicleWizard();
+function WizardContainerInternal() {
+    const { currentStep, setShowAutocomplete } = useVehicleWizard();
+    const searchParams = useSearchParams();
+
+    React.useEffect(() => {
+        if (searchParams.get('autocomplete') === 'true') {
+            setShowAutocomplete(true);
+        } else {
+            setShowAutocomplete(false);
+        }
+    }, [searchParams, setShowAutocomplete]);
+
     const activeStepConfig = steps.find(s => s.id === currentStep);
     
     // Fallback to the first step if the current step is not found
@@ -58,4 +70,12 @@ export function WizardContainer() {
             </div>
         </div>
     );
+}
+
+export function WizardContainer() {
+    return (
+        <React.Suspense fallback={<div>Cargando...</div>}>
+            <WizardContainerInternal />
+        </React.Suspense>
+    )
 }
