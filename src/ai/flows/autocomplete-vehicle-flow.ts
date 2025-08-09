@@ -7,13 +7,6 @@
 import { ai } from '@/ai/genkit';
 import { NewVehicleListing } from '@/lib/types';
 import { z } from 'zod';
-import { handlebars } from 'genkit/handlebars';
-
-// Register a Handlebars helper to stringify JSON.
-// This makes it available for use in the prompt template.
-handlebars.registerHelper('jsonStringify', (context) => {
-    return JSON.stringify(context, null, 2);
-});
 
 const AutocompleteInputSchema = z.object({
   step: z.number().describe('The current step of the wizard.'),
@@ -31,7 +24,10 @@ export async function autocompleteVehicleStep(input: AutocompleteInput): Promise
 
 const autocompletePrompt = ai.definePrompt({
   name: 'autocompleteVehiclePrompt',
-  input: { schema: AutocompleteInputSchema },
+  input: { schema: z.object({
+    step: AutocompleteInputSchema.shape.step,
+    listingJson: z.string().describe('The current state of the vehicle listing as a JSON string.'),
+  })},
   output: { schema: AutocompleteOutputSchema },
   prompt: `
     You are an expert car seller assistant. Your task is to autocomplete the fields for a vehicle listing form based on the provided step and existing listing data.
@@ -40,7 +36,7 @@ const autocompletePrompt = ai.definePrompt({
     Current Step: {{{step}}}
     Existing Listing Data:
     \`\`\`json
-    {{{jsonStringify listing}}}
+    {{{listingJson}}}
     \`\`\`
 
     - If step is 1 (Basic Info): Given Brand, Model, Year, and Condition, suggest a compelling 'title', a realistic 'price' (as a number), and a descriptive 'sellerDescription'. If country is 'Costa Rica', the currency should be in Colones (e.g., 15,000,000). For other countries, use USD.
@@ -60,7 +56,8 @@ const autocompleteVehicleFlow = ai.defineFlow(
     outputSchema: AutocompleteOutputSchema,
   },
   async (input) => {
-    const { output } = await autocompletePrompt(input);
+    const listingJson = JSON.stringify(input.listing, null, 2);
+    const { output } = await autocompletePrompt({ step: input.step, listingJson });
     return output!;
   }
 );
