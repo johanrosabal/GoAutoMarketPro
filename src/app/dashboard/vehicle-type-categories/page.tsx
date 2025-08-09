@@ -84,6 +84,7 @@ export default function VehicleTypeCategoriesPage() {
   const [loading, setLoading] = useState(true);
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<VehicleTypeCategory | null>(null);
+  const [nameFilter, setNameFilter] = useState("");
   const { toast } = useToast();
 
   const form = useForm<CategoryFormValues>({
@@ -125,7 +126,7 @@ export default function VehicleTypeCategoriesPage() {
     setIsFormDialogOpen(true);
   };
   
-  const { parentCategories, subCategoriesByParent } = useMemo(() => {
+  const { subCategoriesByParent, filteredParentCategories } = useMemo(() => {
     const parentCategories = categories.filter(c => !c.parentId);
     const subCategoriesByParent = new Map<string, VehicleTypeCategory[]>();
     categories.forEach(c => {
@@ -135,8 +136,22 @@ export default function VehicleTypeCategoriesPage() {
             subCategoriesByParent.set(c.parentId, subs);
         }
     });
-    return { parentCategories, subCategoriesByParent };
-  }, [categories]);
+
+    if (!nameFilter) {
+      return { parentCategories, subCategoriesByParent };
+    }
+
+    const lowercasedFilter = nameFilter.toLowerCase();
+    const filteredParentCategories = parentCategories.filter(p => {
+        if (p.name.toLowerCase().includes(lowercasedFilter)) {
+            return true;
+        }
+        const children = subCategoriesByParent.get(p.id) || [];
+        return children.some(child => child.name.toLowerCase().includes(lowercasedFilter));
+    });
+
+    return { parentCategories, subCategoriesByParent, filteredParentCategories };
+  }, [categories, nameFilter]);
 
   async function onSubmit(data: CategoryFormValues) {
     const isEditing = !!selectedCategory;
@@ -241,7 +256,7 @@ export default function VehicleTypeCategoriesPage() {
                                     </FormControl>
                                     <SelectContent>
                                         <SelectItem value="none">Ninguna (Categoría Principal)</SelectItem>
-                                        {parentCategories.map((cat) => (
+                                        {categories.filter(c => !c.parentId).map((cat) => (
                                              <SelectItem key={cat.id} value={cat.id} disabled={selectedCategory?.id === cat.id}>
                                                 {cat.name}
                                             </SelectItem>
@@ -278,8 +293,18 @@ export default function VehicleTypeCategoriesPage() {
 
       <Card id="category-list-card" className="w-full">
         <CardHeader>
-            <CardTitle>Jerarquía de Categorías</CardTitle>
-            <CardDescription>Una lista de todas las categorías y sus subcategorías.</CardDescription>
+           <div className="flex justify-between items-center">
+             <div>
+                <CardTitle>Jerarquía de Categorías</CardTitle>
+                <CardDescription>Una lista de todas las categorías y sus subcategorías.</CardDescription>
+             </div>
+             <Input 
+                placeholder="Filtrar por nombre..."
+                value={nameFilter}
+                onChange={(e) => setNameFilter(e.target.value)}
+                className="max-w-sm"
+             />
+           </div>
         </CardHeader>
         <CardContent>
             {loading ? (
@@ -288,13 +313,13 @@ export default function VehicleTypeCategoriesPage() {
                     <Skeleton className="h-12 w-full" />
                     <Skeleton className="h-12 w-full" />
                 </div>
-            ) : parentCategories.length === 0 ? (
+            ) : filteredParentCategories.length === 0 ? (
                 <p className="text-center text-muted-foreground py-10">
-                  No hay categorías definidas.
+                  No se encontraron categorías que coincidan con el filtro.
                 </p>
             ) : (
-                <Accordion type="multiple" className="w-full">
-                    {parentCategories.map((category) => {
+                <Accordion type="multiple" className="w-full" defaultValue={nameFilter ? filteredParentCategories.map(c => c.id) : undefined}>
+                    {filteredParentCategories.map((category) => {
                         const subCategories = subCategoriesByParent.get(category.id) || [];
                         return (
                         <AccordionItem value={category.id} key={category.id}>
