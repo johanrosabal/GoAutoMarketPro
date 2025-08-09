@@ -33,25 +33,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import type { Country, Brand } from "@/lib/types";
 
-
-interface Country {
-    id: string;
-    commonName: string;
-    officialName: string;
-    region: string;
-    isoCodeNumeric: string;
-    isoCodeAlpha2: string;
-    currencyName: string;
-    currencySymbol: string;
-    mainLanguage: string;
-    disabled?: boolean;
-}
-
-interface Brand {
-    id: string;
-    countryId: string;
-}
 
 const countryFormSchema = z.object({
   commonName: z.string().min(1, "El nombre común es requerido."),
@@ -62,6 +45,7 @@ const countryFormSchema = z.object({
   currencyName: z.string().min(1, "El nombre de la moneda es requerido."),
   currencySymbol: z.string().min(1, "El símbolo de la moneda es requerido."),
   mainLanguage: z.string().min(1, "El idioma principal es requerido."),
+  vatRate: z.coerce.number({invalid_type_error: "Debe ser un número."}).nonnegative("El impuesto no puede ser negativo.").optional().default(0),
   disabled: z.boolean().optional().default(false),
 });
 
@@ -76,17 +60,17 @@ interface CountryFormProps {
 
 const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: CountryFormProps) => (
     <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 max-h-[70vh] overflow-y-auto pr-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <FormField control={form.control} name="commonName" render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="lg:col-span-2">
                         <FormLabel>Nombre Común</FormLabel>
                         <FormControl><Input {...field} /></FormControl>
                         <FormMessage />
                     </FormItem>
                 )} />
-                <FormField control={form.control} name="officialName" render={({ field }) => (
-                    <FormItem>
+                 <FormField control={form.control} name="officialName" render={({ field }) => (
+                    <FormItem className="lg:col-span-3">
                         <FormLabel>Nombre Oficial</FormLabel>
                         <FormControl><Input {...field} /></FormControl>
                         <FormMessage />
@@ -106,6 +90,13 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                         <FormMessage />
                     </FormItem>
                 )} />
+                <FormField control={form.control} name="vatRate" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Impuesto al Valor Agregado (%)</FormLabel>
+                        <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
                 <FormField control={form.control} name="isoCodeAlpha2" render={({ field }) => (
                     <FormItem>
                         <FormLabel>ISO Alpha-2</FormLabel>
@@ -120,7 +111,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                         <FormMessage />
                     </FormItem>
                 )} />
-                <FormField control={form.control} name="currencyName" render={({ field }) => (
+                 <FormField control={form.control} name="currencyName" render={({ field }) => (
                     <FormItem>
                         <FormLabel>Nombre de la Moneda</FormLabel>
                         <FormControl><Input {...field} /></FormControl>
@@ -168,6 +159,7 @@ export default function CountriesPage() {
       currencyName: "",
       currencySymbol: "",
       mainLanguage: "",
+      vatRate: 0,
       disabled: false,
     },
   });
@@ -221,6 +213,7 @@ export default function CountriesPage() {
               currencyName: "",
               currencySymbol: "",
               mainLanguage: "",
+              vatRate: 0,
               disabled: false,
           });
       }
@@ -231,7 +224,7 @@ export default function CountriesPage() {
       const headers = [
         "commonName", "officialName", "region", 
         "isoCodeNumeric", "isoCodeAlpha2", "currencyName", 
-        "currencySymbol", "mainLanguage"
+        "currencySymbol", "mainLanguage", "vatRate"
       ];
       
       const rows = countries.map(country => 
@@ -243,7 +236,8 @@ export default function CountriesPage() {
           country.isoCodeAlpha2,
           `"${country.currencyName.replace(/"/g, '""')}"`,
           `"${country.currencySymbol.replace(/"/g, '""')}"`,
-          `"${country.mainLanguage.replace(/"/g, '""')}"`
+          `"${country.mainLanguage.replace(/"/g, '""')}"`,
+          country.vatRate || 0
         ].join(',')
       );
 
@@ -289,17 +283,16 @@ export default function CountriesPage() {
                  return;
             }
 
-            // Strict mapping from CSV columns to Firestore fields
             const fieldMapping: (keyof Omit<Country, 'id' | 'disabled'>)[] = [
                 'commonName', 'officialName', 'region', 'isoCodeNumeric', 
-                'isoCodeAlpha2', 'currencyName', 'currencySymbol', 'mainLanguage'
+                'isoCodeAlpha2', 'currencyName', 'currencySymbol', 'mainLanguage', 'vatRate'
             ];
             
             const importedData = lines.map((line) => {
                 const values = line.split(',').map(v => v.trim().replace(/"/g, ''));
                 const countryObject = fieldMapping.reduce((obj, fieldName, index) => {
                     if (values[index] !== undefined) {
-                        (obj as any)[fieldName] = values[index];
+                        (obj as any)[fieldName] = fieldName === 'vatRate' ? parseFloat(values[index]) : values[index];
                     }
                     return obj;
                 }, {} as Omit<Country, 'id' | 'disabled'>);
@@ -308,7 +301,6 @@ export default function CountriesPage() {
             
             const batch = writeBatch(db);
             importedData.forEach(countryData => {
-              // Validate data before adding to batch
               const validation = countryFormSchema.safeParse(countryData);
               if (validation.success) {
                   const docRef = doc(countriesCollectionRef);
@@ -527,7 +519,7 @@ export default function CountriesPage() {
                   <PlusCircle className="mr-2 h-4 w-4" /> Añadir País
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-xl">
+              <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
                   <DialogTitle>Añadir Nuevo País</DialogTitle>
                   <DialogDescription>Introduce los detalles para el nuevo país.</DialogDescription>
@@ -575,7 +567,7 @@ export default function CountriesPage() {
                 <TableHead>Región</TableHead>
                 <TableHead>Nº de Marcas</TableHead>
                 <TableHead>Moneda</TableHead>
-                <TableHead>Idioma</TableHead>
+                <TableHead>IVA (%)</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead>
                   <span className="sr-only">Acciones</span>
@@ -591,7 +583,7 @@ export default function CountriesPage() {
                       <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[80px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
-                      <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-[80px]" /></TableCell>
                       <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
                       <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                     </TableRow>
@@ -617,7 +609,7 @@ export default function CountriesPage() {
                            <span>{country.currencyName}</span>
                         </div>
                     </TableCell>
-                    <TableCell>{country.mainLanguage}</TableCell>
+                    <TableCell>{country.vatRate || 0}%</TableCell>
                     <TableCell>
                       <TooltipProvider>
                         <Tooltip>
@@ -690,7 +682,7 @@ export default function CountriesPage() {
       </Card>
 
       <Dialog open={isEditDialogOpen} onOpenChange={(isOpen) => { setIsEditDialogOpen(isOpen); if (!isOpen) setSelectedCountry(null); }}>
-        <DialogContent className="sm:max-w-xl">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Editar País</DialogTitle>
             <DialogDescription>Actualiza los detalles de {selectedCountry?.commonName}.</DialogDescription>
@@ -720,6 +712,9 @@ export default function CountriesPage() {
 
                 <p className="font-medium text-muted-foreground">Símbolo de la Moneda</p>
                 <p>{selectedCountry.currencySymbol}</p>
+
+                 <p className="font-medium text-muted-foreground">IVA</p>
+                <p>{selectedCountry.vatRate || 0}%</p>
 
                 <p className="font-medium text-muted-foreground">ISO Alpha-2</p>
                 <p>{selectedCountry.isoCodeAlpha2}</p>

@@ -172,6 +172,7 @@ Firebase is at the core of the backend functionality.
 | `currencyName`   | string               | The name of the primary currency (e.g., "Colón Costarricense").       |
 | `currencySymbol` | string               | The symbol for the currency (e.g., "₡").                              |
 | `mainLanguage`   | string               | The primary language spoken (e.g., "Español").                        |
+| `vatRate`        | number (optional)    | The Value Added Tax (VAT) rate as a percentage (e.g., 13 for 13%).    |
 | `disabled`       | boolean (optional)   | If `true`, the country is considered inactive in the application.     |
 
   **`locations` collection**

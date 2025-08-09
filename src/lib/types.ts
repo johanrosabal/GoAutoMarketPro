@@ -39,8 +39,14 @@ export interface Model {
 export interface Country {
   id: string;
   commonName: string;
-  currencySymbol?: string;
-  currencyName?: string;
+  officialName: string;
+  region: string;
+  isoCodeNumeric: string;
+  isoCodeAlpha2: string;
+  currencyName: string;
+  currencySymbol: string;
+  mainLanguage: string;
+  vatRate?: number;
   disabled?: boolean;
 }
 
