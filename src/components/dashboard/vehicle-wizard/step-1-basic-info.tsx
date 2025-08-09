@@ -288,8 +288,11 @@ export function Step1BasicInfo() {
                                     options={yearOptions}
                                     value={field.value?.toString()}
                                     onChange={(value) => {
-                                        const numValue = parseInt(value, 10);
-                                        field.onChange(isNaN(numValue) ? undefined : numValue);
+                                        if (value === "") {
+                                            field.onChange(undefined);
+                                        } else {
+                                            field.onChange(parseInt(value, 10));
+                                        }
                                     }}
                                     placeholder="Seleccionar Marca y Modelo"
                                     searchPlaceholder="Buscar año..."
