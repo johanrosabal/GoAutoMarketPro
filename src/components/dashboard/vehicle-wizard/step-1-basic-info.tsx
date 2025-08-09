@@ -153,7 +153,7 @@ export function Step1BasicInfo() {
     useEffect(() => {
         if (selectedModel) {
             if(selectedModel.vehicleTypeId !== form.getValues('vehicleTypeId')) {
-                form.setValue("vehicleTypeId", selectedModel.vehicleTypeId, { shouldValidate: true });
+                form.setValue("vehicleTypeId", selectedModel.vehicleTypeId);
             }
         }
     }, [selectedModel, form]);
@@ -221,6 +221,10 @@ export function Step1BasicInfo() {
                                 value={field.value}
                                 onChange={(value) => {
                                     field.onChange(value);
+                                    form.setValue("brandId", "");
+                                    form.setValue("modelId", "");
+                                    form.setValue("year", undefined);
+                                    form.setValue("vehicleTypeId", "");
                                 }}
                                 placeholder="Selecciona un país..."
                                 searchPlaceholder="Buscar país..."
@@ -243,9 +247,9 @@ export function Step1BasicInfo() {
                                     value={field.value}
                                     onChange={(value) => {
                                         field.onChange(value);
-                                        form.setValue("modelId", "", { shouldValidate: true });
-                                        form.setValue("year", undefined, { shouldValidate: true });
-                                        form.setValue("vehicleTypeId", "", { shouldValidate: true });
+                                        form.setValue("modelId", "");
+                                        form.setValue("year", undefined);
+                                        form.setValue("vehicleTypeId", "");
                                     }}
                                     placeholder="Selecciona una marca..."
                                     searchPlaceholder="Buscar marca..."
@@ -267,7 +271,7 @@ export function Step1BasicInfo() {
                                     value={field.value}
                                     onChange={(value) => {
                                         field.onChange(value);
-                                        form.setValue("year", undefined, { shouldValidate: true });
+                                        form.setValue("year", undefined);
                                     }}
                                     placeholder="Selecciona un modelo..."
                                     searchPlaceholder="Buscar modelo..."
