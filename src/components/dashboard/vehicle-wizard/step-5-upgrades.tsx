@@ -17,7 +17,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { Checkbox } from "@/components/ui/checkbox";
 import { AnimatedBadge } from "@/components/ui/animated-badge";
 import { Separator } from "@/components/ui/separator";
-import { Bot, Loader2 } from "lucide-react";
+import { Bot, Loader2, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { autocompleteVehicleStep } from "@/ai/flows/autocomplete-vehicle-flow";
 
@@ -33,7 +33,7 @@ const formatCurrency = (amount: number) => {
 };
 
 export function Step5Upgrades() {
-    const { listing, prevStep, nextStep, updateListing, showAutocomplete } = useVehicleWizard();
+    const { listing, prevStep, updateListing, showAutocomplete, saveListingAsDraft, isSaving } = useVehicleWizard();
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [tags, setTags] = useState<SpecialTag[]>([]);
     const [loading, setLoading] = useState(true);
@@ -124,11 +124,9 @@ export function Step5Upgrades() {
         }
     };
 
-    const onSubmit = (data: UpgradesFormValues) => {
-        updateListing(data);
-        // This would be the last step before summary/payment, so for now we can just log it
-        console.log("Final Listing Data:", { ...listing, ...data });
-        // nextStep(); 
+    const onSubmit = async (data: UpgradesFormValues) => {
+        await updateListing(data);
+        await saveListingAsDraft();
     };
 
     if (loading) {
@@ -244,11 +242,12 @@ export function Step5Upgrades() {
                 </div>
 
                 <div className="flex justify-between pt-4">
-                    <Button type="button" variant="outline" onClick={prevStep}>
+                    <Button type="button" variant="outline" onClick={prevStep} disabled={isSaving}>
                         Anterior: Galería
                     </Button>
-                    <Button type="submit">
-                        Siguiente: Resumen
+                    <Button type="submit" disabled={isSaving}>
+                        {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        Finalizar y Guardar Borrador
                     </Button>
                 </div>
             </form>

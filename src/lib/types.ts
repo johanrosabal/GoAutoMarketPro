@@ -1,5 +1,6 @@
 
 
+
 export type Listing = {
   id: string;
   type: "Vehículo" | "Repuesto" | "Servicio";
@@ -75,6 +76,29 @@ export interface GalleryView {
     disabled?: boolean;
 }
 
+export interface SubscriptionPlan {
+  id: string;
+  name: string;
+  price: number;
+  period: 'DIA' | 'SEMANA' | 'MES';
+  duration: number;
+  isDefault: boolean;
+  description: string;
+  features: { name: string; price: number }[];
+  applicableVehicleTypeIds: string[];
+  disabled?: boolean;
+}
+
+export interface SpecialTag {
+  id: string;
+  name: string;
+  price: number;
+  bgColor: string;
+  textColor: string;
+  animatedMessages: [string, string, string];
+  disabled?: boolean;
+}
+
 
 // Represents a vehicle listing being created
 export interface NewVehicleListing {
@@ -96,7 +120,7 @@ export interface NewVehicleListing {
     additionalFeatureIds: string[];
 
     // Step 3
-    gallery: Record<string, string>; // key: galleryViewId, value: imageUrl
+    gallery: Record<string, string | File>; // key: galleryViewId, value: imageUrl or File
 
     // Step 4
     subscriptionPlanId: string;
