@@ -300,47 +300,80 @@ export default function GallerySettingsPage() {
             ) : galleryViews.length === 0 ? (
                 <p className="text-sm text-center text-muted-foreground py-4">No hay vistas definidas. Añade una para empezar.</p>
             ) : (
-            <div className="flex flex-wrap gap-4">
-                {galleryViews.map(view => (
-                     <AlertDialog key={view.id}>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="outline" className="flex gap-2">
-                                    <span>{view.name}</span>
-                                    <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start">
-                                <DropdownMenuLabel>Acciones para {view.name}</DropdownMenuLabel>
-                                <DropdownMenuItem onClick={() => handleOpenFormDialog(view)}>
-                                    <Pencil className="mr-2 h-4 w-4" /> Editar
-                                </DropdownMenuItem>
-                                 <DropdownMenuItem onClick={() => handleToggleActive(view)}>
-                                    {view.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
-                                    {view.disabled ? 'Activar' : 'Desactivar'}
-                                </DropdownMenuItem>
-                                <AlertDialogTrigger asChild>
-                                    <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                        <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                                    </DropdownMenuItem>
-                                </AlertDialogTrigger>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Esta acción eliminará permanentemente la vista <span className="font-bold">{view.name}</span> y todas sus asignaciones.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteView(view.id)}>Continuar</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="w-[50px]">#</TableHead>
+                        <TableHead>Nombre</TableHead>
+                        <TableHead>Descripción</TableHead>
+                        <TableHead className="w-[80px]">Orden</TableHead>
+                        <TableHead className="w-[80px]">Estado</TableHead>
+                        <TableHead className="text-right w-[100px]">Acciones</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                {galleryViews.map((view, index) => (
+                     <TableRow key={view.id}>
+                        <TableCell>{index + 1}</TableCell>
+                        <TableCell className="font-medium">{view.name}</TableCell>
+                        <TableCell className="text-muted-foreground">{view.description}</TableCell>
+                        <TableCell className="text-center">{view.order}</TableCell>
+                        <TableCell>
+                             <TooltipProvider>
+                                <Tooltip>
+                                    <TooltipTrigger>
+                                    {view.disabled ? (
+                                        <Ban className="h-5 w-5 text-destructive" />
+                                    ) : (
+                                        <CheckCircle className="h-5 w-5 text-green-500" />
+                                    )}
+                                    </TooltipTrigger>
+                                    <TooltipContent><p>{view.disabled ? 'Inactiva' : 'Activa'}</p></TooltipContent>
+                                </Tooltip>
+                            </TooltipProvider>
+                        </TableCell>
+                        <TableCell className="text-right">
+                             <AlertDialog>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon">
+                                            <MoreHorizontal />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuLabel>Acciones para {view.name}</DropdownMenuLabel>
+                                        <DropdownMenuItem onClick={() => handleOpenFormDialog(view)}>
+                                            <Pencil className="mr-2 h-4 w-4" /> Editar
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleToggleActive(view)}>
+                                            {view.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
+                                            {view.disabled ? 'Activar' : 'Desactivar'}
+                                        </DropdownMenuItem>
+                                        <AlertDialogTrigger asChild>
+                                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                                            </DropdownMenuItem>
+                                        </AlertDialogTrigger>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                    Esta acción eliminará permanentemente la vista <span className="font-bold">{view.name}</span> y todas sus asignaciones.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => handleDeleteView(view.id)}>Continuar</AlertDialogAction>
+                                </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </TableCell>
+                     </TableRow>
                 ))}
-            </div>
+                </TableBody>
+            </Table>
             )}
          </CardContent>
       </Card>
@@ -352,7 +385,7 @@ export default function GallerySettingsPage() {
               <CardTitle>Asignación de Vistas a Tipos de Vehículo</CardTitle>
               <CardDescription>Marca las casillas para asignar una vista a un tipo de vehículo.</CardDescription>
             </div>
-            <div className="w-full max-w-xs">
+            <div className="w-full max-w-sm">
               <Combobox
                   options={vehicleTypes.filter(t => !t.disabled).map(t => ({value: t.id, label: t.name}))}
                   value={vehicleTypeFilter}
