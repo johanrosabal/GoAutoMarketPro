@@ -39,6 +39,10 @@ export function Step3AdditionalFeatures() {
     });
 
     useEffect(() => {
+        form.reset({ additionalFeatureIds: listing.additionalFeatureIds || [] });
+    }, [listing.additionalFeatureIds, form]);
+
+    useEffect(() => {
         return () => {
             if (form.formState.isDirty) {
                 updateListing(form.getValues());

@@ -128,6 +128,10 @@ export function Step4Gallery() {
         // The resolver will be built dynamically based on fetched views
     });
     
+     useEffect(() => {
+        form.reset({ gallery: listing.gallery || {} });
+    }, [listing.gallery, form]);
+
     // Save state before unmounting
     useEffect(() => {
         return () => {

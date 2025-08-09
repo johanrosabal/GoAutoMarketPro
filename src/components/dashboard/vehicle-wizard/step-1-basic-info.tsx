@@ -75,20 +75,12 @@ export function Step1BasicInfo() {
   
     const form = useForm<BasicInfoFormValues>({
         resolver: zodResolver(basicInfoSchema),
-        defaultValues: {
-            countryId: listing.countryId || "",
-            title: listing.title || "",
-            sellerDescription: listing.sellerDescription || "",
-            listingType: listing.listingType || "",
-            condition: listing.condition || undefined,
-            brandId: listing.brandId || "",
-            modelId: listing.modelId || "",
-            vehicleTypeId: listing.vehicleTypeId || "",
-            year: listing.year || undefined,
-            price: listing.price || undefined,
-            negotiable: listing.negotiable || false,
-        },
+        defaultValues: listing as BasicInfoFormValues,
     });
+    
+    useEffect(() => {
+        form.reset(listing as BasicInfoFormValues);
+    }, [listing, form]);
 
     useEffect(() => {
         return () => {

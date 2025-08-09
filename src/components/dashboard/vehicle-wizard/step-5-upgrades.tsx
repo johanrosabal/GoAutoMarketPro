@@ -49,6 +49,13 @@ export function Step5Upgrades() {
     });
     
     useEffect(() => {
+        form.reset({
+            subscriptionPlanId: listing.subscriptionPlanId || "",
+            specialTagIds: listing.specialTagIds || [],
+        });
+    }, [listing.subscriptionPlanId, listing.specialTagIds, form]);
+
+    useEffect(() => {
         if (!listing.vehicleTypeId) {
             setLoading(false);
             return;

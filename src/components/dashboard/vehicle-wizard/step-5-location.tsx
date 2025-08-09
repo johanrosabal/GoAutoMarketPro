@@ -39,6 +39,11 @@ export function Step5Location() {
     });
 
     useEffect(() => {
+        form.reset({ locationIds: listing.locationIds || [] });
+    }, [listing.locationIds, form]);
+
+
+    useEffect(() => {
         return () => {
             if (form.formState.isDirty) {
                 updateListing(form.getValues());

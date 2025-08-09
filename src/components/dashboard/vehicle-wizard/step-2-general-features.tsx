@@ -31,10 +31,9 @@ export function Step2GeneralFeatures() {
 
     const dynamicSchema = useMemo(() => {
         const shape = generalFeatures.reduce((acc, feature) => {
-            let fieldSchema;
+            let fieldSchema: z.ZodTypeAny;
             switch(feature.fieldType) {
                 case 'CHECKBOX':
-                    // A checkbox can be false, so we don't require it to be true, just to exist.
                     fieldSchema = z.boolean().optional();
                     break;
                 case 'TEXT':
@@ -44,7 +43,7 @@ export function Step2GeneralFeatures() {
                     fieldSchema = z.string({ required_error: `${feature.name} es requerido.`}).min(1, `${feature.name} es requerido.`);
                     break;
                 default:
-                    fieldSchema = z.any();
+                    fieldSchema = z.any().optional();
             }
             acc[feature.id] = fieldSchema;
             return acc;
@@ -62,6 +61,11 @@ export function Step2GeneralFeatures() {
             generalFeatures: listing.generalFeatures || {},
         },
     });
+
+    useEffect(() => {
+        form.reset({ generalFeatures: listing.generalFeatures || {} });
+    }, [listing.generalFeatures, form, generalFeatures]);
+
 
     useEffect(() => {
         return () => {
@@ -167,6 +171,7 @@ export function Step2GeneralFeatures() {
                 )}
                 <div>
                     <h3 className="text-xl font-semibold mb-4">Características Generales</h3>
+                    <p className="text-sm text-muted-foreground mb-4">Todos los campos aqui son requeridos.</p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {generalFeatures.length > 0 ? generalFeatures.map(feature => (
                            <FormField
