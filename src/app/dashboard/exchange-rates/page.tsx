@@ -60,7 +60,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CalendarIcon, X } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
-import { format } from "date-fns";
+import { format, startOfDay } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 
@@ -283,6 +283,14 @@ export default function ExchangeRatesPage() {
         return countryMatch && dateMatch;
     });
   }, [exchangeRates, countryFilter, dateFilter]);
+  
+  const registeredDates = useMemo(() => {
+      const dateSet = new Set<number>();
+      exchangeRates.forEach(rate => {
+          dateSet.add(startOfDay(rate.date.toDate()).getTime());
+      });
+      return dateSet;
+  }, [exchangeRates]);
 
   async function onSubmit(data: ExchangeRateFormValues) {
     if (!user) {
@@ -395,6 +403,7 @@ export default function ExchangeRatesPage() {
                                 mode="single"
                                 selected={dateFilter}
                                 onSelect={setDateFilter}
+                                disabled={(date) => !registeredDates.has(startOfDay(date).getTime())}
                                 initialFocus
                             />
                         </PopoverContent>
