@@ -54,6 +54,7 @@ export interface ListingType {
   id: string;
   name: string;
   value: string;
+  order: number;
   disabled?: boolean;
 }
 

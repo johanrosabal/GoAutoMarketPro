@@ -107,7 +107,7 @@ export function Step1BasicInfo() {
             setVehicleTypes(snap.docs.map(d => ({...d.data(), id: d.id } as VehicleType)).filter(vt => !vt.disabled));
         });
          const unsubListingTypes = onSnapshot(collection(db, "listingTypes"), (snap) => {
-            setListingTypes(snap.docs.map(d => ({...d.data(), id: d.id } as ListingType)).filter(lt => !lt.disabled));
+            setListingTypes(snap.docs.map(d => ({...d.data(), id: d.id } as ListingType)).filter(lt => !lt.disabled).sort((a,b) => (a.order ?? 99) - (b.order ?? 99)));
         });
         const unsubConditions = onSnapshot(collection(db, "vehicleConditions"), (snap) => {
             setVehicleConditions(snap.docs.map(d => ({...d.data(), id: d.id } as VehicleCondition)).filter(vc => !vc.disabled));

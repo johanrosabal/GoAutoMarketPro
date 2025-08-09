@@ -37,7 +37,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -62,6 +61,7 @@ import type { ListingType } from "@/lib/types";
 const listingTypeFormSchema = z.object({
   name: z.string().min(1, "El nombre es requerido."),
   value: z.string().min(1, "El valor es requerido.").regex(/^[A-Z_]+$/, "El valor solo puede contener mayúsculas y guiones bajos."),
+  order: z.coerce.number().int().min(0, "El orden debe ser un número positivo."),
 });
 
 type ListingTypeFormValues = z.infer<typeof listingTypeFormSchema>;
@@ -77,17 +77,30 @@ const ListingTypeForm = memo(({ form, onSubmit, onCancel, submitButtonText }: Li
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Nombre Visible</FormLabel>
-                            <FormControl><Input {...field} placeholder="Ej: Venta Directa" /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
+                <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Nombre Visible</FormLabel>
+                                <FormControl><Input {...field} placeholder="Ej: Venta Directa" /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="order"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Orden</FormLabel>
+                                <FormControl><Input type="number" min="0" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
                  <FormField
                     control={form.control}
                     name="value"
@@ -122,7 +135,8 @@ export default function ListingTypesPage() {
 
   useEffect(() => {
     const unsubscribe = onSnapshot(collection(db, "listingTypes"), (snapshot) => {
-        const typesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ListingType));
+        const typesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ListingType))
+            .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
         setListingTypes(typesList);
         setLoading(false);
     });
@@ -131,7 +145,8 @@ export default function ListingTypesPage() {
 
   const handleOpenForm = (type: ListingType | null) => {
     setSelectedType(type);
-    form.reset(type ? { name: type.name, value: type.value } : { name: "", value: "" });
+    const nextOrder = listingTypes.length > 0 ? Math.max(...listingTypes.map(t => t.order || 0)) + 1 : 1;
+    form.reset(type ? { name: type.name, value: type.value, order: type.order } : { name: "", value: "", order: nextOrder });
     setIsFormDialogOpen(true);
   };
 
@@ -187,6 +202,7 @@ export default function ListingTypesPage() {
                 <Table>
                     <TableHeader>
                         <TableRow>
+                            <TableHead className="w-[80px]">Orden</TableHead>
                             <TableHead>Nombre</TableHead>
                             <TableHead>Valor</TableHead>
                             <TableHead>Estado</TableHead>
@@ -197,6 +213,7 @@ export default function ListingTypesPage() {
                         {loading ? (
                             Array.from({ length: 3 }).map((_, i) => (
                                 <TableRow key={i}>
+                                    <TableCell><Skeleton className="h-5 w-10" /></TableCell>
                                     <TableCell><Skeleton className="h-5 w-24" /></TableCell>
                                     <TableCell><Skeleton className="h-5 w-24" /></TableCell>
                                     <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
@@ -205,11 +222,12 @@ export default function ListingTypesPage() {
                             ))
                         ) : listingTypes.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={4} className="h-24 text-center">No se encontraron tipos de anuncio.</TableCell>
+                                <TableCell colSpan={5} className="h-24 text-center">No se encontraron tipos de anuncio.</TableCell>
                             </TableRow>
                         ) : (
                             listingTypes.map(type => (
                                 <TableRow key={type.id}>
+                                    <TableCell className="font-medium text-center">{type.order}</TableCell>
                                     <TableCell className="font-medium">{type.name}</TableCell>
                                     <TableCell><code className="bg-muted px-2 py-1 rounded-sm">{type.value}</code></TableCell>
                                     <TableCell>
@@ -218,7 +236,7 @@ export default function ListingTypesPage() {
                                             <TooltipTrigger>
                                                 {type.disabled ? <Ban className="h-5 w-5 text-destructive" /> : <CheckCircle className="h-5 w-5 text-green-500" />}
                                             </TooltipTrigger>
-                                            <TooltipContent><p>{type.disabled ? 'Inactivo' : 'Activo'}</p></TooltipContent>
+                                            <TooltipContent><p>{type.disabled ? 'Inactivo' : 'Activa'}</p></TooltipContent>
                                             </Tooltip>
                                         </TooltipProvider>
                                     </TableCell>
