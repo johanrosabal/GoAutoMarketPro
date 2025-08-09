@@ -12,11 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Combobox } from "@/components/ui/combobox";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import type { Brand, Model, VehicleType, Country, GenerateTitleInput } from "@/lib/types";
+import type { Brand, Model, VehicleType, Country } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { generateTitle } from "@/ai/flows/generate-title-flow";
+import { generateTitle, type GenerateTitleInput } from "@/ai/flows/generate-title-flow";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -287,7 +287,10 @@ export function Step1BasicInfo() {
                                 <Combobox
                                     options={yearOptions}
                                     value={field.value?.toString()}
-                                    onChange={(value) => field.onChange(parseInt(value, 10))}
+                                    onChange={(value) => {
+                                        const numValue = parseInt(value, 10);
+                                        field.onChange(isNaN(numValue) ? undefined : numValue);
+                                    }}
                                     placeholder="Seleccionar Marca y Modelo"
                                     searchPlaceholder="Buscar año..."
                                     emptyMessage="No se encontró el año."
