@@ -503,7 +503,6 @@ export function Step1BasicInfo() {
                     )}
                 />
                 
-
                  <div className="flex justify-end pt-4">
                     <Button type="submit">Siguiente: Características</Button>
                 </div>

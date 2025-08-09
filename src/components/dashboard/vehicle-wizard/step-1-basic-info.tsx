@@ -351,6 +351,50 @@ export function Step1BasicInfo() {
                         )}
                     />
                 </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <FormField
+                        control={form.control}
+                        name="listingType"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Tipo de Anuncio</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue placeholder="Selecciona un tipo" /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {listingTypes.map((type) => (
+                                          <SelectItem key={type.id} value={type.value}>{type.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="condition"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Condición</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue placeholder="Selecciona una condición" /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {vehicleConditions.map((condition) => (
+                                          <SelectItem key={condition.id} value={condition.value}>{condition.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
+
                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                     <FormField
                         control={form.control}
@@ -458,51 +502,7 @@ export function Step1BasicInfo() {
                         </FormItem>
                     )}
                 />
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     <FormField
-                        control={form.control}
-                        name="listingType"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Tipo de Anuncio</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                                    <FormControl>
-                                        <SelectTrigger><SelectValue placeholder="Selecciona un tipo" /></SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        {listingTypes.map((type) => (
-                                          <SelectItem key={type.id} value={type.value}>{type.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                     <FormField
-                        control={form.control}
-                        name="condition"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Condición</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                                    <FormControl>
-                                        <SelectTrigger><SelectValue placeholder="Selecciona una condición" /></SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        {vehicleConditions.map((condition) => (
-                                          <SelectItem key={condition.id} value={condition.value}>{condition.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </div>
                 
-
                  <div className="flex justify-end pt-4">
                     <Button type="submit">Siguiente: Características</Button>
                 </div>
