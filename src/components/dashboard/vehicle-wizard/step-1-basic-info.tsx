@@ -79,7 +79,6 @@ export function Step1BasicInfo() {
     const form = useForm<BasicInfoFormValues>({
         resolver: zodResolver(basicInfoSchema),
         mode: 'onBlur',
-        reValidateMode: 'onChange',
         defaultValues: {
             countryId: listing.countryId || "",
             title: listing.title || "",
@@ -137,6 +136,12 @@ export function Step1BasicInfo() {
       if (!selectedModelId) return null;
       return models.find(m => m.id === selectedModelId);
     }, [models, selectedModelId]);
+    
+    useEffect(() => {
+        if(selectedModel) {
+            form.setValue("year", undefined);
+        }
+    }, [selectedModel, form]);
 
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];
@@ -304,7 +309,7 @@ export function Step1BasicInfo() {
                         )}
                     />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                     <FormField
                         control={form.control}
                         name="price"
