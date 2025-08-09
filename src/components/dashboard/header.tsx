@@ -30,6 +30,7 @@ import {
   Building,
   Anvil,
   Ticket,
+  View,
 } from "lucide-react";
 import { Logo } from "@/components/icons/logo";
 import { cn } from "@/lib/utils";
@@ -75,7 +76,8 @@ const vehicleConfigNavItems = [
     { href: "/dashboard/models", label: "Modelos", icon: Car, roles: ["ADMIN"] },
     { href: "/dashboard/general-features", label: "Características Generales", icon: Settings, roles: ["ADMIN"] },
     { href: "/dashboard/additional-features", label: "Características Adicionales", icon: ListPlus, roles: ["ADMIN"] },
-    { href: "/dashboard/gallery-settings", label: "Configuración de Galería", icon: GalleryHorizontalEnd, roles: ["ADMIN"] },
+    { href: "/dashboard/gallery-views", label: "Vistas de Galería", icon: View, roles: ["ADMIN"] },
+    { href: "/dashboard/gallery-settings", label: "Asignación de Galería", icon: GalleryHorizontalEnd, roles: ["ADMIN"] },
 ];
 
 const listingConfigNavItems = [
