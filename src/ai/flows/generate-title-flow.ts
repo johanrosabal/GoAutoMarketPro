@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A flow for generating a vehicle listing title.
@@ -53,7 +54,7 @@ const generateTitleFlow = ai.defineFlow(
     outputSchema: GenerateTitleOutputSchema,
   },
   async (input) => {
-    const {output} = await prompt(input);
+    const {output} = await generateTitlePrompt(input);
     return output!;
   }
 );
