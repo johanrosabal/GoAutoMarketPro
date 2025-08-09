@@ -77,7 +77,7 @@ export function Step1BasicInfo() {
   
     const form = useForm<BasicInfoFormValues>({
         resolver: zodResolver(basicInfoSchema),
-        mode: 'onChange',
+        mode: 'onBlur',
         reValidateMode: 'onChange',
         defaultValues: {
             countryId: listing.countryId || "",
