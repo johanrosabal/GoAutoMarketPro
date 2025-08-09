@@ -30,7 +30,7 @@ const basicInfoSchema = z.object({
   modelId: z.string().min(1, "El modelo es requerida."),
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   year: z.preprocess(
-    (val) => (val === "" ? undefined : parseInt(String(val), 10)),
+    (val) => (val === "" || val === null || val === undefined || isNaN(Number(val)) ? undefined : Number(val)),
     z.number({ required_error: "El año es requerido." }).int()
   ),
   price: z.preprocess(
@@ -151,14 +151,12 @@ export function Step1BasicInfo() {
     }, [selectedCountryId, countries]);
 
     useEffect(() => {
-        if (selectedModelId) {
-            const model = models.find(m => m.id === selectedModelId);
-            if (model?.vehicleTypeId && model.vehicleTypeId !== form.getValues('vehicleTypeId')) {
-                form.setValue("vehicleTypeId", model.vehicleTypeId, { shouldValidate: true });
+        if (selectedModel) {
+            if(selectedModel.vehicleTypeId !== form.getValues('vehicleTypeId')) {
+                form.setValue("vehicleTypeId", selectedModel.vehicleTypeId, { shouldValidate: true });
             }
-            form.setValue('year', undefined, { shouldValidate: true });
         }
-    }, [selectedModelId, models, form]);
+    }, [selectedModel, form]);
 
 
     const handleGenerateTitle = async () => {
@@ -269,6 +267,7 @@ export function Step1BasicInfo() {
                                     value={field.value}
                                     onChange={(value) => {
                                         field.onChange(value);
+                                        form.setValue("year", undefined, { shouldValidate: true });
                                     }}
                                     placeholder="Selecciona un modelo..."
                                     searchPlaceholder="Buscar modelo..."
@@ -292,7 +291,7 @@ export function Step1BasicInfo() {
                                     placeholder="Seleccionar Año"
                                     searchPlaceholder="Buscar año..."
                                     emptyMessage="No se encontró el año."
-                                    disabled={!selectedModelId}
+                                    disabled={!selectedModel}
                                 />
                                 <FormMessage />
                             </FormItem>
