@@ -352,14 +352,16 @@ export default function GallerySettingsPage() {
               <CardTitle>Asignación de Vistas a Tipos de Vehículo</CardTitle>
               <CardDescription>Marca las casillas para asignar una vista a un tipo de vehículo.</CardDescription>
             </div>
-            <Combobox
-                options={vehicleTypes.filter(t => !t.disabled).map(t => ({value: t.id, label: t.name}))}
-                value={vehicleTypeFilter}
-                onChange={setVehicleTypeFilter}
-                placeholder="Filtrar por Tipo de Vehículo..."
-                searchPlaceholder="Buscar tipo..."
-                emptyMessage="No se encontró el tipo."
-            />
+            <div className="w-full max-w-xs">
+              <Combobox
+                  options={vehicleTypes.filter(t => !t.disabled).map(t => ({value: t.id, label: t.name}))}
+                  value={vehicleTypeFilter}
+                  onChange={setVehicleTypeFilter}
+                  placeholder="Filtrar por Tipo de Vehículo..."
+                  searchPlaceholder="Buscar tipo..."
+                  emptyMessage="No se encontró el tipo."
+              />
+            </div>
           </div>
         </CardHeader>
         <CardContent>
