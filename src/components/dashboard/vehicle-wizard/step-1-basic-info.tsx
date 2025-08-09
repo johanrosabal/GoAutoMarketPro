@@ -16,6 +16,9 @@ import type { Brand, Model, VehicleType, Country } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+import { generateTitle, GenerateTitleInput } from "@/ai/flows/generate-title-flow";
+import { Sparkles, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 const basicInfoSchema = z.object({
   countryId: z.string().min(1, "El país es requerido."),
@@ -59,6 +62,8 @@ export function Step1BasicInfo() {
     const [brands, setBrands] = useState<Brand[]>([]);
     const [models, setModels] = useState<Model[]>([]);
     const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
+    const [isGeneratingTitle, setIsGeneratingTitle] = useState(false);
+    const { toast } = useToast();
   
     const form = useForm<BasicInfoFormValues>({
         resolver: zodResolver(basicInfoSchema),
@@ -86,7 +91,7 @@ export function Step1BasicInfo() {
                 updateListing(form.getValues());
             }
         };
-    }, [form, updateListing]);
+    }, []);
 
     // Fetch data from Firestore
     useEffect(() => {
@@ -151,6 +156,50 @@ export function Step1BasicInfo() {
             form.setValue("vehicleTypeId", selectedModel.vehicleTypeId, { shouldValidate: true, shouldDirty: true });
         }
     }, [selectedModel, form]);
+
+
+    const handleGenerateTitle = async () => {
+        const { brandId, modelId, year, condition } = form.getValues();
+        if (!brandId || !modelId || !year) {
+            toast({
+                variant: 'destructive',
+                title: 'Información Incompleta',
+                description: 'Por favor, selecciona marca, modelo y año antes de generar un título.',
+            });
+            return;
+        }
+
+        setIsGeneratingTitle(true);
+        try {
+            const brandName = brands.find(b => b.id === brandId)?.name || '';
+            const modelName = models.find(m => m.id === modelId)?.name || '';
+            
+            const input: GenerateTitleInput = {
+                brandName,
+                modelName,
+                year,
+                condition,
+            };
+
+            const result = await generateTitle(input);
+            if (result.title) {
+                form.setValue('title', result.title, { shouldValidate: true, shouldDirty: true });
+                toast({
+                    title: 'Título Generado',
+                    description: 'Se ha generado un nuevo título para tu anuncio.',
+                });
+            }
+        } catch (error) {
+            console.error('Error generating title:', error);
+            toast({
+                variant: 'destructive',
+                title: 'Error del Asistente',
+                description: 'No se pudo generar un título. Por favor, inténtalo de nuevo.',
+            });
+        } finally {
+            setIsGeneratingTitle(false);
+        }
+    };
 
 
     const onSubmit = (data: BasicInfoFormValues) => {
@@ -264,7 +313,26 @@ export function Step1BasicInfo() {
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>Título del Anuncio</FormLabel>
-                            <FormControl><Input {...field} placeholder="Ej: Toyota Corolla 2022 en excelente estado" /></FormControl>
+                            <div className="relative">
+                                <FormControl>
+                                    <Input {...field} placeholder="Ej: Toyota Corolla 2022 en excelente estado" />
+                                </FormControl>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8"
+                                    onClick={handleGenerateTitle}
+                                    disabled={isGeneratingTitle}
+                                >
+                                    {isGeneratingTitle ? (
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <Sparkles className="h-4 w-4 text-primary" />
+                                    )}
+                                    <span className="sr-only">Generar Título</span>
+                                </Button>
+                            </div>
                             <FormMessage />
                         </FormItem>
                     )}
