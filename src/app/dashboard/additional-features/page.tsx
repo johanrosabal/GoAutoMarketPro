@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { Combobox } from "@/components/ui/combobox";
 
 // Types and Schemas
 interface VehicleType {
@@ -172,6 +173,9 @@ export default function AdditionalFeaturesPage() {
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedFeature, setSelectedFeature] = useState<AdditionalFeature | null>(null);
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+  const [nameFilter, setNameFilter] = useState("");
+  const [optionFilter, setOptionFilter] = useState("");
+  const [vehicleTypeFilter, setVehicleTypeFilter] = useState("");
   const { toast } = useToast();
 
   const form = useForm<FeatureFormValues>({
@@ -223,6 +227,16 @@ export default function AdditionalFeaturesPage() {
   }, [isFormDialogOpen, selectedFeature, form]);
 
   const vehicleTypesMap = useMemo(() => new Map(vehicleTypes.map(t => [t.id, t.name])), [vehicleTypes]);
+
+   const filteredFeatures = useMemo(() => {
+    return features.filter(feature => {
+        const nameMatch = nameFilter ? feature.name.toLowerCase().includes(nameFilter.toLowerCase()) : true;
+        const optionMatch = optionFilter ? (feature.options || []).some(opt => opt.value.toLowerCase().includes(optionFilter.toLowerCase())) : true;
+        const vehicleTypeMatch = vehicleTypeFilter ? (feature.applicableVehicleTypeIds || []).includes(vehicleTypeFilter) : true;
+        return nameMatch && optionMatch && vehicleTypeMatch;
+    });
+  }, [features, nameFilter, optionFilter, vehicleTypeFilter]);
+
 
   async function onSubmit(data: FeatureFormValues) {
     const isEditing = !!selectedFeature;
@@ -314,8 +328,39 @@ export default function AdditionalFeaturesPage() {
 
       <Card id="feature-list-card" className="w-full">
         <CardHeader>
-          <CardTitle>Lista de Grupos de Características</CardTitle>
-          <CardDescription>Una lista de todos los grupos de características opcionales definidos.</CardDescription>
+           <div className="space-y-4">
+             <div>
+                <CardTitle>Lista de Grupos de Características</CardTitle>
+                <CardDescription>Una lista de todos los grupos de características opcionales definidos.</CardDescription>
+             </div>
+             <div className="flex items-center gap-2">
+                <Input
+                    placeholder="Filtrar por nombre de grupo..."
+                    value={nameFilter}
+                    onChange={(e) => setNameFilter(e.target.value)}
+                    className="max-w-sm"
+                />
+                 <Input
+                    placeholder="Filtrar por opción..."
+                    value={optionFilter}
+                    onChange={(e) => setOptionFilter(e.target.value)}
+                    className="max-w-sm"
+                />
+                <Combobox
+                    options={vehicleTypes.map(vt => ({ value: vt.id, label: vt.name }))}
+                    value={vehicleTypeFilter}
+                    onChange={setVehicleTypeFilter}
+                    placeholder="Filtrar por 'Aplica A'..."
+                    searchPlaceholder="Buscar tipo..."
+                    emptyMessage="No se encontró el tipo."
+                />
+                {(nameFilter || optionFilter || vehicleTypeFilter) && (
+                    <Button variant="ghost" onClick={() => { setNameFilter(""); setOptionFilter(""); setVehicleTypeFilter(""); }}>
+                        Limpiar Filtros
+                    </Button>
+                )}
+             </div>
+           </div>
         </CardHeader>
         <CardContent>
           <Table id="features-table">
@@ -341,12 +386,12 @@ export default function AdditionalFeaturesPage() {
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                   </TableRow>
                 ))
-              ) : features.length === 0 ? (
+              ) : filteredFeatures.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="h-24 text-center">No se encontraron características.</TableCell>
                 </TableRow>
               ) : (
-                features.map(feature => (
+                filteredFeatures.map(feature => (
                   <Fragment key={feature.id}>
                     <TableRow id={`feature-row-${feature.id}`} className={expandedRows[feature.id] ? "border-b-0" : ""}>
                        <TableCell>
