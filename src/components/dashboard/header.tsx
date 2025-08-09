@@ -26,6 +26,10 @@ import {
   CandlestickChart,
   ClipboardList,
   HeartHandshake,
+  Settings,
+  Building,
+  Anvil,
+  Ticket,
 } from "lucide-react";
 import { Logo } from "@/components/icons/logo";
 import { cn } from "@/lib/utils";
@@ -58,25 +62,67 @@ const mainNavItems = [
   { href: "/dashboard/payments", label: "Pagos", icon: CreditCard, roles: ["accountant"] },
 ];
 
-const managementNavItems = [
-  { href: "/dashboard/countries", label: "Países", icon: Globe, roles: ["ADMIN"] },
-  { href: "/dashboard/locations", label: "Ubicaciones", icon: MapPin, roles: ["ADMIN"] },
-  { href: "/dashboard/location-levels", label: "Niveles de Ubicación", icon: Network, roles: ["ADMIN"] },
-  { href: "/dashboard/banks", label: "Bancos", icon: Landmark, roles: ["ADMIN"] },
-  { href: "/dashboard/accounts", label: "Cuentas", icon: Wallet, roles: ["ADMIN"] },
-  { href: "/dashboard/exchange-rates", label: "Tipos de Cambio", icon: CandlestickChart, roles: ["ADMIN"] },
-  { href: "/dashboard/brands", label: "Marcas", icon: Tag, roles: ["ADMIN"] },
-  { href: "/dashboard/vehicle-type-categories", label: "Cat. Tipos de Vehículo", icon: FolderTree, roles: ["ADMIN"] },
-  { href: "/dashboard/vehicle-types", label: "Tipos de Vehículo", icon: Shapes, roles: ["ADMIN"] },
-  { href: "/dashboard/models", label: "Modelos", icon: Car, roles: ["ADMIN"] },
-  { href: "/dashboard/listing-types", label: "Tipos de Anuncio", icon: ClipboardList, roles: ["ADMIN"] },
-  { href: "/dashboard/vehicle-conditions", label: "Condiciones de Vehículo", icon: HeartHandshake, roles: ["ADMIN"] },
-  { href: "/dashboard/special-tags", label: "Etiquetas Especiales", icon: Tag, roles: ["ADMIN"] },
-  { href: "/dashboard/subscription-plans", label: "Planes de Suscripción", icon: Wallet, roles: ["ADMIN"] },
-  { href: "/dashboard/general-features", label: "Características Generales", icon: Shapes, roles: ["ADMIN"] },
-  { href: "/dashboard/additional-features", label: "Características Adicionales", icon: ListPlus, roles: ["ADMIN"] },
-  { href: "/dashboard/gallery-settings", label: "Configuración de Galería", icon: GalleryHorizontalEnd, roles: ["ADMIN"] },
+const geographyNavItems = [
+    { href: "/dashboard/countries", label: "Países", icon: Globe, roles: ["ADMIN"] },
+    { href: "/dashboard/locations", label: "Ubicaciones", icon: MapPin, roles: ["ADMIN"] },
+    { href: "/dashboard/location-levels", label: "Niveles de Ubicación", icon: Network, roles: ["ADMIN"] },
 ];
+
+const vehicleConfigNavItems = [
+    { href: "/dashboard/brands", label: "Marcas", icon: Tag, roles: ["ADMIN"] },
+    { href: "/dashboard/vehicle-type-categories", label: "Cat. Tipos de Vehículo", icon: FolderTree, roles: ["ADMIN"] },
+    { href: "/dashboard/vehicle-types", label: "Tipos de Vehículo", icon: Shapes, roles: ["ADMIN"] },
+    { href: "/dashboard/models", label: "Modelos", icon: Car, roles: ["ADMIN"] },
+    { href: "/dashboard/general-features", label: "Características Generales", icon: Settings, roles: ["ADMIN"] },
+    { href: "/dashboard/additional-features", label: "Características Adicionales", icon: ListPlus, roles: ["ADMIN"] },
+    { href: "/dashboard/gallery-settings", label: "Configuración de Galería", icon: GalleryHorizontalEnd, roles: ["ADMIN"] },
+];
+
+const listingConfigNavItems = [
+    { href: "/dashboard/listing-types", label: "Tipos de Anuncio", icon: ClipboardList, roles: ["ADMIN"] },
+    { href: "/dashboard/vehicle-conditions", label: "Condiciones de Vehículo", icon: HeartHandshake, roles: ["ADMIN"] },
+    { href: "/dashboard/special-tags", label: "Etiquetas Especiales", icon: Ticket, roles: ["ADMIN"] },
+    { href: "/dashboard/subscription-plans", label: "Planes de Suscripción", icon: Wallet, roles: ["ADMIN"] },
+];
+
+const financeNavItems = [
+    { href: "/dashboard/banks", label: "Bancos", icon: Landmark, roles: ["ADMIN"] },
+    { href: "/dashboard/accounts", label: "Cuentas", icon: Wallet, roles: ["ADMIN"] },
+    { href: "/dashboard/exchange-rates", label: "Tipos de Cambio", icon: CandlestickChart, roles: ["ADMIN"] },
+];
+
+interface NavMenuProps {
+    triggerId: string;
+    triggerText: string;
+    items: {
+        href: string;
+        label: string;
+        icon: React.ElementType;
+    }[];
+    pathname: string;
+}
+
+const NavMenu = ({ triggerId, triggerText, items, pathname }: NavMenuProps) => (
+    <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+            <Button variant="nav" id={triggerId}>
+                <span>{triggerText}</span>
+                <ChevronDown className="h-4 w-4" />
+            </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+            {items.map(item => (
+            <DropdownMenuItem key={item.href} asChild className={cn(pathname.startsWith(item.href) && "bg-accent")}>
+                <Link href={item.href} id={`nav-link-${item.label.toLowerCase().replace(/[\s.]+/g, '-')}`}>
+                <item.icon className="mr-2 h-4 w-4" />
+                {item.label}
+                </Link>
+            </DropdownMenuItem>
+            ))}
+        </DropdownMenuContent>
+    </DropdownMenu>
+);
+
 
 export function DashboardHeader() {
   const pathname = usePathname();
@@ -120,8 +166,8 @@ export function DashboardHeader() {
   }, [router]);
 
   const userRole = userProfile?.role || "";
+  const canSeeAdminMenus = userRole === 'ADMIN';
   const filteredMainNavItems = mainNavItems.filter(item => item.roles.includes(userRole));
-  const filteredManagementNavItems = managementNavItems.filter(item => item.roles.includes(userRole)).sort((a, b) => a.label.localeCompare(b.label));
   
   const capitalize = (s: string) => {
     if (!s) return "";
@@ -139,39 +185,28 @@ export function DashboardHeader() {
            )}
           <span className="font-headline hidden sm:inline-block">{siteName}</span>
         </Link>
-        <nav id="header-nav" className="hidden md:flex items-center gap-5 text-sm lg:gap-6">
+        <nav id="header-nav" className="hidden md:flex items-center gap-1 text-sm">
           {filteredMainNavItems.map(item => (
-              <Link
-                  key={item.href}
-                  href={item.href}
-                  id={`nav-link-${item.label.toLowerCase().replace(' ', '-')}`}
-                  className={cn(
-                      "transition-colors hover:text-foreground",
-                      pathname === item.href ? "text-foreground" : "text-muted-foreground"
-                  )}
-              >
-                  {item.label}
-              </Link>
+              <Button asChild variant="nav" key={item.href}>
+                <Link
+                    href={item.href}
+                    id={`nav-link-${item.label.toLowerCase().replace(' ', '-')}`}
+                    className={cn(
+                        "transition-colors",
+                        pathname === item.href ? "text-foreground" : "text-muted-foreground"
+                    )}
+                >
+                    {item.label}
+                </Link>
+              </Button>
           ))}
-          {filteredManagementNavItems.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="nav" id="management-dropdown-trigger">
-                  <span>Gestión</span>
-                  <ChevronDown className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                {filteredManagementNavItems.map(item => (
-                  <DropdownMenuItem key={item.href} asChild className={cn(pathname === item.href && "bg-accent")}>
-                    <Link href={item.href} id={`nav-link-${item.label.toLowerCase().replace(/[\s.]+/g, '-')}`}>
-                      <item.icon className="mr-2 h-4 w-4" />
-                      {item.label}
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+          {canSeeAdminMenus && (
+            <>
+              <NavMenu triggerId="geography-menu" triggerText="Geografía" items={geographyNavItems} pathname={pathname} />
+              <NavMenu triggerId="vehicle-config-menu" triggerText="Config. Vehículos" items={vehicleConfigNavItems} pathname={pathname} />
+              <NavMenu triggerId="listing-config-menu" triggerText="Config. Anuncios" items={listingConfigNavItems} pathname={pathname} />
+              <NavMenu triggerId="finance-menu" triggerText="Finanzas" items={financeNavItems} pathname={pathname} />
+            </>
           )}
         </nav>
       </div>
