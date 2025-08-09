@@ -30,12 +30,12 @@ const basicInfoSchema = z.object({
   modelId: z.string().min(1, "El modelo es requerida."),
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   year: z.preprocess(
-    (val) => {
-        if (val === "" || val === null || val === undefined) return undefined;
-        const num = Number(val);
-        return isNaN(num) ? undefined : num;
-    },
-    z.number({ required_error: "El año es requerido." })
+    (val) => (val === "" ? undefined : val),
+    z.coerce
+      .number({
+        invalid_type_error: "El año debe ser un número.",
+        required_error: "El año es requerido.",
+      })
      .int()
      .min(1900, "Año inválido.")
      .max(new Date().getFullYear() + 1, `El año no puede ser superior a ${new Date().getFullYear() + 1}.`)
@@ -142,8 +142,7 @@ export function Step1BasicInfo() {
         if (selectedModelId) {
             form.setValue('year', undefined, { shouldValidate: true });
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectedModelId]);
+    }, [selectedModelId, form]);
 
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];
@@ -276,7 +275,7 @@ export function Step1BasicInfo() {
                                         field.onChange(value);
                                         const model = models.find(m => m.id === value);
                                         form.setValue("vehicleTypeId", model?.vehicleTypeId || "");
-                                        form.trigger("vehicleTypeId");
+                                        form.setValue("year", undefined, { shouldValidate: true });
                                     }}
                                     placeholder="Selecciona un modelo..."
                                     searchPlaceholder="Buscar modelo..."
@@ -300,7 +299,7 @@ export function Step1BasicInfo() {
                                         const num = parseInt(value, 10);
                                         field.onChange(isNaN(num) ? undefined : num);
                                     }}
-                                    placeholder="Seleccionar Marca y Modelo"
+                                    placeholder="Seleccionar Año"
                                     searchPlaceholder="Buscar año..."
                                     emptyMessage="No se encontró el año."
                                     disabled={!selectedModel}
