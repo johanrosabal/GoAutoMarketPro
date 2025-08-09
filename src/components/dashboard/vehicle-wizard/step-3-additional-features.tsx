@@ -105,6 +105,10 @@ export function Step3AdditionalFeatures() {
         nextStep();
     }
     
+    const defaultOpenAccordionItems = useMemo(() => {
+        return allAdditionalFeatures.map(fg => fg.id);
+    }, [allAdditionalFeatures]);
+
     if (loading) {
         return (
             <div className="space-y-6">
@@ -134,9 +138,9 @@ export function Step3AdditionalFeatures() {
                 )}
                 <div>
                      <h3 className="text-xl font-semibold mb-4">Características Adicionales</h3>
-                      <Accordion type="multiple" className="w-full">
+                      <Accordion type="multiple" className="w-full" defaultValue={defaultOpenAccordionItems}>
                         {allAdditionalFeatures.map(featureGroup => {
-                            if (featureGroup.options.length === 0) return null;
+                            if (!featureGroup.options || featureGroup.options.length === 0) return null;
 
                             return (
                                 <AccordionItem value={featureGroup.id} key={featureGroup.id}>
@@ -144,6 +148,7 @@ export function Step3AdditionalFeatures() {
                                     <AccordionContent>
                                         <div className="grid grid-cols-2 gap-4 p-2">
                                             {featureGroup.options.map((option) => {
+                                                if (!option || !option.value) return null;
                                                 const featureId = `${featureGroup.id}::${option.value}`;
                                                 return (
                                                     <FormField
