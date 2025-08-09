@@ -10,7 +10,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 
-export const GenerateTitleInputSchema = z.object({
+const GenerateTitleInputSchema = z.object({
   brandName: z.string().describe('The brand of the vehicle.'),
   modelName: z.string().describe('The model of the vehicle.'),
   year: z.number().describe('The year of the vehicle.'),
@@ -18,7 +18,7 @@ export const GenerateTitleInputSchema = z.object({
 });
 export type GenerateTitleInput = z.infer<typeof GenerateTitleInputSchema>;
 
-export const GenerateTitleOutputSchema = z.object({
+const GenerateTitleOutputSchema = z.object({
     title: z.string().describe('The generated vehicle listing title.'),
 });
 export type GenerateTitleOutput = z.infer<typeof GenerateTitleOutputSchema>;
