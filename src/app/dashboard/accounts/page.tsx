@@ -293,6 +293,9 @@ export default function AccountsPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
+  const [bankFilter, setBankFilter] = useState("");
+  const [holderFilter, setHolderFilter] = useState("");
+  const [accountNumberFilter, setAccountNumberFilter] = useState("");
   const { toast } = useToast();
 
   const defaultValues: AccountFormValues = {
@@ -397,6 +400,15 @@ export default function AccountsPage() {
     return Array.from(currencySet.values());
   }, [countries]);
 
+  const filteredAccounts = useMemo(() => {
+    return accounts.filter(account => {
+      const bankMatch = bankFilter ? account.bankId === bankFilter : true;
+      const holderMatch = account.accountHolderName.toLowerCase().includes(holderFilter.toLowerCase());
+      const numberMatch = account.accountNumber.toLowerCase().includes(accountNumberFilter.toLowerCase());
+      return bankMatch && holderMatch && numberMatch;
+    });
+  }, [accounts, bankFilter, holderFilter, accountNumberFilter]);
+
   async function onAddAccountSubmit(data: AccountFormValues) {
     try {
       const { currency, ...restData } = data;
@@ -493,8 +505,37 @@ export default function AccountsPage() {
 
       <Card id="account-list-card">
         <CardHeader>
-          <CardTitle>Lista de Cuentas Bancarias</CardTitle>
-          <CardDescription>Una lista de todas las cuentas bancarias registradas.</CardDescription>
+            <div className="flex justify-between items-center">
+              <div>
+                <CardTitle>Lista de Cuentas Bancarias</CardTitle>
+                <CardDescription>Una lista de todas las cuentas bancarias registradas.</CardDescription>
+              </div>
+              <div className="flex gap-2">
+                 <Select value={bankFilter} onValueChange={(value) => setBankFilter(value === "all" ? "" : value)}>
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue placeholder="Filtrar por Banco..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos los Bancos</SelectItem>
+                      {banks.map(bank => (
+                        <SelectItem key={bank.id} value={bank.id}>{bank.bankName}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                 <Input
+                    placeholder="Filtrar por Titular..."
+                    value={holderFilter}
+                    onChange={(e) => setHolderFilter(e.target.value)}
+                    className="max-w-sm"
+                  />
+                  <Input
+                    placeholder="Filtrar por Nº Cuenta..."
+                    value={accountNumberFilter}
+                    onChange={(e) => setAccountNumberFilter(e.target.value)}
+                    className="max-w-sm"
+                  />
+              </div>
+            </div>
         </CardHeader>
         <CardContent>
           <Table id="accounts-table">
@@ -520,12 +561,12 @@ export default function AccountsPage() {
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                   </TableRow>
                 ))
-              ) : accounts.length === 0 ? (
+              ) : filteredAccounts.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="h-24 text-center">No se encontraron cuentas.</TableCell>
                 </TableRow>
               ) : (
-                accounts.map(account => (
+                filteredAccounts.map(account => (
                   <TableRow key={account.id} id={`account-row-${account.id}`}>
                     <TableCell className="font-medium">{banksMap.get(account.bankId) || 'N/A'}</TableCell>
                     <TableCell>{account.accountHolderName}</TableCell>
