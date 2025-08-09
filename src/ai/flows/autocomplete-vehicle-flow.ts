@@ -5,7 +5,9 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { NewVehicleListing } from '@/lib/types';
+import { Brand, Model, NewVehicleListing, VehicleFeature } from '@/lib/types';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { z } from 'zod';
 
 const AutocompleteInputSchema = z.object({
@@ -27,6 +29,7 @@ const autocompletePrompt = ai.definePrompt({
   input: { schema: z.object({
     step: AutocompleteInputSchema.shape.step,
     listingJson: z.string().describe('The current state of the vehicle listing as a JSON string.'),
+    contextJson: z.string().describe('Additional context data from Firebase as a JSON string. May include brand, model, and applicable features info.'),
   })},
   output: { schema: AutocompleteOutputSchema },
   prompt: `
@@ -34,14 +37,20 @@ const autocompletePrompt = ai.definePrompt({
     Only return a single JSON object with the suggested values for the fields belonging to the current step.
 
     Current Step: {{{step}}}
+    
     Existing Listing Data:
     \`\`\`json
     {{{listingJson}}}
     \`\`\`
 
-    - If step is 1 (Basic Info): Given Brand, Model, Year, and Condition, suggest a compelling 'title', a realistic 'price' (as a number), and a descriptive 'sellerDescription'. If country is 'Costa Rica', the currency should be in Colones (e.g., 15,000,000). For other countries, use USD. The JSON output should be: { "title": "...", "price": ..., "sellerDescription": "..." }.
-    - If step is 2 (General Features): Given the vehicle type, brand, and model, suggest appropriate values for the provided general feature fields. For example, for a Toyota sedan, suggest common features like '4' for doors, 'Automática' for transmission, 'Gasolina' for fuel type. The output should be a single JSON object where keys are the feature IDs and values are the suggested inputs. Example: { "featureId1": "4", "featureId2": "Automática" }.
-    - If step is 3 (Additional Features): Based on the vehicle type, brand, model, and year, suggest a list of relevant additional feature IDs to be checked. For a luxury sedan, you might suggest features related to comfort and technology. The output should be a JSON object with a single key "additionalFeatureIds" containing an array of strings. Example: { "additionalFeatureIds": ["featId1", "featId2"] }.
+    Additional Context from Database:
+    \`\`\`json
+    {{{contextJson}}}
+    \`\`\`
+
+    - If step is 1 (Basic Info): Based on Brand, Model, Year, and Condition, suggest a compelling 'title', a realistic 'price' (as a number), and a descriptive 'sellerDescription'. If the country is 'Costa Rica', the currency should be in Colones (e.g., 15,000,000). For other countries, use USD. The JSON output should be: { "title": "...", "price": ..., "sellerDescription": "..." }.
+    - If step is 2 (General Features): Based on the vehicle type, brand, and model, and using the provided context of applicable general features, suggest appropriate values for these features. For example, for a Toyota sedan, suggest common features like '4' for doors, 'Automática' for transmission, 'Gasolina' for fuel type. The output should be a single JSON object where keys are the feature IDs and values are the suggested inputs. Example: { "featureId1": "4", "featureId2": "Automática" }.
+    - If step is 3 (Additional Features): Based on the vehicle type, brand, model, and year, suggest a list of relevant additional feature IDs to be checked. The output should be a JSON object with a single key "additionalFeatureIds" containing an array of strings. Example: { "additionalFeatureIds": ["featId1", "featId2"] }.
     - If step is 4 (Gallery): This step is for image uploads, so you don't need to return anything. Return an empty JSON object.
     - If step is 5 (Upgrades): Suggest a 'subscriptionPlanId' (usually the default or most common one) and an array of 'specialTagIds' that might apply, like "Urgente" or "Oferta". The output should be a JSON object. Example: { "subscriptionPlanId": "planId1", "specialTagIds": ["tagId1"] }.
 
@@ -56,8 +65,28 @@ const autocompleteVehicleFlow = ai.defineFlow(
     outputSchema: AutocompleteOutputSchema,
   },
   async (input) => {
-    const listingJson = JSON.stringify(input.listing, null, 2);
-    const { output } = await autocompletePrompt({ step: input.step, listingJson });
+    const { listing, step } = input;
+    let context = {};
+
+    // Fetch additional context from Firebase based on the current step and listing data
+    if (step === 1 && listing.brandId && listing.modelId) {
+        const brandDoc = (await getDocs(query(collection(db, "brands"), where("__name__", "==", listing.brandId)))).docs[0];
+        const modelDoc = (await getDocs(query(collection(db, "models"), where("__name__", "==", listing.modelId)))).docs[0];
+        context = {
+            brand: brandDoc?.data() as Brand,
+            model: modelDoc?.data() as Model,
+        };
+    } else if (step === 2 && listing.vehicleTypeId) {
+        const featuresQuery = query(collection(db, "vehicleFeatures"), where("applicableVehicleTypeIds", "array-contains", listing.vehicleTypeId));
+        const featuresSnapshot = await getDocs(featuresQuery);
+        const applicableFeatures = featuresSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as VehicleFeature));
+        context = { applicableFeatures };
+    }
+
+    const listingJson = JSON.stringify(listing, null, 2);
+    const contextJson = JSON.stringify(context, null, 2);
+
+    const { output } = await autocompletePrompt({ step, listingJson, contextJson });
     return output!;
   }
 );
