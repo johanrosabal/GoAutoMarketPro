@@ -343,7 +343,7 @@ export default function AdditionalFeaturesPage() {
                     <TableCell className="font-medium">{feature.name}</TableCell>
                     <TableCell>{feature.options?.length || 0}</TableCell>
                     <TableCell className="max-w-xs truncate">
-                        {feature.applicableVehicleTypeIds.map(id => vehicleTypesMap.get(id)).join(', ')}
+                        {(feature.applicableVehicleTypeIds || []).map(id => vehicleTypesMap.get(id)).join(', ')}
                     </TableCell>
                     <TableCell>
                       <TooltipProvider>
@@ -457,4 +457,3 @@ export default function AdditionalFeaturesPage() {
     </div>
   );
 }
-
