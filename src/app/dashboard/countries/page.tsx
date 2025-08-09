@@ -93,7 +93,14 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                 <FormField control={form.control} name="vatRate" render={({ field }) => (
                     <FormItem>
                         <FormLabel>Impuesto al Valor Agregado (%)</FormLabel>
-                        <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} /></FormControl>
+                        <FormControl>
+                            <Input
+                                type="number"
+                                {...field}
+                                value={field.value ?? ''}
+                                onChange={e => field.onChange(e.target.value === '' ? undefined : parseFloat(e.target.value))}
+                            />
+                        </FormControl>
                         <FormMessage />
                     </FormItem>
                 )} />
