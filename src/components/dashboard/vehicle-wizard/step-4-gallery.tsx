@@ -118,7 +118,7 @@ const ImageUploader = memo(({ view, control, name }: ImageUploaderProps) => {
 });
 ImageUploader.displayName = "ImageUploader";
 
-export function Step3Gallery() {
+export function Step4Gallery() {
     const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
     const [requiredViews, setRequiredViews] = useState<GalleryView[]>([]);
     const [loading, setLoading] = useState(true);
@@ -219,7 +219,7 @@ export function Step3Gallery() {
                 
                 <div className="flex justify-between pt-4">
                     <Button type="button" variant="outline" onClick={prevStep}>
-                        Anterior: Características
+                        Anterior: Características Adicionales
                     </Button>
                     <Button type="submit" disabled={requiredViews.length === 0}>
                         Siguiente: Plan y Mejoras

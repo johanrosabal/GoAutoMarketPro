@@ -29,7 +29,7 @@ const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
 };
 
-export function Step4Upgrades() {
+export function Step5Upgrades() {
     const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [tags, setTags] = useState<SpecialTag[]>([]);

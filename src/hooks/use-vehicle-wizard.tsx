@@ -25,7 +25,7 @@ const initialState: Partial<NewVehicleListing> = {
     sellerDescription: "",
     price: 0,
     negotiable: false,
-    year: new Date().getFullYear(),
+    year: undefined,
     vehicleTypeId: "",
     brandId: "",
     modelId: "",

@@ -1,0 +1,130 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
+import { Button } from "@/components/ui/button";
+import { Form, FormField, FormItem, FormMessage } from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { VehicleFeature } from "@/lib/types";
+import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
+
+const featuresSchema = z.object({
+  generalFeatures: z.record(z.any()),
+});
+
+type FeaturesFormValues = z.infer<typeof featuresSchema>;
+
+export function Step2GeneralFeatures() {
+    const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
+    const [generalFeatures, setGeneralFeatures] = useState<VehicleFeature[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    const form = useForm<FeaturesFormValues>({
+        resolver: zodResolver(featuresSchema),
+        defaultValues: {
+            generalFeatures: listing.generalFeatures || {},
+        },
+    });
+
+    useEffect(() => {
+        return () => {
+            if (form.formState.isDirty) {
+                updateListing(form.getValues());
+            }
+        };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
+        setLoading(true);
+        if (!listing.vehicleTypeId) {
+            setLoading(false);
+            return;
+        }
+
+        const generalQuery = query(
+          collection(db, "vehicleFeatures"),
+          where("applicableVehicleTypeIds", "array-contains", listing.vehicleTypeId)
+        );
+
+        const unsubGeneral = onSnapshot(generalQuery, (snapshot) => {
+          const features = snapshot.docs.map(
+            (doc) => ({ ...doc.data(), id: doc.id } as VehicleFeature)
+          ).filter(f => !f.disabled);
+          setGeneralFeatures(features);
+          setLoading(false);
+        });
+
+        return () => {
+          unsubGeneral();
+        };
+      }, [listing.vehicleTypeId]);
+
+    const onSubmit = (data: FeaturesFormValues) => {
+        updateListing(data);
+        nextStep();
+    }
+    
+    if (loading) {
+        return (
+            <div className="space-y-6">
+                <div>
+                    <Skeleton className="h-8 w-1/3 mb-4" />
+                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-20 w-full mt-4" />
+                </div>
+                <div className="flex justify-between">
+                    <Skeleton className="h-10 w-32" />
+                    <Skeleton className="h-10 w-32" />
+                </div>
+            </div>
+        )
+    }
+
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                <div>
+                    <h3 className="text-xl font-semibold mb-4">Características Generales</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {generalFeatures.length > 0 ? generalFeatures.map(feature => (
+                           <FormField
+                                key={feature.id}
+                                control={form.control}
+                                name={`generalFeatures.${feature.id}`}
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FeatureFieldPreview
+                                            name={feature.name}
+                                            fieldType={feature.fieldType}
+                                            optionGroups={feature.optionGroups}
+                                            icon={feature.icon}
+                                            maskType={feature.maskType}
+                                            form_field={field}
+                                        />
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        )) : <p className="text-sm text-muted-foreground md:col-span-2">No hay características generales para este tipo de vehículo.</p>}
+                    </div>
+                </div>
+                
+                <div className="flex justify-between pt-4">
+                    <Button type="button" variant="outline" onClick={prevStep}>
+                        Anterior: Información Básica
+                    </Button>
+                    <Button type="submit">
+                        Siguiente: Características Adicionales
+                    </Button>
+                </div>
+            </form>
+        </Form>
+    );
+}

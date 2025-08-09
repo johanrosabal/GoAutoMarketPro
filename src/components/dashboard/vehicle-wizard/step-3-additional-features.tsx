@@ -9,25 +9,20 @@ import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { VehicleFeature, AdditionalFeature, FeatureCategory } from "@/lib/types";
+import type { AdditionalFeature, FeatureCategory } from "@/lib/types";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Separator } from "@/components/ui/separator";
-import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
-
 
 const featuresSchema = z.object({
-  generalFeatures: z.record(z.any()),
   additionalFeatureIds: z.array(z.string()),
 });
 
 type FeaturesFormValues = z.infer<typeof featuresSchema>;
 
-export function Step2Features() {
+export function Step3AdditionalFeatures() {
     const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
-    const [generalFeatures, setGeneralFeatures] = useState<VehicleFeature[]>([]);
     const [allAdditionalFeatures, setAllAdditionalFeatures] = useState<AdditionalFeature[]>([]);
     const [featureCategories, setFeatureCategories] = useState<FeatureCategory[]>([]);
     const [loading, setLoading] = useState(true);
@@ -35,7 +30,6 @@ export function Step2Features() {
     const form = useForm<FeaturesFormValues>({
         resolver: zodResolver(featuresSchema),
         defaultValues: {
-            generalFeatures: listing.generalFeatures || {},
             additionalFeatureIds: listing.additionalFeatureIds || [],
         },
     });
@@ -51,25 +45,8 @@ export function Step2Features() {
 
     useEffect(() => {
         setLoading(true);
-        if (!listing.vehicleTypeId) {
-            setLoading(false);
-            return;
-        }
-
-        const generalQuery = query(
-          collection(db, "vehicleFeatures"),
-          where("applicableVehicleTypeIds", "array-contains", listing.vehicleTypeId)
-        );
-
         const categoriesQuery = query(collection(db, "featureCategories"), where("disabled", "!=", true));
         const additionalFeaturesQuery = query(collection(db, "additionalFeatures"), where("disabled", "!=", true));
-
-        const unsubGeneral = onSnapshot(generalQuery, (snapshot) => {
-          const features = snapshot.docs.map(
-            (doc) => ({ ...doc.data(), id: doc.id } as VehicleFeature)
-          ).filter(f => !f.disabled);
-          setGeneralFeatures(features);
-        });
 
         const unsubCategories = onSnapshot(categoriesQuery, (snapshot) => {
             const cats = snapshot.docs.map(
@@ -85,15 +62,14 @@ export function Step2Features() {
             setAllAdditionalFeatures(features);
         });
         
-        const timer = setTimeout(() => setLoading(false), 1500); 
+        const timer = setTimeout(() => setLoading(false), 500); 
 
         return () => {
-          unsubGeneral();
           unsubCategories();
           unsubAdditional();
           clearTimeout(timer);
         };
-      }, [listing.vehicleTypeId]);
+      }, []);
 
       const additionalFeaturesByCategory = useMemo(() => {
         const grouped: Record<string, AdditionalFeature[]> = {};
@@ -115,11 +91,6 @@ export function Step2Features() {
     if (loading) {
         return (
             <div className="space-y-6">
-                <div>
-                    <Skeleton className="h-8 w-1/3 mb-4" />
-                    <Skeleton className="h-20 w-full" />
-                    <Skeleton className="h-20 w-full mt-4" />
-                </div>
                  <div>
                     <Skeleton className="h-8 w-1/3 mb-4" />
                     <Skeleton className="h-12 w-full" />
@@ -136,34 +107,6 @@ export function Step2Features() {
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-                <div>
-                    <h3 className="text-xl font-semibold mb-4">Características Generales</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {generalFeatures.length > 0 ? generalFeatures.map(feature => (
-                           <FormField
-                                key={feature.id}
-                                control={form.control}
-                                name={`generalFeatures.${feature.id}`}
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FeatureFieldPreview
-                                            name={feature.name}
-                                            fieldType={feature.fieldType}
-                                            optionGroups={feature.optionGroups}
-                                            icon={feature.icon}
-                                            maskType={feature.maskType}
-                                            form_field={field}
-                                        />
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                        )) : <p className="text-sm text-muted-foreground md:col-span-2">No hay características generales para este tipo de vehículo.</p>}
-                    </div>
-                </div>
-                
-                <Separator />
-                
                 <div>
                      <h3 className="text-xl font-semibold mb-4">Características Adicionales</h3>
                       <Accordion type="multiple" className="w-full">
@@ -208,7 +151,7 @@ export function Step2Features() {
 
                 <div className="flex justify-between pt-4">
                     <Button type="button" variant="outline" onClick={prevStep}>
-                        Anterior: Información Básica
+                        Anterior: Características Generales
                     </Button>
                     <Button type="submit">
                         Siguiente: Galería

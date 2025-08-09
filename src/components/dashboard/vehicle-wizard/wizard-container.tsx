@@ -4,15 +4,17 @@
 import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Step1BasicInfo } from "./step-1-basic-info";
-import { Step2Features } from "./step-2-features";
-import { Step3Gallery } from "./step-3-gallery";
-import { Step4Upgrades } from "./step-4-upgrades";
+import { Step2GeneralFeatures } from "./step-2-general-features";
+import { Step3AdditionalFeatures } from "./step-3-additional-features";
+import { Step4Gallery } from "./step-4-gallery";
+import { Step5Upgrades } from "./step-5-upgrades";
 
 const steps = [
     { id: 1, title: "Información Básica", description: "Completa los detalles principales de tu vehículo.", component: Step1BasicInfo },
-    { id: 2, title: "Características", description: "Añade las características, especificaciones y extras.", component: Step2Features },
-    { id: 3, title: "Galería de Imágenes", description: "Sube las fotos requeridas para tu anuncio.", component: Step3Gallery },
-    { id: 4, title: "Plan y Mejoras", description: "Elige un plan de suscripción y etiquetas especiales.", component: Step4Upgrades },
+    { id: 2, title: "Características Generales", description: "Añade las características y especificaciones del vehículo.", component: Step2GeneralFeatures },
+    { id: 3, title: "Características Adicionales", description: "Selecciona los extras y comodidades.", component: Step3AdditionalFeatures },
+    { id: 4, title: "Galería de Imágenes", description: "Sube las fotos requeridas para tu anuncio.", component: Step4Gallery },
+    { id: 5, title: "Plan y Mejoras", description: "Elige un plan de suscripción y etiquetas especiales.", component: Step5Upgrades },
 ];
 
 export function WizardContainer() {
