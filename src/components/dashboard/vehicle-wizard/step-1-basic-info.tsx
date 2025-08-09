@@ -86,7 +86,7 @@ export function Step1BasicInfo() {
                 updateListing(form.getValues());
             }
         };
-    }, []);
+    }, [form, updateListing]);
 
     // Fetch data from Firestore
     useEffect(() => {
@@ -145,23 +145,10 @@ export function Step1BasicInfo() {
         }
     }, [selectedCountryId, countries]);
 
-    // Clear brand, model and year when country changes
+    // Set vehicle type when model changes
     useEffect(() => {
-        form.setValue("brandId", "");
-    }, [selectedCountryId, form]);
-
-    // Clear model and year when brand changes
-    useEffect(() => {
-        form.setValue("modelId", "");
-    }, [selectedBrandId, form]);
-
-    // Clear year and set vehicle type when model changes
-    useEffect(() => {
-        form.setValue("year", undefined as any);
         if (selectedModel) {
-            form.setValue("vehicleTypeId", selectedModel.vehicleTypeId);
-        } else {
-            form.setValue("vehicleTypeId", "");
+            form.setValue("vehicleTypeId", selectedModel.vehicleTypeId, { shouldValidate: true, shouldDirty: true });
         }
     }, [selectedModel, form]);
 
@@ -183,7 +170,14 @@ export function Step1BasicInfo() {
                             <Combobox
                                 options={countries.map(c => ({ value: c.id, label: c.commonName }))}
                                 value={field.value}
-                                onChange={field.onChange}
+                                onChange={(value) => {
+                                    field.onChange(value);
+                                    // Clear dependent fields
+                                    form.setValue("brandId", "");
+                                    form.setValue("modelId", "");
+                                    form.setValue("vehicleTypeId", "");
+                                    form.setValue("year", undefined as any);
+                                }}
                                 placeholder="Selecciona un país..."
                                 searchPlaceholder="Buscar país..."
                                 emptyMessage="No se encontró el país."
@@ -203,7 +197,13 @@ export function Step1BasicInfo() {
                                 <Combobox
                                     options={brands.map(b => ({ value: b.id, label: b.name }))}
                                     value={field.value}
-                                    onChange={field.onChange}
+                                    onChange={(value) => {
+                                        field.onChange(value);
+                                        // Clear dependent fields
+                                        form.setValue("modelId", "");
+                                        form.setValue("vehicleTypeId", "");
+                                        form.setValue("year", undefined as any);
+                                    }}
                                     placeholder="Selecciona una marca..."
                                     searchPlaceholder="Buscar marca..."
                                     emptyMessage="No se encontró la marca."
@@ -222,7 +222,11 @@ export function Step1BasicInfo() {
                                 <Combobox
                                     options={filteredModels.map(m => ({ value: m.id, label: m.name }))}
                                     value={field.value}
-                                    onChange={field.onChange}
+                                    onChange={(value) => {
+                                        field.onChange(value);
+                                        // Clear dependent fields
+                                        form.setValue("year", undefined as any);
+                                    }}
                                     placeholder="Selecciona un modelo..."
                                     searchPlaceholder="Buscar modelo..."
                                     emptyMessage="No se encontró el modelo."
