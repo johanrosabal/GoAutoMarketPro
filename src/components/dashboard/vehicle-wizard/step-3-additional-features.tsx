@@ -14,7 +14,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { AdditionalFeature, FeatureCategory } from "@/lib/types";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Bot } from "lucide-react";
+import { Bot, Loader2 } from "lucide-react";
+import { autocompleteVehicleStep } from "@/ai/flows/autocomplete-vehicle-flow";
+import { useToast } from "@/hooks/use-toast";
 
 const featuresSchema = z.object({
   additionalFeatureIds: z.array(z.string()),
@@ -27,6 +29,8 @@ export function Step3AdditionalFeatures() {
     const [allAdditionalFeatures, setAllAdditionalFeatures] = useState<AdditionalFeature[]>([]);
     const [featureCategories, setFeatureCategories] = useState<FeatureCategory[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isAutocompleting, setIsAutocompleting] = useState(false);
+    const { toast } = useToast();
 
     const form = useForm<FeaturesFormValues>({
         resolver: zodResolver(featuresSchema),
@@ -45,6 +49,7 @@ export function Step3AdditionalFeatures() {
     }, []);
 
     useEffect(() => {
+        setLoading(true);
         const categoriesQuery = query(collection(db, "featureCategories"), where("disabled", "!=", true));
         const additionalFeaturesQuery = query(collection(db, "additionalFeatures"), where("disabled", "!=", true));
 
@@ -91,6 +96,37 @@ export function Step3AdditionalFeatures() {
         });
         return grouped;
       }, [allAdditionalFeatures]);
+      
+      const handleAutocomplete = async () => {
+        setIsAutocompleting(true);
+        try {
+            const currentData = { ...listing, ...form.getValues() };
+            const result = await autocompleteVehicleStep({ step: 3, listing: currentData });
+
+            if (result && result.additionalFeatureIds) {
+                form.setValue(`additionalFeatureIds`, result.additionalFeatureIds, { shouldDirty: true });
+                toast({
+                    title: "Campos Autocompletados",
+                    description: "Se han seleccionado las características adicionales sugeridas.",
+                });
+            } else {
+                 toast({
+                    title: "Sin Sugerencias",
+                    description: "El asistente no encontró sugerencias para este paso.",
+                });
+            }
+
+        } catch (error) {
+            console.error("Error autocompleting fields:", error);
+            toast({
+                variant: "destructive",
+                title: "Error al Autocompletar",
+                description: "No se pudieron obtener sugerencias. Inténtalo de nuevo.",
+            });
+        } finally {
+            setIsAutocompleting(false);
+        }
+    };
 
 
     const onSubmit = (data: FeaturesFormValues) => {
@@ -119,8 +155,8 @@ export function Step3AdditionalFeatures() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                  {showAutocomplete && (
                     <div className="flex justify-end">
-                        <Button type="button" variant="outline">
-                            <Bot className="mr-2 h-4 w-4" />
+                        <Button type="button" variant="outline" onClick={handleAutocomplete} disabled={isAutocompleting}>
+                            {isAutocompleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bot className="mr-2 h-4 w-4" />}
                             Autocompletar
                         </Button>
                     </div>

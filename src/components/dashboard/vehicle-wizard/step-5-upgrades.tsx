@@ -17,7 +17,9 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { Checkbox } from "@/components/ui/checkbox";
 import { AnimatedBadge } from "@/components/ui/animated-badge";
 import { Separator } from "@/components/ui/separator";
-import { Bot } from "lucide-react";
+import { Bot, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { autocompleteVehicleStep } from "@/ai/flows/autocomplete-vehicle-flow";
 
 const upgradesSchema = z.object({
   subscriptionPlanId: z.string().min(1, "Debes seleccionar un plan de suscripción."),
@@ -35,6 +37,8 @@ export function Step5Upgrades() {
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [tags, setTags] = useState<SpecialTag[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isAutocompleting, setIsAutocompleting] = useState(false);
+    const { toast } = useToast();
 
     const form = useForm<UpgradesFormValues>({
         resolver: zodResolver(upgradesSchema),
@@ -56,33 +60,69 @@ export function Step5Upgrades() {
         );
         const tagsQuery = query(collection(db, "specialTags"));
 
+        let plansLoaded = false;
+        let tagsLoaded = false;
+
+        const checkLoadingDone = () => {
+            if (plansLoaded && tagsLoaded) {
+                setLoading(false);
+            }
+        };
+
         const unsubPlans = onSnapshot(plansQuery, (snapshot) => {
             const planList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as SubscriptionPlan))
                 .filter(p => !p.disabled);
             setPlans(planList);
             
-            // Set default plan if not already set
             const defaultPlan = planList.find(p => p.isDefault);
             if (!form.getValues("subscriptionPlanId") && defaultPlan) {
                 form.setValue("subscriptionPlanId", defaultPlan.id);
             }
+            plansLoaded = true;
+            checkLoadingDone();
         });
 
         const unsubTags = onSnapshot(tagsQuery, (snapshot) => {
             const tagList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as SpecialTag))
                 .filter(t => !t.disabled);
             setTags(tagList);
+            tagsLoaded = true;
+            checkLoadingDone();
         });
-
-        // A simple check to stop loading
-        const timer = setTimeout(() => setLoading(false), 1000);
 
         return () => {
             unsubPlans();
             unsubTags();
-            clearTimeout(timer);
         };
     }, [listing.vehicleTypeId, form]);
+
+    const handleAutocomplete = async () => {
+        setIsAutocompleting(true);
+        try {
+            const currentData = { ...listing, ...form.getValues() };
+            const result = await autocompleteVehicleStep({ step: 5, listing: currentData });
+
+            if (result) {
+                if (result.subscriptionPlanId) form.setValue('subscriptionPlanId', result.subscriptionPlanId, { shouldDirty: true });
+                if (result.specialTagIds) form.setValue('specialTagIds', result.specialTagIds, { shouldDirty: true });
+                
+                toast({
+                    title: "Campos Autocompletados",
+                    description: "Se han seleccionado el plan y las mejoras sugeridas.",
+                });
+            }
+
+        } catch (error) {
+            console.error("Error autocompleting fields:", error);
+            toast({
+                variant: "destructive",
+                title: "Error al Autocompletar",
+                description: "No se pudieron obtener sugerencias. Inténtalo de nuevo.",
+            });
+        } finally {
+            setIsAutocompleting(false);
+        }
+    };
 
     const onSubmit = (data: UpgradesFormValues) => {
         updateListing(data);
@@ -111,8 +151,8 @@ export function Step5Upgrades() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                  {showAutocomplete && (
                     <div className="flex justify-end">
-                        <Button type="button" variant="outline">
-                            <Bot className="mr-2 h-4 w-4" />
+                        <Button type="button" variant="outline" onClick={handleAutocomplete} disabled={isAutocompleting}>
+                            {isAutocompleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bot className="mr-2 h-4 w-4" />}
                             Autocompletar
                         </Button>
                     </div>

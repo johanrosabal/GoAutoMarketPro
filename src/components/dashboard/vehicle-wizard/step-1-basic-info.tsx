@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { generateTitle, GenerateTitleInput } from "@/ai/flows/generate-title-flow";
 import { Sparkles, Loader2, Bot } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { autocompleteVehicleStep } from "@/ai/flows/autocomplete-vehicle-flow";
 
 const basicInfoSchema = z.object({
   countryId: z.string().min(1, "El país es requerido."),
@@ -31,7 +32,7 @@ const basicInfoSchema = z.object({
   vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   year: z.preprocess(
     (val) => (val === "" || val === null || val === undefined || isNaN(Number(val)) ? undefined : Number(val)),
-    z.number({ required_error: "El año es requerido." }).int()
+    z.number({ required_error: "El año es requerido." }).int().optional()
   ),
   price: z.preprocess(
     (val) => String(val).replace(/,/g, ''),
@@ -67,6 +68,7 @@ export function Step1BasicInfo() {
     const [models, setModels] = useState<Model[]>([]);
     const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
     const [isGeneratingTitle, setIsGeneratingTitle] = useState(false);
+    const [isAutocompleting, setIsAutocompleting] = useState(false);
     const { toast } = useToast();
   
     const form = useForm<BasicInfoFormValues>({
@@ -201,6 +203,33 @@ export function Step1BasicInfo() {
             setIsGeneratingTitle(false);
         }
     };
+    
+    const handleAutocomplete = async () => {
+        setIsAutocompleting(true);
+        try {
+            const currentData = { ...listing, ...form.getValues() };
+            const result = await autocompleteVehicleStep({ step: 1, listing: currentData });
+            
+            if (result.title) form.setValue('title', result.title, { shouldDirty: true });
+            if (result.sellerDescription) form.setValue('sellerDescription', result.sellerDescription, { shouldDirty: true });
+            if (result.price) form.setValue('price', result.price, { shouldDirty: true });
+
+            toast({
+                title: "Campos Autocompletados",
+                description: "Se han rellenado los campos sugeridos.",
+            });
+
+        } catch (error) {
+            console.error("Error autocompleting fields:", error);
+            toast({
+                variant: "destructive",
+                title: "Error al Autocompletar",
+                description: "No se pudieron obtener sugerencias. Inténtalo de nuevo.",
+            });
+        } finally {
+            setIsAutocompleting(false);
+        }
+    };
 
     const onSubmit = (data: BasicInfoFormValues) => {
         updateListing(data as Partial<NewVehicleListing>);
@@ -212,8 +241,8 @@ export function Step1BasicInfo() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 {showAutocomplete && (
                     <div className="flex justify-end">
-                        <Button type="button" variant="outline">
-                            <Bot className="mr-2 h-4 w-4" />
+                        <Button type="button" variant="outline" onClick={handleAutocomplete} disabled={isAutocompleting}>
+                            {isAutocompleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bot className="mr-2 h-4 w-4" />}
                             Autocompletar
                         </Button>
                     </div>
@@ -229,10 +258,10 @@ export function Step1BasicInfo() {
                                 value={field.value}
                                 onChange={(value) => {
                                     field.onChange(value);
-                                    form.setValue("brandId", "", { shouldValidate: false });
-                                    form.setValue("modelId", "", { shouldValidate: false });
-                                    form.setValue("year", undefined, { shouldValidate: false });
-                                    form.setValue("vehicleTypeId", "", { shouldValidate: false });
+                                    form.setValue("brandId", "");
+                                    form.setValue("modelId", "");
+                                    form.setValue("year", undefined);
+                                    form.setValue("vehicleTypeId", "");
                                 }}
                                 placeholder="Selecciona un país..."
                                 searchPlaceholder="Buscar país..."
@@ -255,9 +284,9 @@ export function Step1BasicInfo() {
                                     value={field.value}
                                     onChange={(value) => {
                                         field.onChange(value);
-                                        form.setValue("modelId", "", { shouldValidate: false });
-                                        form.setValue("year", undefined, { shouldValidate: false });
-                                        form.setValue("vehicleTypeId", "", { shouldValidate: false });
+                                        form.setValue("modelId", "");
+                                        form.setValue("year", undefined);
+                                        form.setValue("vehicleTypeId", "");
                                     }}
                                     placeholder="Selecciona una marca..."
                                     searchPlaceholder="Buscar marca..."
@@ -279,7 +308,7 @@ export function Step1BasicInfo() {
                                     value={field.value}
                                     onChange={(value) => {
                                         field.onChange(value);
-                                        form.setValue("year", undefined, { shouldValidate: false });
+                                        form.setValue("year", undefined);
                                     }}
                                     placeholder="Selecciona un modelo..."
                                     searchPlaceholder="Buscar modelo..."
@@ -299,7 +328,7 @@ export function Step1BasicInfo() {
                                 <Combobox
                                     options={yearOptions}
                                     value={field.value ? String(field.value) : undefined}
-                                    onChange={(value) => field.onChange(parseInt(value, 10))}
+                                    onChange={(value) => field.onChange(value ? parseInt(value, 10) : undefined)}
                                     placeholder="Seleccionar Año"
                                     searchPlaceholder="Buscar año..."
                                     emptyMessage="No se encontró el año."

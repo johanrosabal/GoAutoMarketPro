@@ -13,7 +13,9 @@ import { Form, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { VehicleFeature } from "@/lib/types";
 import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
-import { Bot } from "lucide-react";
+import { Bot, Loader2 } from "lucide-react";
+import { autocompleteVehicleStep } from "@/ai/flows/autocomplete-vehicle-flow";
+import { useToast } from "@/hooks/use-toast";
 
 const featuresSchema = z.object({
   generalFeatures: z.record(z.any()),
@@ -25,6 +27,8 @@ export function Step2GeneralFeatures() {
     const { listing, prevStep, nextStep, updateListing, showAutocomplete } = useVehicleWizard();
     const [generalFeatures, setGeneralFeatures] = useState<VehicleFeature[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isAutocompleting, setIsAutocompleting] = useState(false);
+    const { toast } = useToast();
 
     const form = useForm<FeaturesFormValues>({
         resolver: zodResolver(featuresSchema),
@@ -67,6 +71,41 @@ export function Step2GeneralFeatures() {
         };
       }, [listing.vehicleTypeId]);
 
+    const handleAutocomplete = async () => {
+        setIsAutocompleting(true);
+        try {
+            const currentData = { ...listing, ...form.getValues() };
+            const result = await autocompleteVehicleStep({ step: 2, listing: currentData });
+
+            if (result && result.generalFeatures) {
+                for (const featureId in result.generalFeatures) {
+                    if (Object.prototype.hasOwnProperty.call(result.generalFeatures, featureId)) {
+                        form.setValue(`generalFeatures.${featureId}`, result.generalFeatures[featureId], { shouldDirty: true });
+                    }
+                }
+                toast({
+                    title: "Campos Autocompletados",
+                    description: "Se han rellenado las características generales sugeridas.",
+                });
+            } else {
+                 toast({
+                    title: "Sin Sugerencias",
+                    description: "El asistente no encontró sugerencias para este paso.",
+                });
+            }
+
+        } catch (error) {
+            console.error("Error autocompleting fields:", error);
+            toast({
+                variant: "destructive",
+                title: "Error al Autocompletar",
+                description: "No se pudieron obtener sugerencias. Inténtalo de nuevo.",
+            });
+        } finally {
+            setIsAutocompleting(false);
+        }
+    };
+
     const onSubmit = (data: FeaturesFormValues) => {
         updateListing(data);
         nextStep();
@@ -93,8 +132,8 @@ export function Step2GeneralFeatures() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                 {showAutocomplete && (
                     <div className="flex justify-end">
-                        <Button type="button" variant="outline">
-                            <Bot className="mr-2 h-4 w-4" />
+                        <Button type="button" variant="outline" onClick={handleAutocomplete} disabled={isAutocompleting}>
+                            {isAutocompleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bot className="mr-2 h-4 w-4" />}
                             Autocompletar
                         </Button>
                     </div>

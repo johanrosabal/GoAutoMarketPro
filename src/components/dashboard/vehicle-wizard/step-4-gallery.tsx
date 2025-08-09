@@ -13,7 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from "@/component
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GalleryView } from "@/lib/types";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { UploadCloud, Trash2, Bot } from "lucide-react";
+import { UploadCloud, Trash2, Bot, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
 
@@ -122,6 +122,7 @@ export function Step4Gallery() {
     const { listing, prevStep, nextStep, updateListing, showAutocomplete } = useVehicleWizard();
     const [requiredViews, setRequiredViews] = useState<GalleryView[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isAutocompleting, setIsAutocompleting] = useState(false);
 
     const form = useForm<GalleryFormValues>({
         // The resolver will be built dynamically based on fetched views
@@ -179,6 +180,15 @@ export function Step4Gallery() {
 
         return () => unsubscribe();
     }, [listing.vehicleTypeId, listing.gallery, form]);
+    
+    const handleAutocomplete = async () => {
+        // This is a placeholder as AI can't generate images yet.
+        // In a real scenario, this might call a flow that gets placeholder images.
+        setIsAutocompleting(true);
+        // Simulate a network request
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        setIsAutocompleting(false);
+    };
 
     const onSubmit = (data: GalleryFormValues) => {
         updateListing(data);
@@ -204,9 +214,9 @@ export function Step4Gallery() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                  {showAutocomplete && (
                     <div className="flex justify-end">
-                        <Button type="button" variant="outline">
-                            <Bot className="mr-2 h-4 w-4" />
-                            Autocompletar
+                        <Button type="button" variant="outline" onClick={handleAutocomplete} disabled={true}>
+                            {isAutocompleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bot className="mr-2 h-4 w-4" />}
+                            Autocompletar (No disponible)
                         </Button>
                     </div>
                 )}
