@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, memo } from "react";
+import { useEffect, useState, memo, useMemo } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -84,6 +84,7 @@ export default function GalleryViewsPage() {
   const [loading, setLoading] = useState(true);
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [selectedView, setSelectedView] = useState<GalleryView | null>(null);
+  const [nameFilter, setNameFilter] = useState("");
   const { toast } = useToast();
 
   const form = useForm<GalleryViewFormValues>({
@@ -129,6 +130,12 @@ export default function GalleryViewsPage() {
     }
     setIsFormDialogOpen(true);
   };
+
+  const filteredViews = useMemo(() => {
+    return galleryViews.filter(view => 
+        view.name.toLowerCase().includes(nameFilter.toLowerCase())
+    );
+  }, [galleryViews, nameFilter]);
 
 
   async function onFormSubmit(data: GalleryViewFormValues) {
@@ -217,14 +224,24 @@ export default function GalleryViewsPage() {
 
        <Card>
         <CardHeader>
-          <CardTitle>Lista de Vistas de Galería</CardTitle>
-          <CardDescription>Una lista de todas las vistas de galería disponibles en el sistema.</CardDescription>
+           <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>Lista de Vistas de Galería</CardTitle>
+              <CardDescription>Una lista de todas las vistas de galería disponibles en el sistema.</CardDescription>
+            </div>
+            <Input
+              placeholder="Filtrar por nombre..."
+              value={nameFilter}
+              onChange={(e) => setNameFilter(e.target.value)}
+              className="max-w-sm"
+            />
+          </div>
         </CardHeader>
          <CardContent>
             {loading ? (
                 <Skeleton className="h-20 w-full" />
-            ) : galleryViews.length === 0 ? (
-                <p className="text-sm text-center text-muted-foreground py-4">No hay vistas definidas. Añade una para empezar.</p>
+            ) : filteredViews.length === 0 ? (
+                <p className="text-sm text-center text-muted-foreground py-4">No hay vistas que coincidan con el filtro.</p>
             ) : (
             <Table>
                 <TableHeader>
@@ -238,7 +255,7 @@ export default function GalleryViewsPage() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                {galleryViews.map((view, index) => (
+                {filteredViews.map((view, index) => (
                      <TableRow key={view.id}>
                         <TableCell>{index + 1}</TableCell>
                         <TableCell className="font-medium">{view.name}</TableCell>
