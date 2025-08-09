@@ -13,6 +13,8 @@ import { z } from 'zod';
 const AutocompleteInputSchema = z.object({
   step: z.number().describe('The current step of the wizard.'),
   listing: z.any().describe('The current state of the vehicle listing.'),
+  brandId: z.string().optional(),
+  modelId: z.string().optional(),
 });
 export type AutocompleteInput = z.infer<typeof AutocompleteInputSchema>;
 
@@ -65,13 +67,13 @@ const autocompleteVehicleFlow = ai.defineFlow(
     outputSchema: AutocompleteOutputSchema,
   },
   async (input) => {
-    const { listing, step } = input;
+    const { listing, step, brandId, modelId } = input;
     let context = {};
 
     // Fetch additional context from Firebase based on the current step and listing data
-    if (step === 1 && listing.brandId && listing.modelId) {
-        const brandDocRef = doc(db, "brands", listing.brandId);
-        const modelDocRef = doc(db, "models", listing.modelId);
+    if (step === 1 && brandId && modelId) {
+        const brandDocRef = doc(db, "brands", brandId);
+        const modelDocRef = doc(db, "models", modelId);
         const [brandDoc, modelDoc] = await Promise.all([
             getDoc(brandDocRef),
             getDoc(modelDocRef)

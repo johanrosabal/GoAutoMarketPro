@@ -205,10 +205,24 @@ export function Step1BasicInfo() {
     };
     
     const handleAutocomplete = async () => {
+        const { brandId, modelId } = form.getValues();
+        if (!brandId || !modelId) {
+             toast({
+                variant: "destructive",
+                title: "Información Requerida",
+                description: "Por favor selecciona marca y modelo para autocompletar.",
+            });
+            return;
+        }
         setIsAutocompleting(true);
         try {
             const currentData = { ...listing, ...form.getValues() };
-            const result = await autocompleteVehicleStep({ step: 1, listing: currentData });
+            const result = await autocompleteVehicleStep({ 
+                step: 1, 
+                listing: currentData,
+                brandId: brandId,
+                modelId: modelId
+            });
             
             if (result.title) form.setValue('title', result.title, { shouldDirty: true });
             if (result.sellerDescription) form.setValue('sellerDescription', result.sellerDescription, { shouldDirty: true });
