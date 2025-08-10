@@ -20,6 +20,12 @@ interface Location {
   parentId?: string | null;
 }
 
+interface LocationLevel {
+    id: string;
+    level: number;
+    name: string;
+}
+
 const locationSchema = z.object({
   locationIds: z.array(z.string()).min(1, "Debes seleccionar al menos la primera ubicación."),
 });
@@ -29,6 +35,7 @@ type LocationFormValues = z.infer<typeof locationSchema>;
 export function Step5Location() {
     const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
     const [locations, setLocations] = useState<Location[]>([]);
+    const [locationLevels, setLocationLevels] = useState<LocationLevel[]>([]);
     const [loading, setLoading] = useState(true);
 
     const form = useForm<LocationFormValues>({
@@ -58,14 +65,23 @@ export function Step5Location() {
         }
 
         const q = query(collection(db, "locations"), where("countryId", "==", listing.countryId));
-        const unsubscribe = onSnapshot(q, (snapshot) => {
+        const unsubLocations = onSnapshot(q, (snapshot) => {
             const fetchedLocations = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Location));
             setLocations(fetchedLocations);
-            setLoading(false);
+            if (locationLevels.length > 0) setLoading(false);
         });
 
-        return () => unsubscribe();
-    }, [listing.countryId]);
+        const unsubLevels = onSnapshot(collection(db, "locationLevels"), (snapshot) => {
+            const fetchedLevels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as LocationLevel));
+            setLocationLevels(fetchedLevels);
+             if (locations.length > 0 || snapshot.docs.length > 0) setLoading(false);
+        });
+
+        return () => {
+            unsubLocations();
+            unsubLevels();
+        }
+    }, [listing.countryId, locationLevels.length, locations.length]);
 
     const locationHierarchy = useMemo(() => {
         const hierarchy = new Map<string | null, Location[]>();
@@ -76,20 +92,27 @@ export function Step5Location() {
             }
             hierarchy.get(parentId)?.push(loc);
         });
+        // Sort each level alphabetically
+        hierarchy.forEach((value) => value.sort((a, b) => a.name.localeCompare(b.name)));
         return hierarchy;
     }, [locations]);
+    
+    const levelNamesMap = useMemo(() => {
+        return new Map(locationLevels.map(l => [l.level, l.name]));
+    }, [locationLevels]);
 
     const selectedLocationIds = form.watch("locationIds");
 
     const renderLocationSelectors = () => {
         const selectors = [];
         let parentId: string | null = null;
+        let currentLevel = 1;
 
         for (let i = 0; i < 6; i++) { // Max level of 6
             const levelLocations = locationHierarchy.get(parentId);
             if (!levelLocations || levelLocations.length === 0) break;
 
-            const levelName = locations.find(l => l.parentId === parentId)?.level || 1;
+            const levelName = levelNamesMap.get(currentLevel) || `Nivel ${currentLevel}`;
             
             selectors.push(
                 <FormField
@@ -98,7 +121,7 @@ export function Step5Location() {
                     name={`locationIds.${i}`}
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Nivel {i+1}</FormLabel>
+                            <FormLabel>{levelName}</FormLabel>
                              <Combobox
                                 options={levelLocations.map(l => ({ value: l.id, label: l.name }))}
                                 value={field.value}
@@ -106,7 +129,7 @@ export function Step5Location() {
                                     const newLocationIds = [...selectedLocationIds.slice(0, i), value];
                                     form.setValue("locationIds", newLocationIds, {shouldValidate: true, shouldDirty: true });
                                 }}
-                                placeholder="Selecciona una ubicación..."
+                                placeholder={`Selecciona un(a) ${levelName.toLowerCase()}...`}
                                 searchPlaceholder="Buscar..."
                                 emptyMessage="No se encontró."
                             />
@@ -118,6 +141,7 @@ export function Step5Location() {
             
             parentId = selectedLocationIds[i];
             if (!parentId) break;
+            currentLevel++;
         }
 
         return selectors;
