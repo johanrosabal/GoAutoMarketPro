@@ -60,6 +60,7 @@ import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, Addi
 import { deleteObject, ref } from "firebase/storage";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 
 
 interface Vehicle extends Partial<NewVehicleListing> {
@@ -94,7 +95,7 @@ export default function VehiclesPage() {
   const [fullScreenImage, setFullScreenImage] = useState<{url: string, title: string} | null>(null);
 
 
-  useEffect(() => {
+   useEffect(() => {
     if (authLoading) {
       return;
     }
@@ -105,36 +106,48 @@ export default function VehiclesPage() {
     
     setLoading(true);
 
-    const createUnsubscriber = (collectionName: string, setter: React.Dispatch<React.SetStateAction<any[]>>) => {
-        return onSnapshot(query(collection(db, collectionName)), 
+    const collectionsToLoad: { name: string, setter: React.Dispatch<React.SetStateAction<any[]>>, queryFn?: () => any }[] = [
+        { name: "vehicles", setter: setVehicles, queryFn: () => query(collection(db, "vehicles"), where("sellerId", "==", user.uid)) },
+        { name: "countries", setter: setCountries },
+        { name: "subscriptionPlans", setter: setSubscriptionPlans },
+        { name: "vehicleFeatures", setter: setVehicleFeatures },
+        { name: "additionalFeatures", setter: setAdditionalFeatures },
+        { name: "locations", setter: setLocations },
+        { name: "brands", setter: setBrands },
+        { name: "models", setter: setModels },
+        { name: "vehicleTypes", setter: setVehicleTypes },
+        { name: "vehicleConditions", setter: setVehicleConditions },
+        { name: "galleryViews", setter: setGalleryViews },
+    ];
+
+    const unsubs = collectionsToLoad.map(({ name, setter, queryFn }) => {
+        const q = queryFn ? queryFn() : query(collection(db, name));
+        return onSnapshot(q, 
             (snap) => {
                 const list = snap.docs.map((d: any) => ({ ...d.data(), id: d.id }));
                 setter(list);
             },
             (error) => {
-                console.error(`Error fetching ${collectionName}:`, error);
-                toast({ variant: "destructive", title: `Error de Carga`, description: `No se pudieron obtener los datos de ${collectionName}.` });
+                console.error(`Error fetching ${name}:`, error);
+                toast({ variant: "destructive", title: `Error de Carga`, description: `No se pudieron obtener los datos de ${name}.` });
             }
         );
-    }
-    
-    const unsubs = [
-        onSnapshot(query(collection(db, "vehicles"), where("sellerId", "==", user.uid)), (snap) => {
-             setVehicles(snap.docs.map(d => ({...d.data(), id: d.id } as Vehicle)));
-             setLoading(false); // Main data loaded, can stop loading screen.
-        }),
-        createUnsubscriber("countries", setCountries),
-        createUnsubscriber("subscriptionPlans", setSubscriptionPlans),
-        createUnsubscriber("vehicleFeatures", setVehicleFeatures),
-        createUnsubscriber("additionalFeatures", setAdditionalFeatures),
-        createUnsubscriber("locations", setLocations),
-        createUnsubscriber("brands", setBrands),
-        createUnsubscriber("models", setModels),
-        createUnsubscriber("vehicleTypes", setVehicleTypes),
-        createUnsubscriber("vehicleConditions", setVehicleConditions),
-        createUnsubscriber("galleryViews", setGalleryViews),
-    ];
-    
+    });
+
+    // A simple mechanism to wait for all initial data loads.
+    // This assumes that an empty collection will still trigger an initial onSnapshot event.
+    Promise.all(unsubs.map((_, index) => {
+        const q = collectionsToLoad[index].queryFn ? collectionsToLoad[index].queryFn() : query(collection(db, collectionsToLoad[index].name));
+        return new Promise(resolve => {
+            const tempUnsub = onSnapshot(q, () => {
+                resolve(true);
+                tempUnsub();
+            }, () => resolve(true)); // Resolve on error too
+        });
+    })).then(() => {
+        setLoading(false);
+    });
+
     return () => unsubs.forEach(unsub => unsub());
 
   }, [user, authLoading, router, toast]);
@@ -507,8 +520,8 @@ export default function VehiclesPage() {
       
       {fullScreenImage && (
         <Dialog open={!!fullScreenImage} onOpenChange={() => setFullScreenImage(null)}>
-            <DialogContent className="max-w-4xl w-full p-2 border-0">
-                <DialogHeader>
+            <DialogContent className="max-w-4xl w-full p-2 border-4 border-primary">
+                 <DialogHeader>
                     <DialogTitle className="sr-only">{fullScreenImage.title}</DialogTitle>
                 </DialogHeader>
                 <div className="relative aspect-video w-full">
