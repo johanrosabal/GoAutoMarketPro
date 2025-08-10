@@ -175,7 +175,11 @@ export function Step5Upgrades() {
                                     defaultValue={field.value}
                                     className="grid grid-cols-1 md:grid-cols-2 gap-4"
                                 >
-                                {plans.length > 0 ? plans.map(plan => (
+                                {plans.length > 0 ? plans.map(plan => {
+                                    const featuresPrice = plan.features.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0);
+                                    const totalPrice = (Number(plan.price) || 0) + featuresPrice;
+                                    
+                                    return (
                                      <FormItem key={plan.id}>
                                          <FormControl>
                                             <RadioGroupItem value={plan.id} className="sr-only" />
@@ -188,13 +192,14 @@ export function Step5Upgrades() {
                                                             <CardTitle className="text-lg">{plan.name}</CardTitle>
                                                             <CardDescription>{plan.duration} {plan.period.toLowerCase()}{plan.duration > 1 ? 's' : ''}</CardDescription>
                                                         </div>
-                                                        <p className="text-lg font-bold text-primary">{formatCurrency(plan.price)}</p>
+                                                        <p className="text-lg font-bold text-primary">{formatCurrency(totalPrice)}</p>
                                                     </div>
                                                 </CardHeader>
                                             </Card>
                                          </FormLabel>
                                      </FormItem>
-                                )) : <p className="text-sm text-muted-foreground">No hay planes de suscripción para este tipo de vehículo.</p>}
+                                    )
+                                }) : <p className="text-sm text-muted-foreground">No hay planes de suscripción para este tipo de vehículo.</p>}
                                 </RadioGroup>
                             </FormControl>
                             <FormMessage />
