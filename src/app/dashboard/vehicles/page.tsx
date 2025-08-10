@@ -5,7 +5,7 @@ import * as React from "react";
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { collection, onSnapshot, query, where, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import { collection, onSnapshot, query, where, deleteDoc, doc, updateDoc, writeBatch } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 
 import { db, auth, storage } from "@/lib/firebase";
@@ -34,7 +34,9 @@ import {
   Eye,
   CheckCircle,
   Ban,
-  FileText
+  FileText,
+  CreditCard,
+  ShoppingCart
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -94,7 +96,7 @@ export default function VehiclesPage() {
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
   const [vehicleToToggle, setVehicleToToggle] = useState<Vehicle | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [selectedVehicleDetails, setSelectedVehicleDetails] = useState<Vehicle | null>(null);
   const [fullScreenImage, setFullScreenImage] = useState<{url: string, title: string} | null>(null);
 
@@ -138,15 +140,13 @@ export default function VehiclesPage() {
         );
     });
 
-    // A simple mechanism to wait for all initial data loads.
-    // This assumes that an empty collection will still trigger an initial onSnapshot event.
     Promise.all(unsubs.map((_, index) => {
         const q = collectionsToLoad[index].queryFn ? collectionsToLoad[index].queryFn() : query(collection(db, collectionsToLoad[index].name));
         return new Promise(resolve => {
             const tempUnsub = onSnapshot(q, () => {
                 resolve(true);
                 tempUnsub();
-            }, () => resolve(true)); // Resolve on error too
+            }, () => resolve(true));
         });
     })).then(() => {
         setLoading(false);
@@ -274,25 +274,43 @@ export default function VehiclesPage() {
     }
   };
 
-  const selectedVehiclesForInvoice = useMemo(() => {
+  const selectedVehiclesForCheckout = useMemo(() => {
     return vehicles.filter(v => selectedVehicleIds.includes(v.id));
   }, [vehicles, selectedVehicleIds]);
 
-  const invoiceTotal = useMemo(() => {
-    return selectedVehiclesForInvoice.reduce((total, vehicle) => {
+  const checkoutSubtotal = useMemo(() => {
+    return selectedVehiclesForCheckout.reduce((total, vehicle) => {
         const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
         return total + (plan?.price || 0);
     }, 0);
-  }, [selectedVehiclesForInvoice, plansMap]);
+  }, [selectedVehiclesForCheckout, plansMap]);
 
-  const handleConfirmPayment = () => {
-      // Future payment logic goes here
-      toast({
-          title: "Pago Confirmado (Simulación)",
-          description: `Se procesaría un pago por $${invoiceTotal.toFixed(2)}.`
+  const checkoutTaxes = useMemo(() => checkoutSubtotal * 0.13, [checkoutSubtotal]); // 13% tax simulation
+  const checkoutTotal = useMemo(() => checkoutSubtotal + checkoutTaxes, [checkoutSubtotal, checkoutTaxes]);
+
+  const handleConfirmPayment = async () => {
+      const batch = writeBatch(db);
+      selectedVehiclesForCheckout.forEach(vehicle => {
+          const docRef = doc(db, "vehicles", vehicle.id);
+          batch.update(docRef, { status: "ACTIVE" });
       });
-      setIsInvoiceOpen(false);
-      setSelectedVehicleIds([]);
+
+      try {
+        await batch.commit();
+        toast({
+            title: "¡Pago Exitoso!",
+            description: `${selectedVehiclesForCheckout.length} anuncio(s) ha(n) sido publicado(s).`
+        });
+        setIsCheckoutOpen(false);
+        setSelectedVehicleIds([]);
+      } catch (error) {
+           console.error("Error activating listings:", error);
+           toast({
+               variant: "destructive",
+               title: "Error al Publicar",
+               description: "No se pudieron activar los anuncios. Por favor, contacta a soporte."
+           });
+      }
   }
 
   return (
@@ -306,9 +324,9 @@ export default function VehiclesPage() {
         </div>
         <div className="flex items-center gap-2">
             {selectedVehicleIds.length > 0 && (
-                 <Button onClick={() => setIsInvoiceOpen(true)}>
-                    <FileText className="mr-2 h-4 w-4" />
-                    Pagar Anuncios ({selectedVehicleIds.length})
+                 <Button onClick={() => setIsCheckoutOpen(true)}>
+                    <ShoppingCart className="mr-2 h-4 w-4" />
+                    Ir a Pagar ({selectedVehicleIds.length}) Anuncio(s)
                 </Button>
             )}
             <Button id="add-vehicle-button" onClick={() => router.push('/dashboard/vehicles/new')}>
@@ -321,7 +339,7 @@ export default function VehiclesPage() {
         <CardHeader>
           <CardTitle>Listados de Vehículos</CardTitle>
           <CardDescription>
-            Una lista de tus listados de vehículos actuales. Selecciona los anuncios en estado 'Borrador' que deseas pagar para publicarlos.
+            Aquí están tus anuncios. Selecciona los que están en 'Borrador' que deseas pagar y publicar.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -495,17 +513,18 @@ export default function VehiclesPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={isInvoiceOpen} onOpenChange={setIsInvoiceOpen}>
+      <Dialog open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen}>
         <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-                <DialogTitle>Resumen de Pago</DialogTitle>
+                <DialogTitle className="flex items-center gap-2"><ShoppingCart className="h-6 w-6"/> Carrito de Compras</DialogTitle>
                 <DialogDescription>
-                    Revisa los anuncios que vas a publicar.
+                    Revisa tu pedido y procede al pago para publicar tus anuncios.
                 </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
-                <div className="space-y-2 max-h-64 overflow-y-auto pr-2">
-                    {selectedVehiclesForInvoice.map(vehicle => {
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-2">
+                    <h4 className="font-semibold text-sm">Resumen del Pedido</h4>
+                    {selectedVehiclesForCheckout.map(vehicle => {
                         const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
                         return (
                             <div key={vehicle.id} className="flex justify-between items-center text-sm">
@@ -516,14 +535,27 @@ export default function VehiclesPage() {
                     })}
                 </div>
                 <Separator />
+                <div className="space-y-1 text-sm">
+                     <div className="flex justify-between"><span>Subtotal</span><span className="font-mono">${checkoutSubtotal.toFixed(2)}</span></div>
+                     <div className="flex justify-between text-muted-foreground"><span>Impuestos (13%)</span><span className="font-mono">${checkoutTaxes.toFixed(2)}</span></div>
+                </div>
+                <Separator />
                 <div className="flex justify-between items-center font-bold text-lg">
-                    <span>Total</span>
-                    <span className="font-mono">${invoiceTotal.toFixed(2)}</span>
+                    <span>Total a Pagar</span>
+                    <span className="font-mono">${checkoutTotal.toFixed(2)}</span>
+                </div>
+                 <Separator />
+                <div>
+                     <h4 className="font-semibold text-sm mb-2">Método de Pago</h4>
+                     <div className="flex items-center gap-4 p-3 border rounded-md bg-muted/50">
+                        <CreditCard className="h-6 w-6 text-muted-foreground"/>
+                        <p className="text-sm text-muted-foreground">La funcionalidad de pago se implementará próximamente.</p>
+                     </div>
                 </div>
             </div>
             <DialogFooter>
-                <Button variant="outline" onClick={() => setIsInvoiceOpen(false)}>Cancelar</Button>
-                <Button onClick={handleConfirmPayment}>Confirmar y Pagar</Button>
+                <Button variant="outline" onClick={() => setIsCheckoutOpen(false)}>Cancelar</Button>
+                <Button onClick={handleConfirmPayment}>Finalizar Compra</Button>
             </DialogFooter>
         </DialogContent>
       </Dialog>
