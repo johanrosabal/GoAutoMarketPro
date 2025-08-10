@@ -29,6 +29,7 @@ const basicInfoSchema = z.object({
   condition: z.string().min(1, "La condición es requerida."),
   brandId: z.string().min(1, "La marca es requerida."),
   modelId: z.string().min(1, "El modelo es requerida."),
+  vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   year: z.preprocess(
     (val) => (val === "" || val === null || val === undefined || isNaN(Number(val)) ? undefined : Number(val)),
     z.number({ required_error: "El año es requerido." }).int().optional()
@@ -133,6 +134,20 @@ export function Step1BasicInfo() {
       return models.find(m => m.id === selectedModelId);
     }, [models, selectedModelId]);
 
+    const availableVehicleTypes = useMemo(() => {
+        if (!selectedModel) return [];
+        return allVehicleTypes.filter(type => selectedModel.vehicleTypeIds.includes(type.id));
+    }, [selectedModel, allVehicleTypes]);
+
+    useEffect(() => {
+        // When model changes, reset vehicleTypeId and maybe auto-select
+        form.setValue("vehicleTypeId", "");
+        if (availableVehicleTypes.length === 1) {
+            form.setValue("vehicleTypeId", availableVehicleTypes[0].id, { shouldValidate: true });
+        }
+    }, [selectedModel, availableVehicleTypes, form]);
+
+
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];
         const start = selectedModel.startYear;
@@ -152,13 +167,6 @@ export function Step1BasicInfo() {
             setSelectedCountry(null);
         }
     }, [selectedCountryId, countries]);
-
-    useEffect(() => {
-        if (selectedModel && selectedModel.vehicleTypeIds.length > 0) {
-            updateListing({ vehicleTypeId: selectedModel.vehicleTypeIds[0] });
-        }
-    }, [selectedModel, updateListing]);
-
 
     const handleGenerateTitle = async () => {
         const { brandId, modelId, year, condition } = form.getValues();
@@ -270,6 +278,7 @@ export function Step1BasicInfo() {
                                     form.setValue("brandId", "");
                                     form.setValue("modelId", "");
                                     form.setValue("year", undefined);
+                                    form.setValue("vehicleTypeId", "");
                                 }}
                                 placeholder="Selecciona un país..."
                                 searchPlaceholder="Buscar país..."
@@ -280,7 +289,7 @@ export function Step1BasicInfo() {
                     )}
                 />
                  
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <FormField
                         control={form.control}
                         name="brandId"
@@ -294,6 +303,7 @@ export function Step1BasicInfo() {
                                         field.onChange(value);
                                         form.setValue("modelId", "");
                                         form.setValue("year", undefined);
+                                        form.setValue("vehicleTypeId", "");
                                     }}
                                     placeholder="Selecciona una marca..."
                                     searchPlaceholder="Buscar marca..."
@@ -316,6 +326,7 @@ export function Step1BasicInfo() {
                                     onChange={(value) => {
                                         field.onChange(value);
                                         form.setValue("year", undefined);
+                                        form.setValue("vehicleTypeId", "");
                                     }}
                                     placeholder="Selecciona un modelo..."
                                     searchPlaceholder="Buscar modelo..."
@@ -326,7 +337,9 @@ export function Step1BasicInfo() {
                             </FormItem>
                         )}
                     />
-                     <FormField
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
                         control={form.control}
                         name="year"
                         render={({ field }) => (
@@ -341,6 +354,28 @@ export function Step1BasicInfo() {
                                     emptyMessage="No se encontró el año."
                                     disabled={!selectedModel}
                                 />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="vehicleTypeId"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Tipo de Vehículo</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={availableVehicleTypes.length === 0}>
+                                    <FormControl>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Seleccione un tipo de vehículo" />
+                                        </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {availableVehicleTypes.map((type) => (
+                                          <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                                 <FormMessage />
                             </FormItem>
                         )}
