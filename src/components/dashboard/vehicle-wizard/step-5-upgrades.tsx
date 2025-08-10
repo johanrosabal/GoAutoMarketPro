@@ -200,7 +200,7 @@ export function Step5Upgrades() {
                                                     <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
                                                         <AccordionItem value="item-1" className="border-none">
                                                             <AccordionTrigger className="text-sm py-2">Mostrar Desglose</AccordionTrigger>
-                                                            <AccordionContent className="text-sm space-y-2">
+                                                            <AccordionContent className="text-xs space-y-2">
                                                                 <div className="flex justify-between">
                                                                     <span>Precio Base:</span>
                                                                     <span className="font-mono">{formatCurrency(Number(plan.price) || 0)}</span>
