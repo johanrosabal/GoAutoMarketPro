@@ -31,6 +31,7 @@ import {
   Anvil,
   Ticket,
   View,
+  ShoppingCart,
 } from "lucide-react";
 import { Logo } from "@/components/icons/logo";
 import { cn } from "@/lib/utils";
@@ -46,6 +47,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "../shared/theme-toggle";
+import { useShoppingCart } from "@/hooks/use-shopping-cart";
+import { Badge } from "../ui/badge";
 
 interface UserProfile {
   fullName: string;
@@ -133,6 +136,7 @@ export function DashboardHeader() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [siteName, setSiteName] = useState<string>("Go AutoMarket Pro");
+  const { cartItems } = useShoppingCart();
   
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -176,6 +180,15 @@ export function DashboardHeader() {
     return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase().replace('_', ' ');
   }
 
+  const handleGoToCheckout = () => {
+    if(cartItems.length === 0) {
+      router.push('/dashboard/vehicles');
+      return;
+    }
+    const query = new URLSearchParams({ ids: cartItems.join(',') });
+    router.push(`/dashboard/checkout?${query.toString()}`);
+}
+
   return (
     <header id="dashboard-header" className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
       <div id="header-left-section" className="flex items-center gap-4">
@@ -214,6 +227,15 @@ export function DashboardHeader() {
       </div>
       <div id="header-right-section" className="flex flex-1 items-center justify-end gap-4">
          <div className="flex items-center gap-3 ml-auto">
+            <Button variant="ghost" size="icon" className="relative" onClick={handleGoToCheckout}>
+                <ShoppingCart className="h-5 w-5" />
+                {cartItems.length > 0 && (
+                    <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 text-xs p-0 flex items-center justify-center">
+                        {cartItems.length}
+                    </Badge>
+                )}
+                <span className="sr-only">Carrito de Compras</span>
+            </Button>
             <ThemeToggle />
           {userProfile && (
              <div className="text-right hidden md:block">

@@ -62,6 +62,7 @@ import { deleteObject, ref } from "firebase/storage";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useShoppingCart } from "@/hooks/use-shopping-cart";
 
 interface Vehicle extends Partial<NewVehicleListing> {
     id: string;
@@ -73,6 +74,7 @@ export default function VehiclesPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [user, authLoading] = useAuthState(auth);
+  const { cartItems, toggleItem, clearCart } = useShoppingCart();
 
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [countries, setCountries] = useState<Country[]>([]);
@@ -85,7 +87,6 @@ export default function VehiclesPage() {
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [vehicleConditions, setVehicleConditions] = useState<VehicleCondition[]>([]);
   const [galleryViews, setGalleryViews] = useState<GalleryView[]>([]);
-  const [selectedVehicleIds, setSelectedVehicleIds] = useState<string[]>([]);
   
   const [loading, setLoading] = useState(true);
 
@@ -263,15 +264,19 @@ export default function VehiclesPage() {
   const draftVehicles = useMemo(() => vehicles.filter(v => v.status === 'DRAFT'), [vehicles]);
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedVehicleIds(draftVehicles.map(v => v.id));
+      draftVehicles.forEach(v => {
+        if (!cartItems.includes(v.id)) {
+          toggleItem(v.id);
+        }
+      });
     } else {
-      setSelectedVehicleIds([]);
+      clearCart();
     }
   };
   
   const handleGoToCheckout = () => {
-      if(selectedVehicleIds.length === 0) return;
-      const query = new URLSearchParams({ ids: selectedVehicleIds.join(',') });
+      if(cartItems.length === 0) return;
+      const query = new URLSearchParams({ ids: cartItems.join(',') });
       router.push(`/dashboard/checkout?${query.toString()}`);
   }
 
@@ -286,12 +291,6 @@ export default function VehiclesPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-            {selectedVehicleIds.length > 0 && (
-                 <Button onClick={handleGoToCheckout}>
-                    <ShoppingCart className="mr-2 h-4 w-4" />
-                    Ir a Pagar ({selectedVehicleIds.length}) Anuncio(s)
-                </Button>
-            )}
             <Button id="add-vehicle-button" onClick={() => router.push('/dashboard/vehicles/new')}>
             <PlusCircle className="mr-2 h-4 w-4" /> Añadir Vehículo
             </Button>
@@ -311,7 +310,7 @@ export default function VehiclesPage() {
               <TableRow>
                  <TableHead className="w-[50px]">
                     <Checkbox
-                        checked={selectedVehicleIds.length > 0 && selectedVehicleIds.length === draftVehicles.length && draftVehicles.length > 0}
+                        checked={cartItems.length > 0 && cartItems.length === draftVehicles.length && draftVehicles.length > 0}
                         onCheckedChange={(checked) => handleSelectAll(!!checked)}
                         aria-label="Seleccionar todo"
                         disabled={draftVehicles.length === 0}
@@ -368,18 +367,12 @@ export default function VehiclesPage() {
                   const isSelectable = vehicle.status === 'DRAFT';
 
                   return (
-                <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`} data-state={selectedVehicleIds.includes(vehicle.id) && "selected"}>
+                <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`} data-state={cartItems.includes(vehicle.id) && "selected"}>
                   <TableCell>
                     {isSelectable && (
                         <Checkbox
-                             checked={selectedVehicleIds.includes(vehicle.id)}
-                            onCheckedChange={(checked) => {
-                                setSelectedVehicleIds(
-                                checked
-                                    ? [...selectedVehicleIds, vehicle.id]
-                                    : selectedVehicleIds.filter((id) => id !== vehicle.id)
-                                );
-                            }}
+                             checked={cartItems.includes(vehicle.id)}
+                            onCheckedChange={() => toggleItem(vehicle.id)}
                             aria-label={`Seleccionar ${vehicle.title}`}
                         />
                     )}
