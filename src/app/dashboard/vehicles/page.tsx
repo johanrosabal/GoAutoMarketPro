@@ -307,7 +307,9 @@ export default function VehiclesPage() {
       <Card id="vehicle-listings-card">
         <CardHeader>
           <CardTitle>Listados de Vehículos</CardTitle>
-          <CardDescription>Una lista de tus listados de vehículos actuales.</CardDescription>
+          <CardDescription>
+            Una lista de tus listados de vehículos actuales. Selecciona los anuncios en estado 'Borrador' que deseas pagar para publicarlos.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Table id="vehicles-table">
