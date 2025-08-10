@@ -246,7 +246,7 @@ const LocationForm = memo(({ form, onSubmit, onCancel, submitButtonText, parentL
                 form.setValue("name", selectedCountry.commonName);
             }
         }
-    }, [form.watch("countryId"), countries, form, parentLocation, editingLocation]);
+    }, [form, countries, parentLocation, editingLocation]);
     
     return (
         <Form {...form}>
@@ -566,4 +566,3 @@ export default function LocationsPage() {
     </div>
   );
 }
-
