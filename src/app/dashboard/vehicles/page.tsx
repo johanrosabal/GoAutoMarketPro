@@ -242,22 +242,12 @@ export default function VehiclesPage() {
               ) : (
                 vehicles.map(vehicle => {
                   const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
-                  const currencyCode = country?.currencyCode || 'USD';
-                  let formattedPrice;
-                  try {
-                    formattedPrice = new Intl.NumberFormat("es-CR", {
-                      style: "currency",
-                      currency: currencyCode,
+                  const currencySymbol = country?.currencySymbol || '$';
+                  const formattedPrice = new Intl.NumberFormat("es-CR", {
                       minimumFractionDigits: 2,
-                    }).format(vehicle.price || 0);
-                  } catch (e) {
-                     formattedPrice = new Intl.NumberFormat("en-US", {
-                      style: "currency",
-                      currency: "USD",
-                      minimumFractionDigits: 2,
-                    }).format(vehicle.price || 0);
-                  }
-                  
+                      maximumFractionDigits: 2,
+                  }).format(vehicle.price || 0);
+
                   return (
                 <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`}>
                   <TableCell className="hidden sm:table-cell">
@@ -274,7 +264,7 @@ export default function VehiclesPage() {
                   <TableCell>
                     <Badge variant={getStatusVariant(vehicle.status || "") as any}>{getStatusLabel(vehicle.status || "")}</Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{formattedPrice}</TableCell>
+                  <TableCell className="hidden md:table-cell">{`${currencySymbol}${formattedPrice}`}</TableCell>
                   <TableCell className="hidden md:table-cell">
                     {vehicle.createdAt?.seconds ? new Date(vehicle.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
                   </TableCell>
