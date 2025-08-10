@@ -128,137 +128,139 @@ const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submit
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <div className="space-y-4">
-                    <FormField control={form.control} name="brandId" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Marca</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
-                                <FormControl>
-                                    <SelectTrigger><SelectValue placeholder="Selecciona una marca" /></SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {brands.map(brand => (
-                                        <SelectItem key={brand.id} value={brand.id}>{brand.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                     <FormField
-                        control={form.control}
-                        name="vehicleTypeIds"
-                        render={() => (
+                <div className="max-h-[70vh] overflow-y-auto pr-4">
+                    <div className="space-y-4">
+                        <FormField control={form.control} name="brandId" render={({ field }) => (
                             <FormItem>
-                                <div className="mb-4">
-                                    <FormLabel className="text-base">Tipos de Vehículo</FormLabel>
-                                    <FormDescription>
-                                        Selecciona todos los tipos a los que este modelo puede pertenecer.
-                                    </FormDescription>
-                                </div>
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                                {vehicleTypes.map((item) => (
-                                    <FormField
-                                    key={item.id}
-                                    control={form.control}
-                                    name="vehicleTypeIds"
-                                    render={({ field }) => {
-                                        return (
-                                        <FormItem
-                                            key={item.id}
-                                            className="flex flex-row items-start space-x-3 space-y-0"
-                                        >
-                                            <FormControl>
-                                            <Checkbox
-                                                checked={field.value?.includes(item.id)}
-                                                onCheckedChange={(checked) => {
-                                                return checked
-                                                    ? field.onChange([...(field.value || []), item.id])
-                                                    : field.onChange(
-                                                        field.value?.filter(
-                                                        (value) => value !== item.id
-                                                        )
-                                                    )
-                                                }}
-                                            />
-                                            </FormControl>
-                                            <FormLabel className="font-normal">
-                                            {item.name}
-                                            </FormLabel>
-                                        </FormItem>
-                                        )
-                                    }}
-                                    />
-                                ))}
-                                </div>
+                                <FormLabel>Marca</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue placeholder="Selecciona una marca" /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {brands.map(brand => (
+                                            <SelectItem key={brand.id} value={brand.id}>{brand.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                                 <FormMessage />
                             </FormItem>
-                        )}
-                        />
-                    <FormField control={form.control} name="name" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Nombre del Modelo</FormLabel>
-                            <FormControl><Input {...field} placeholder="Ej: Corolla, F-150" /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                    <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="startYear" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Año de Inicio</FormLabel>
-                            <FormControl>
-                                <Input 
-                                    type="number" 
-                                    {...field} 
-                                    value={field.value ?? ''}
-                                    onChange={e => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
-                                    placeholder="Ej: 2021" 
-                                />
-                            </FormControl>
-                            <FormDescription>Año en que el modelo empezó a fabricarse.</FormDescription>
-                            <FormMessage />
-                        </FormItem>
                         )} />
-                        {hasEndYear && (
-                             <FormField control={form.control} name="endYear" render={({ field }) => (
+                        <FormField
+                            control={form.control}
+                            name="vehicleTypeIds"
+                            render={() => (
                                 <FormItem>
-                                    <FormLabel>Año de Finalización</FormLabel>
-                                    <FormControl>
-                                        <Input 
-                                            type="number" 
-                                            {...field}
-                                            value={field.value ?? ""}
-                                            onChange={e => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
-                                            placeholder="Ej: 2024" 
+                                    <div className="mb-4">
+                                        <FormLabel className="text-base">Tipos de Vehículo</FormLabel>
+                                        <FormDescription>
+                                            Selecciona todos los tipos a los que este modelo puede pertenecer.
+                                        </FormDescription>
+                                    </div>
+                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                    {vehicleTypes.map((item) => (
+                                        <FormField
+                                        key={item.id}
+                                        control={form.control}
+                                        name="vehicleTypeIds"
+                                        render={({ field }) => {
+                                            return (
+                                            <FormItem
+                                                key={item.id}
+                                                className="flex flex-row items-start space-x-3 space-y-0"
+                                            >
+                                                <FormControl>
+                                                <Checkbox
+                                                    checked={field.value?.includes(item.id)}
+                                                    onCheckedChange={(checked) => {
+                                                    return checked
+                                                        ? field.onChange([...(field.value || []), item.id])
+                                                        : field.onChange(
+                                                            field.value?.filter(
+                                                            (value) => value !== item.id
+                                                            )
+                                                        )
+                                                    }}
+                                                />
+                                                </FormControl>
+                                                <FormLabel className="font-normal">
+                                                {item.name}
+                                                </FormLabel>
+                                            </FormItem>
+                                            )
+                                        }}
                                         />
-                                    </FormControl>
+                                    ))}
+                                    </div>
                                     <FormMessage />
                                 </FormItem>
-                            )} />
-                        )}
-                    </div>
-                     <FormField
-                        control={form.control}
-                        name="hasEndYear"
-                        render={({ field }) => (
-                            <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-3">
-                            <FormControl>
-                                <Checkbox
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                                />
-                            </FormControl>
-                            <div className="space-y-1 leading-none">
-                                <FormLabel>
-                                    Añadir año de finalización
-                                </FormLabel>
-                                <FormDescription>
-                                    Marca esta casilla si el modelo ya no se produce.
-                                </FormDescription>
-                            </div>
+                            )}
+                            />
+                        <FormField control={form.control} name="name" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Nombre del Modelo</FormLabel>
+                                <FormControl><Input {...field} placeholder="Ej: Corolla, F-150" /></FormControl>
+                                <FormMessage />
                             </FormItem>
-                        )}
-                        />
+                        )} />
+                        <div className="grid grid-cols-2 gap-4">
+                            <FormField control={form.control} name="startYear" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Año de Inicio</FormLabel>
+                                <FormControl>
+                                    <Input 
+                                        type="number" 
+                                        {...field} 
+                                        value={field.value ?? ''}
+                                        onChange={e => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
+                                        placeholder="Ej: 2021" 
+                                    />
+                                </FormControl>
+                                <FormDescription>Año en que el modelo empezó a fabricarse.</FormDescription>
+                                <FormMessage />
+                            </FormItem>
+                            )} />
+                            {hasEndYear && (
+                                <FormField control={form.control} name="endYear" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Año de Finalización</FormLabel>
+                                        <FormControl>
+                                            <Input 
+                                                type="number" 
+                                                {...field}
+                                                value={field.value ?? ""}
+                                                onChange={e => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
+                                                placeholder="Ej: 2024" 
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )} />
+                            )}
+                        </div>
+                        <FormField
+                            control={form.control}
+                            name="hasEndYear"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-3">
+                                <FormControl>
+                                    <Checkbox
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                    />
+                                </FormControl>
+                                <div className="space-y-1 leading-none">
+                                    <FormLabel>
+                                        Añadir año de finalización
+                                    </FormLabel>
+                                    <FormDescription>
+                                        Marca esta casilla si el modelo ya no se produce.
+                                    </FormDescription>
+                                </div>
+                                </FormItem>
+                            )}
+                            />
+                    </div>
                 </div>
                 <DialogFooter>
                     <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
