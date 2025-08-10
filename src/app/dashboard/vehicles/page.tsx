@@ -243,7 +243,7 @@ export default function VehiclesPage() {
                 vehicles.map(vehicle => {
                   const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
                   const currencySymbol = country?.currencySymbol || '$';
-                  const formattedPrice = new Intl.NumberFormat("es-CR", {
+                  const formattedPrice = new Intl.NumberFormat("en-US", {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                   }).format(vehicle.price || 0);
