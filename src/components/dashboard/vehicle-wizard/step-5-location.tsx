@@ -12,6 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Combobox } from "@/components/ui/combobox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { Country } from "@/lib/types";
+
 
 interface Location {
   id: string;
@@ -37,6 +41,7 @@ export function Step5Location() {
     const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
     const [locations, setLocations] = useState<Location[]>([]);
     const [locationLevels, setLocationLevels] = useState<LocationLevel[]>([]);
+    const [countries, setCountries] = useState<Country[]>([]);
     const [loading, setLoading] = useState(true);
 
     const form = useForm<LocationFormValues>({
@@ -60,9 +65,21 @@ export function Step5Location() {
     }, [form, updateListing]);
 
     useEffect(() => {
+        const unsubCountries = onSnapshot(collection(db, "countries"), (snapshot) => {
+            setCountries(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country)));
+        });
+        
+        const unsubLevels = onSnapshot(collection(db, "locationLevels"), (snapshot) => {
+            const fetchedLevels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as LocationLevel));
+            setLocationLevels(fetchedLevels);
+        });
+
         if (!listing.countryId) {
             setLoading(false);
-            return;
+            return () => {
+                unsubCountries();
+                unsubLevels();
+            };
         }
 
         const q = query(collection(db, "locations"), where("countryId", "==", listing.countryId));
@@ -72,14 +89,10 @@ export function Step5Location() {
             setLoading(false);
         });
 
-        const unsubLevels = onSnapshot(collection(db, "locationLevels"), (snapshot) => {
-            const fetchedLevels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as LocationLevel));
-            setLocationLevels(fetchedLevels);
-        });
-
         return () => {
-            unsubLocations();
+            unsubCountries();
             unsubLevels();
+            unsubLocations();
         }
     }, [listing.countryId]);
 
@@ -100,6 +113,10 @@ export function Step5Location() {
     const levelNamesMap = useMemo(() => {
         return new Map(locationLevels.map(l => [l.level, l.name]));
     }, [locationLevels]);
+    
+    const selectedCountry = useMemo(() => {
+        return countries.find(c => c.id === listing.countryId);
+    }, [countries, listing.countryId]);
 
     const selectedLocationIds = form.watch("locationIds");
 
@@ -166,6 +183,12 @@ export function Step5Location() {
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                 <div className="space-y-4">
+                    {selectedCountry && (
+                        <div>
+                            <Label>País</Label>
+                            <Input value={selectedCountry.commonName} disabled />
+                        </div>
+                    )}
                     {renderLocationSelectors()}
                 </div>
                 <div className="flex justify-between pt-4">
