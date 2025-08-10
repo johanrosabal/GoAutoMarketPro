@@ -203,7 +203,10 @@ export function Step5Upgrades() {
                                                                 <ul className="space-y-1">
                                                                     <li className="flex justify-between"><span>Precio Base:</span><span>{formatCurrency(plan.price)}</span></li>
                                                                     {plan.features?.map((feature, idx) => (
-                                                                        <li key={idx} className="flex justify-between"><span>{feature.name}:</span><span>{formatCurrency(feature.price)}</span></li>
+                                                                        <li key={idx} className="flex justify-between">
+                                                                            <span>{feature.name}:</span>
+                                                                            <span>{formatCurrency(feature.price)}</span>
+                                                                        </li>
                                                                     ))}
                                                                 </ul>
                                                                 {plan.informationalItems && plan.informationalItems.length > 0 && (
