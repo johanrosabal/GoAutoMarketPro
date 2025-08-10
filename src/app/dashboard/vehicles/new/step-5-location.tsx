@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -11,6 +12,11 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Combobox } from "@/components/ui/combobox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { Country } from "@/lib/types";
+import { Textarea } from "@/components/ui/textarea";
+
 
 interface Location {
   id: string;
@@ -20,14 +26,9 @@ interface Location {
   parentId?: string | null;
 }
 
-interface LocationLevel {
-    id: string;
-    level: number;
-    name: string;
-}
-
 const locationSchema = z.object({
   locationIds: z.array(z.string()).min(1, "Debes seleccionar al menos la primera ubicación."),
+  locationDetails: z.string().optional(),
 });
 
 type LocationFormValues = z.infer<typeof locationSchema>;
@@ -35,19 +36,23 @@ type LocationFormValues = z.infer<typeof locationSchema>;
 export function Step5Location() {
     const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
     const [locations, setLocations] = useState<Location[]>([]);
-    const [locationLevels, setLocationLevels] = useState<LocationLevel[]>([]);
+    const [countries, setCountries] = useState<Country[]>([]);
     const [loading, setLoading] = useState(true);
 
     const form = useForm<LocationFormValues>({
         resolver: zodResolver(locationSchema),
         defaultValues: {
             locationIds: listing.locationIds || [],
+            locationDetails: listing.locationDetails || "",
         },
     });
 
     useEffect(() => {
-        form.reset({ locationIds: listing.locationIds || [] });
-    }, [listing.locationIds, form]);
+        form.reset({
+            locationIds: listing.locationIds || [],
+            locationDetails: listing.locationDetails || "",
+        });
+    }, [listing.locationIds, listing.locationDetails, form]);
 
 
     useEffect(() => {
@@ -59,29 +64,29 @@ export function Step5Location() {
     }, [form, updateListing]);
 
     useEffect(() => {
+        const unsubCountries = onSnapshot(collection(db, "countries"), (snapshot) => {
+            setCountries(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country)));
+        });
+
         if (!listing.countryId) {
             setLoading(false);
-            return;
+            return () => {
+                unsubCountries();
+            };
         }
 
         const q = query(collection(db, "locations"), where("countryId", "==", listing.countryId));
         const unsubLocations = onSnapshot(q, (snapshot) => {
             const fetchedLocations = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Location));
             setLocations(fetchedLocations);
-            if (locationLevels.length > 0) setLoading(false);
-        });
-
-        const unsubLevels = onSnapshot(collection(db, "locationLevels"), (snapshot) => {
-            const fetchedLevels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as LocationLevel));
-            setLocationLevels(fetchedLevels);
-             if (locations.length > 0 || snapshot.docs.length > 0) setLoading(false);
+            setLoading(false);
         });
 
         return () => {
+            unsubCountries();
             unsubLocations();
-            unsubLevels();
         }
-    }, [listing.countryId, locationLevels.length, locations.length]);
+    }, [listing.countryId]);
 
     const locationHierarchy = useMemo(() => {
         const hierarchy = new Map<string | null, Location[]>();
@@ -97,22 +102,21 @@ export function Step5Location() {
         return hierarchy;
     }, [locations]);
     
-    const levelNamesMap = useMemo(() => {
-        return new Map(locationLevels.map(l => [l.level, l.name]));
-    }, [locationLevels]);
+    const selectedCountry = useMemo(() => {
+        return countries.find(c => c.id === listing.countryId);
+    }, [countries, listing.countryId]);
 
     const selectedLocationIds = form.watch("locationIds");
 
     const renderLocationSelectors = () => {
         const selectors = [];
         let parentId: string | null = null;
-        let currentLevel = 1;
 
         for (let i = 0; i < 6; i++) { // Max level of 6
             const levelLocations = locationHierarchy.get(parentId);
             if (!levelLocations || levelLocations.length === 0) break;
 
-            const levelName = levelNamesMap.get(currentLevel) || `Nivel ${currentLevel}`;
+            const levelName = levelLocations[0].levelName || `Nivel ${levelLocations[0].level}`;
             
             selectors.push(
                 <FormField
@@ -141,7 +145,6 @@ export function Step5Location() {
             
             parentId = selectedLocationIds[i];
             if (!parentId) break;
-            currentLevel++;
         }
 
         return selectors;
@@ -166,7 +169,29 @@ export function Step5Location() {
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                 <div className="space-y-4">
+                    {selectedCountry && (
+                        <div>
+                            <Label>País</Label>
+                            <Input value={selectedCountry.commonName} disabled />
+                        </div>
+                    )}
                     {renderLocationSelectors()}
+                     <FormField
+                        control={form.control}
+                        name="locationDetails"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Mas Detalles de Ubicacion (Opcional)</FormLabel>
+                                <FormControl>
+                                    <Textarea
+                                        placeholder="Ej: Señas, punto de referencia, instrucciones especiales..."
+                                        {...field}
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                 </div>
                 <div className="flex justify-between pt-4">
                     <Button type="button" variant="outline" onClick={prevStep}>

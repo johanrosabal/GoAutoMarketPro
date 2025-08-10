@@ -171,6 +171,7 @@ export interface NewVehicleListing {
     
     // Step 5
     locationIds: string[];
+    locationDetails?: string;
 
     // Step 6
     subscriptionPlanId: string;
