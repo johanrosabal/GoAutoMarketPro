@@ -33,7 +33,8 @@ import {
   Trash2,
   Eye,
   CheckCircle,
-  Ban
+  Ban,
+  FileText
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -61,6 +62,7 @@ import { deleteObject, ref } from "firebase/storage";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
 
 
 interface Vehicle extends Partial<NewVehicleListing> {
@@ -85,7 +87,8 @@ export default function VehiclesPage() {
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [vehicleConditions, setVehicleConditions] = useState<VehicleCondition[]>([]);
   const [galleryViews, setGalleryViews] = useState<GalleryView[]>([]);
-
+  const [selectedVehicleIds, setSelectedVehicleIds] = useState<string[]>([]);
+  
   const [loading, setLoading] = useState(true);
 
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
@@ -259,6 +262,24 @@ export default function VehiclesPage() {
         case "SOLD": return "Vendido";
         default: return "Desconocido";
     }
+  };
+
+  const draftVehicles = useMemo(() => vehicles.filter(v => v.status === 'DRAFT'), [vehicles]);
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedVehicleIds(draftVehicles.map(v => v.id));
+    } else {
+      setSelectedVehicleIds([]);
+    }
+  };
+
+  const handleGenerateInvoice = () => {
+      // Logic to generate invoice will be here.
+      // For now, just show a toast.
+      toast({
+          title: "Generar Factura",
+          description: `Se generará una factura para los siguientes anuncios: ${selectedVehicleIds.join(', ')}`
+      })
   }
 
   return (
@@ -270,9 +291,17 @@ export default function VehiclesPage() {
             Gestiona tus listados de vehículos.
           </p>
         </div>
-        <Button id="add-vehicle-button" onClick={() => router.push('/dashboard/vehicles/new')}>
-          <PlusCircle className="mr-2 h-4 w-4" /> Añadir Vehículo
-        </Button>
+        <div className="flex items-center gap-2">
+            {selectedVehicleIds.length > 0 && (
+                 <Button onClick={handleGenerateInvoice}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    Pagar Anuncios ({selectedVehicleIds.length})
+                </Button>
+            )}
+            <Button id="add-vehicle-button" onClick={() => router.push('/dashboard/vehicles/new')}>
+            <PlusCircle className="mr-2 h-4 w-4" /> Añadir Vehículo
+            </Button>
+        </div>
       </div>
 
       <Card id="vehicle-listings-card">
@@ -284,6 +313,14 @@ export default function VehiclesPage() {
           <Table id="vehicles-table">
             <TableHeader>
               <TableRow>
+                 <TableHead className="w-[50px]">
+                    <Checkbox
+                        checked={selectedVehicleIds.length > 0 && selectedVehicleIds.length === draftVehicles.length}
+                        onCheckedChange={(checked) => handleSelectAll(!!checked)}
+                        aria-label="Seleccionar todo"
+                        disabled={draftVehicles.length === 0}
+                    />
+                 </TableHead>
                 <TableHead className="hidden w-[100px] sm:table-cell">
                   <span className="sr-only">Imagen</span>
                 </TableHead>
@@ -303,6 +340,7 @@ export default function VehiclesPage() {
               {loading ? (
                 Array.from({length: 3}).map((_, i) => (
                     <TableRow key={i}>
+                         <TableCell><Skeleton className="h-4 w-4"/></TableCell>
                          <TableCell className="hidden sm:table-cell">
                             <Skeleton className="h-16 w-16 rounded-md" />
                          </TableCell>
@@ -316,7 +354,7 @@ export default function VehiclesPage() {
                 ))
               ) : vehicles.length === 0 ? (
                 <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center">
+                    <TableCell colSpan={8} className="h-24 text-center">
                         No has publicado ningún vehículo todavía.
                     </TableCell>
                 </TableRow>
@@ -331,9 +369,25 @@ export default function VehiclesPage() {
 
                   const priceString = `${country?.currencySymbol || '$'}${formattedPrice}`;
                   const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId)?.name : 'N/A';
+                  const isSelectable = vehicle.status === 'DRAFT';
 
                   return (
-                <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`}>
+                <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`} data-state={selectedVehicleIds.includes(vehicle.id) && "selected"}>
+                  <TableCell>
+                    {isSelectable && (
+                        <Checkbox
+                             checked={selectedVehicleIds.includes(vehicle.id)}
+                            onCheckedChange={(checked) => {
+                                setSelectedVehicleIds(
+                                checked
+                                    ? [...selectedVehicleIds, vehicle.id]
+                                    : selectedVehicleIds.filter((id) => id !== vehicle.id)
+                                );
+                            }}
+                            aria-label={`Seleccionar ${vehicle.title}`}
+                        />
+                    )}
+                  </TableCell>
                   <TableCell className="hidden sm:table-cell">
                     <Image
                       alt={vehicle.title || "Vehicle image"}
@@ -529,16 +583,15 @@ export default function VehiclesPage() {
       {fullScreenImage && (
         <Dialog open={!!fullScreenImage} onOpenChange={() => setFullScreenImage(null)}>
           <DialogContent className="sm:max-w-4xl w-full p-2 border-primary border-4">
-                <DialogHeader className="sr-only">
-                    <DialogTitle>{fullScreenImage.title}</DialogTitle>
-                </DialogHeader>
-                <div className="relative aspect-video w-full">
-                    <Image src={fullScreenImage.url} alt={fullScreenImage.title} fill className="object-contain" />
-                </div>
-            </DialogContent>
+             <DialogHeader className="sr-only">
+                <DialogTitle>{fullScreenImage.title}</DialogTitle>
+             </DialogHeader>
+             <div className="relative aspect-video w-full">
+                <Image src={fullScreenImage.url} alt={fullScreenImage.title} fill className="object-contain" />
+             </div>
+          </DialogContent>
         </Dialog>
       )}
     </div>
   );
 }
-
