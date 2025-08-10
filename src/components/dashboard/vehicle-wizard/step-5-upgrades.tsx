@@ -13,7 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Skeleton } from "@/components/ui/skeleton";
 import type { SubscriptionPlan, SpecialTag } from "@/lib/types";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AnimatedBadge } from "@/components/ui/animated-badge";
 import { Separator } from "@/components/ui/separator";
@@ -197,7 +197,7 @@ export function Step5Upgrades() {
                                                     </div>
                                                 </CardHeader>
                                                  <CardContent>
-                                                    <Accordion type="single" collapsible className="w-full">
+                                                    <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
                                                         <AccordionItem value="item-1" className="border-none">
                                                             <AccordionTrigger className="text-sm py-2">Mostrar Desglose</AccordionTrigger>
                                                             <AccordionContent className="text-xs space-y-1">
@@ -215,6 +215,11 @@ export function Step5Upgrades() {
                                                         </AccordionItem>
                                                     </Accordion>
                                                  </CardContent>
+                                                 <CardFooter>
+                                                    <div className="flex justify-end w-full font-bold">
+                                                        <span>Precio Total</span>
+                                                    </div>
+                                                 </CardFooter>
                                             </Card>
                                          </FormLabel>
                                      </FormItem>
