@@ -17,6 +17,7 @@ interface Location {
   id: string;
   name: string;
   level: number;
+  levelName: string;
   parentId?: string | null;
 }
 
@@ -68,20 +69,19 @@ export function Step5Location() {
         const unsubLocations = onSnapshot(q, (snapshot) => {
             const fetchedLocations = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Location));
             setLocations(fetchedLocations);
-            if (locationLevels.length > 0) setLoading(false);
+            setLoading(false);
         });
 
         const unsubLevels = onSnapshot(collection(db, "locationLevels"), (snapshot) => {
             const fetchedLevels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as LocationLevel));
             setLocationLevels(fetchedLevels);
-             if (locations.length > 0 || snapshot.docs.length > 0) setLoading(false);
         });
 
         return () => {
             unsubLocations();
             unsubLevels();
         }
-    }, [listing.countryId, locationLevels.length, locations.length]);
+    }, [listing.countryId]);
 
     const locationHierarchy = useMemo(() => {
         const hierarchy = new Map<string | null, Location[]>();
