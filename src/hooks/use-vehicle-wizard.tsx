@@ -136,7 +136,7 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
                  toast({ title: 'Anuncio Actualizado', description: 'Tu anuncio ha sido actualizado correctamente.' });
             } else {
                  const docData = {
-                    ...initialState,
+                    ...listing, // Correctly use the accumulated listing data
                     ...finalListingData,
                     status: 'DRAFT',
                     createdAt: serverTimestamp(),
