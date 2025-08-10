@@ -124,6 +124,16 @@ export interface SpecialTag {
   disabled?: boolean;
 }
 
+export interface ExchangeRate {
+    id: string;
+    countryId: string;
+    date: any; // Using 'any' for Firestore Timestamp compatibility
+    usdToLocalRate: number;
+    eurToLocalRate: number;
+    recordedBy: string;
+    disabled?: boolean;
+}
+
 
 // Represents a vehicle listing being created
 export interface NewVehicleListing {

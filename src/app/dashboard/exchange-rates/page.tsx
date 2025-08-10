@@ -55,7 +55,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2 } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
 import { Combobox } from "@/components/ui/combobox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CalendarIcon, X } from "lucide-react";
@@ -63,6 +63,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { format, startOfDay } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 
 
 // Types and Schemas
@@ -80,6 +81,7 @@ interface ExchangeRate {
   usdToLocalRate: number;
   eurToLocalRate: number;
   recordedBy: string;
+  disabled?: boolean;
 }
 
 const exchangeRateFormSchema = z.object({
@@ -227,6 +229,8 @@ export default function ExchangeRatesPage() {
   const [user] = useAuthState(auth);
   const [countryFilter, setCountryFilter] = useState("");
   const [dateFilter, setDateFilter] = useState<Date | undefined>();
+  const [statusFilter, setStatusFilter] = useState("");
+
 
   const form = useForm<ExchangeRateFormValues>({
     resolver: zodResolver(exchangeRateFormSchema),
@@ -280,9 +284,10 @@ export default function ExchangeRatesPage() {
     return exchangeRates.filter(rate => {
         const countryMatch = countryFilter ? rate.countryId === countryFilter : true;
         const dateMatch = dateFilter ? format(rate.date.toDate(), 'yyyy-MM-dd') === format(dateFilter, 'yyyy-MM-dd') : true;
-        return countryMatch && dateMatch;
+        const statusMatch = statusFilter ? (rate.disabled ? 'disabled' : 'enabled') === statusFilter : true;
+        return countryMatch && dateMatch && statusMatch;
     });
-  }, [exchangeRates, countryFilter, dateFilter]);
+  }, [exchangeRates, countryFilter, dateFilter, statusFilter]);
   
   const registeredDates = useMemo(() => {
       const dateSet = new Set<number>();
@@ -304,6 +309,7 @@ export default function ExchangeRatesPage() {
       usdToLocalRate: data.usdToLocalRate,
       eurToLocalRate: data.eurToLocalRate,
       recordedBy: user.uid,
+      disabled: editingRate?.disabled || false,
     };
 
     try {
@@ -318,6 +324,21 @@ export default function ExchangeRatesPage() {
     } catch (error) {
       console.error("Error guardando la tasa de cambio:", error);
       toast({ variant: "destructive", title: "Error al Guardar", description: "No se pudo guardar la tasa de cambio." });
+    }
+  }
+  
+  async function handleToggleActive(rate: ExchangeRate) {
+    const newDisabledState = !rate.disabled;
+    try {
+      await updateDoc(doc(db, "exchangeRates", rate.id), { disabled: newDisabledState });
+      toast({ title: "Éxito", description: `La tasa ha sido ${newDisabledState ? 'desactivada' : 'activada'}.` });
+    } catch (error) {
+      console.error("Error al actualizar el estado:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo actualizar el estado de la tasa."
+      });
     }
   }
 
@@ -409,6 +430,16 @@ export default function ExchangeRatesPage() {
                         </PopoverContent>
                     </Popover>
                     {dateFilter && <Button variant="ghost" size="icon" onClick={() => setDateFilter(undefined)}><X className="h-4 w-4"/></Button>}
+                     <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value === "all" ? "" : value)}>
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="Filtrar por Estado" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Todos</SelectItem>
+                            <SelectItem value="enabled">Activas</SelectItem>
+                            <SelectItem value="disabled">Inactivas</SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
             </div>
         </CardHeader>
@@ -420,6 +451,7 @@ export default function ExchangeRatesPage() {
                 <TableHead>País</TableHead>
                 <TableHead className="text-right">1 USD a Moneda Local</TableHead>
                 <TableHead className="text-right">1 EUR a Moneda Local</TableHead>
+                <TableHead>Estado</TableHead>
                 <TableHead><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
             </TableHeader>
@@ -431,12 +463,13 @@ export default function ExchangeRatesPage() {
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[120px] ml-auto" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[120px] ml-auto" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                   </TableRow>
                 ))
               ) : filteredExchangeRates.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">No se encontraron tasas de cambio para los filtros seleccionados.</TableCell>
+                  <TableCell colSpan={6} className="h-24 text-center">No se encontraron tasas de cambio para los filtros seleccionados.</TableCell>
                 </TableRow>
               ) : (
                 filteredExchangeRates.map(rate => (
@@ -445,6 +478,22 @@ export default function ExchangeRatesPage() {
                     <TableCell className="font-medium">{countriesMap.get(rate.countryId)?.name || 'N/A'}</TableCell>
                     <TableCell className="text-right font-mono">{countriesMap.get(rate.countryId)?.symbol} {rate.usdToLocalRate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</TableCell>
                     <TableCell className="text-right font-mono">{countriesMap.get(rate.countryId)?.symbol} {rate.eurToLocalRate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</TableCell>
+                    <TableCell>
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger>
+                                {rate.disabled ? (
+                                    <Ban className="h-5 w-5 text-destructive" />
+                                ) : (
+                                    <CheckCircle className="h-5 w-5 text-green-500" />
+                                )}
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{rate.disabled ? 'Inactiva' : 'Activa'}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    </TableCell>
                     <TableCell>
                       <AlertDialog>
                         <DropdownMenu>
@@ -458,6 +507,10 @@ export default function ExchangeRatesPage() {
                             <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => handleOpenDialog(rate)}>
                               <Pencil className="mr-2 h-4 w-4" /> Editar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleToggleActive(rate)}>
+                                {rate.disabled ? <CheckCircle className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
+                                {rate.disabled ? 'Activar' : 'Desactivar'}
                             </DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
