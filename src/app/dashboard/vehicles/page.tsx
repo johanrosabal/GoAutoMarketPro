@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { collection, onSnapshot, query, where, deleteDoc, doc } from "firebase/firestore";
+import { collection, onSnapshot, query, where, deleteDoc, doc, getDocs } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 
 import { db, auth, storage } from "@/lib/firebase";
@@ -77,50 +77,44 @@ export default function VehiclesPage() {
     }
 
     setLoading(true);
-    const vehiclesCollectionRef = collection(db, "vehicles");
-    const q = query(vehiclesCollectionRef, where("sellerId", "==", user.uid));
 
-    const unsubscribe = onSnapshot(q, 
-        (snapshot) => {
-            const vehiclesList = snapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            } as Vehicle));
-            setVehicles(vehiclesList);
-            setLoading(false);
-        }, 
-        (error) => {
-            console.error("Error fetching vehicles:", error);
-            toast({
-                variant: "destructive",
-                title: "Error de Carga",
-                description: "No se pudieron obtener los datos de los vehículos.",
-            });
-            setLoading(false);
-        }
-    );
+    const vehiclesQuery = query(collection(db, "vehicles"), where("sellerId", "==", user.uid));
+    const countriesQuery = collection(db, "countries");
+    const plansQuery = collection(db, "subscriptionPlans");
 
-    return () => unsubscribe();
+    const unsubVehicles = onSnapshot(vehiclesQuery, (snapshot) => {
+        const vehiclesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Vehicle));
+        setVehicles(vehiclesList);
+    }, (error) => {
+        console.error("Error fetching vehicles:", error);
+        toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de los vehículos." });
+    });
+
+    const unsubCountries = onSnapshot(countriesQuery, (snapshot) => {
+        const countriesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Country));
+        setCountries(countriesList);
+    });
+
+    const unsubPlans = onSnapshot(plansQuery, (snapshot) => {
+        const plansList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SubscriptionPlan));
+        setSubscriptionPlans(plansList);
+    });
+
+    // We can consider loading done when vehicles are loaded as it's the primary data
+    const unsubPrimary = onSnapshot(vehiclesQuery, () => {
+        if (!authLoading) setLoading(false);
+    });
+
+
+    return () => {
+        unsubVehicles();
+        unsubCountries();
+        unsubPlans();
+        unsubPrimary();
+    };
 
   }, [user, authLoading, router, toast]);
 
-  useEffect(() => {
-    const countriesCollectionRef = collection(db, "countries");
-    const unsubscribe = onSnapshot(countriesCollectionRef, (snapshot) => {
-        const countriesList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
-        setCountries(countriesList);
-    });
-    return () => unsubscribe();
-  }, []);
-  
-  useEffect(() => {
-    const plansCollectionRef = collection(db, "subscriptionPlans");
-    const unsubscribe = onSnapshot(plansCollectionRef, (snapshot) => {
-        const plansList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as SubscriptionPlan));
-        setSubscriptionPlans(plansList);
-    });
-    return () => unsubscribe();
-  }, []);
 
   const countriesMap = useMemo(() => {
     return new Map(countries.map(country => [country.id, country]));
