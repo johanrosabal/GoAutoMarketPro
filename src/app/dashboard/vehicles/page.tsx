@@ -449,12 +449,15 @@ export default function VehiclesPage() {
                     <TabsContent value="gallery">
                          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                             {Object.entries(selectedVehicleDetails.gallery || {}).map(([key, url]) => (
-                                <div key={key} className="space-y-2">
+                                <div key={key} className="space-y-2 group">
                                     <button 
                                         onClick={() => setFullScreenImage({ url: url as string, title: galleryViewsMap.get(key) || 'Imagen' })}
-                                        className="relative aspect-video w-full block border rounded-md overflow-hidden hover:opacity-80 transition-opacity"
+                                        className="relative aspect-video w-full block border rounded-md overflow-hidden"
                                     >
-                                        <Image src={url as string} alt={`Vista ${galleryViewsMap.get(key) || key}`} fill className="object-cover" />
+                                        <Image src={url as string} alt={`Vista ${galleryViewsMap.get(key) || key}`} fill className="object-cover group-hover:scale-105 transition-transform duration-300" />
+                                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                            <p className="text-white font-semibold">Ver Completa</p>
+                                        </div>
                                     </button>
                                     <p className="text-center text-sm font-medium">{galleryViewsMap.get(key) || 'Vista'}</p>
                                 </div>
@@ -504,14 +507,9 @@ export default function VehiclesPage() {
       
       {fullScreenImage && (
         <Dialog open={!!fullScreenImage} onOpenChange={() => setFullScreenImage(null)}>
-            <DialogContent className="max-w-5xl w-full p-2">
-                <DialogHeader>
-                    <DialogTitle>{fullScreenImage.title}</DialogTitle>
-                </DialogHeader>
-                <div className="flex justify-center items-center h-[80vh]">
-                    <div className="relative w-full h-full">
-                        <Image src={fullScreenImage.url} alt={fullScreenImage.title} fill className="object-contain" />
-                    </div>
+            <DialogContent className="max-w-5xl w-full p-0 border-0">
+                <div className="relative w-full h-[90vh]">
+                    <Image src={fullScreenImage.url} alt={fullScreenImage.title} fill className="object-contain" />
                 </div>
             </DialogContent>
         </Dialog>
