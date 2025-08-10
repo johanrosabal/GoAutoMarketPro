@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState, memo, useMemo } from "react";
-import { useForm, useFieldArray, type UseFormReturn } from "react-hook-form";
+import { useForm, useFieldArray, type UseFormReturn, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch, query, where, getDocs } from "firebase/firestore";
@@ -139,6 +139,8 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
         name: "features"
     });
 
+    const watchedFeatures = useWatch({ control: form.control, name: 'features' });
+
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-h-[75vh] overflow-y-auto pr-4">
@@ -198,9 +200,27 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
                 </div>
                 
                 <Separator />
+                
+                <div>
+                    <h3 className="text-lg font-medium">Opciones Incluidas (Informativo)</h3>
+                     <div className="mt-2 p-4 border rounded-md bg-muted/50 space-y-2">
+                        {(!watchedFeatures || watchedFeatures.length === 0) ? (
+                            <p className="text-sm text-muted-foreground">No se han añadido características a este plan.</p>
+                        ) : (
+                            <ul className="list-disc pl-5 text-sm">
+                                {watchedFeatures.map((feature, index) => (
+                                    <li key={index}>{feature.name}</li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                </div>
+
+
+                <Separator />
 
                 <div>
-                    <h3 className="text-lg font-medium">Características</h3>
+                    <h3 className="text-lg font-medium">Características (Editable)</h3>
                     <div className="space-y-4 pt-2">
                         {fields.map((field, index) => (
                            <div key={field.id} className="flex items-start gap-4 p-3 border rounded-lg">
