@@ -102,6 +102,8 @@ export default function VehiclesPage() {
       router.push("/login");
       return;
     }
+    
+    setLoading(true);
 
     const createUnsubscriber = (collectionName: string, setter: React.Dispatch<React.SetStateAction<any[]>>) => {
         return onSnapshot(query(collection(db, collectionName)), 
@@ -119,6 +121,7 @@ export default function VehiclesPage() {
     const unsubs = [
         onSnapshot(query(collection(db, "vehicles"), where("sellerId", "==", user.uid)), (snap) => {
              setVehicles(snap.docs.map(d => ({...d.data(), id: d.id } as Vehicle)));
+             setLoading(false); // Main data loaded, can stop loading screen.
         }),
         createUnsubscriber("countries", setCountries),
         createUnsubscriber("subscriptionPlans", setSubscriptionPlans),
@@ -132,8 +135,6 @@ export default function VehiclesPage() {
         createUnsubscriber("galleryViews", setGalleryViews),
     ];
     
-    setLoading(false);
-
     return () => unsubs.forEach(unsub => unsub());
 
   }, [user, authLoading, router, toast]);
@@ -503,12 +504,14 @@ export default function VehiclesPage() {
       
       {fullScreenImage && (
         <Dialog open={!!fullScreenImage} onOpenChange={() => setFullScreenImage(null)}>
-            <DialogContent className="sm:max-w-4xl h-[90vh]">
+            <DialogContent className="max-w-5xl w-full p-2">
                 <DialogHeader>
                     <DialogTitle>{fullScreenImage.title}</DialogTitle>
                 </DialogHeader>
-                <div className="relative h-full w-full">
-                    <Image src={fullScreenImage.url} alt={fullScreenImage.title} fill className="object-contain" />
+                <div className="flex justify-center items-center h-[80vh]">
+                    <div className="relative w-full h-full">
+                        <Image src={fullScreenImage.url} alt={fullScreenImage.title} fill className="object-contain" />
+                    </div>
                 </div>
             </DialogContent>
         </Dialog>
