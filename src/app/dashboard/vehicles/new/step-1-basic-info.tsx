@@ -464,7 +464,7 @@ export function Step1BasicInfo() {
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>Tipo de Vehículo</FormLabel>
-                             <Select onValueChange={field.onChange} value={field.value} disabled={!selectedModel || availableVehicleTypesForModel.length <= 1}>
+                             <Select onValueChange={field.onChange} value={field.value} disabled={!selectedModel}>
                                 <FormControl>
                                     <SelectTrigger><SelectValue placeholder="Selecciona un tipo de vehículo" /></SelectTrigger>
                                 </FormControl>
