@@ -1,6 +1,7 @@
 
 "use client";
 
+import * as React from "react";
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -418,7 +419,7 @@ export default function VehiclesPage() {
                          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                             {Object.entries(selectedVehicleDetails.gallery || {}).map(([key, url]) => (
                                 <div key={key} className="relative aspect-video">
-                                    <Image src={url as string} alt={`Vista ${key}`} layout="fill" className="rounded-md object-cover" />
+                                    <Image src={url as string} alt={`Vista ${key}`} fill className="rounded-md object-cover" />
                                 </div>
                             ))}
                         </div>
