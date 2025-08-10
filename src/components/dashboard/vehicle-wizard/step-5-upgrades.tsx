@@ -21,6 +21,7 @@ import { Bot, Loader2, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { autocompleteVehicleStep } from "@/ai/flows/autocomplete-vehicle-flow";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { cn } from "@/lib/utils";
 
 const upgradesSchema = z.object({
   subscriptionPlanId: z.string().min(1, "Debes seleccionar un plan de suscripción."),
@@ -173,6 +174,7 @@ export function Step5Upgrades() {
                             <FormControl>
                                 <RadioGroup
                                     onValueChange={field.onChange}
+                                    value={field.value}
                                     defaultValue={field.value}
                                     className="grid grid-cols-1 md:grid-cols-2 gap-4"
                                 >
@@ -182,11 +184,9 @@ export function Step5Upgrades() {
                                     
                                     return (
                                      <FormItem key={plan.id}>
-                                         <FormControl>
+                                         <FormLabel className="cursor-pointer">
                                             <RadioGroupItem value={plan.id} className="sr-only" />
-                                         </FormControl>
-                                         <FormLabel>
-                                            <Card className={`cursor-pointer ${field.value === plan.id ? 'border-primary ring-2 ring-primary' : ''}`}>
+                                            <Card className={cn("hover:border-primary", field.value === plan.id && 'border-primary ring-2 ring-primary')}>
                                                 <CardHeader>
                                                     <div className="flex justify-between items-start">
                                                         <div>
@@ -196,9 +196,9 @@ export function Step5Upgrades() {
                                                     </div>
                                                 </CardHeader>
                                                  <CardContent>
-                                                    <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
+                                                    <Accordion type="single" collapsible className="w-full">
                                                         <AccordionItem value="item-1" className="border-none">
-                                                            <AccordionTrigger className="text-sm py-2">Ver Detalles</AccordionTrigger>
+                                                            <AccordionTrigger className="text-sm py-2 hover:no-underline">Ver Detalles</AccordionTrigger>
                                                             <AccordionContent className="text-xs space-y-2">
                                                                 <ul className="space-y-1">
                                                                     <li className="flex justify-between"><span>Precio Base:</span><span>{formatCurrency(plan.price)}</span></li>
