@@ -56,7 +56,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location, Brand, Model, VehicleType } from "@/lib/types";
+import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location, Brand, Model, VehicleType, VehicleCondition } from "@/lib/types";
 import { deleteObject, ref } from "firebase/storage";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -81,6 +81,7 @@ export default function VehiclesPage() {
   const [brands, setBrands] = useState<Brand[]>([]);
   const [models, setModels] = useState<Model[]>([]);
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
+  const [vehicleConditions, setVehicleConditions] = useState<VehicleCondition[]>([]);
   const [loading, setLoading] = useState(true);
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
   const [vehicleToToggle, setVehicleToToggle] = useState<Vehicle | null>(null);
@@ -110,6 +111,7 @@ export default function VehiclesPage() {
         onSnapshot(collection(db, "brands"), (snap) => setBrands(snap.docs.map(d => ({...d.data(), id: d.id} as Brand)))),
         onSnapshot(collection(db, "models"), (snap) => setModels(snap.docs.map(d => ({...d.data(), id: d.id} as Model)))),
         onSnapshot(collection(db, "vehicleTypes"), (snap) => setVehicleTypes(snap.docs.map(d => ({...d.data(), id: d.id} as VehicleType)))),
+        onSnapshot(collection(db, "vehicleConditions"), (snap) => setVehicleConditions(snap.docs.map(d => ({...d.data(), id: d.id} as VehicleCondition)))),
     ];
 
     Promise.all(queries).then(() => {
@@ -129,7 +131,7 @@ export default function VehiclesPage() {
   const additionalFeaturesMap = useMemo(() => {
       const map = new Map<string, { groupName: string; optionName: string }>();
       additionalFeatures.forEach(group => {
-          group.options.forEach(option => {
+          (group.options || []).forEach(option => {
               map.set(`${group.id}::${option.value}`, { groupName: group.name, optionName: option.value });
           });
       });
@@ -139,6 +141,7 @@ export default function VehiclesPage() {
   const brandsMap = useMemo(() => new Map(brands.map(b => [b.id, b.name])), [brands]);
   const modelsMap = useMemo(() => new Map(models.map(m => [m.id, m.name])), [models]);
   const vehicleTypesMap = useMemo(() => new Map(vehicleTypes.map(vt => [vt.id, vt.name])), [vehicleTypes]);
+  const vehicleConditionsMap = useMemo(() => new Map(vehicleConditions.map(vc => [vc.value, vc.name])), [vehicleConditions]);
   
   const handleEditVehicle = (vehicleId: string) => {
     router.push(`/dashboard/vehicles/new?id=${vehicleId}`);
@@ -418,7 +421,7 @@ export default function VehiclesPage() {
                             <p className="font-semibold">Tipo:</p><p>{vehicleTypesMap.get(selectedVehicleDetails.vehicleTypeId || '') || 'N/A'}</p>
                             <p className="font-semibold">Precio:</p><p>{countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol} {new Intl.NumberFormat('en-US').format(selectedVehicleDetails.price || 0)} {selectedVehicleDetails.negotiable ? '(Negociable)' : ''}</p>
                             <p className="font-semibold">Año:</p><p>{selectedVehicleDetails.year}</p>
-                            <p className="font-semibold">Condición:</p><p>{selectedVehicleDetails.condition}</p>
+                            <p className="font-semibold">Condición:</p><p>{vehicleConditionsMap.get(selectedVehicleDetails.condition || '') || selectedVehicleDetails.condition}</p>
                             <p className="font-semibold">Plan:</p><p>{plansMap.get(selectedVehicleDetails.subscriptionPlanId || '')?.name || 'N/A'}</p>
                         </div>
                         <Separator />
