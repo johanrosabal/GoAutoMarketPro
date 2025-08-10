@@ -64,25 +64,8 @@ import { format, startOfDay } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import type { Country, ExchangeRate } from "@/lib/types";
 
-
-// Types and Schemas
-interface Country {
-  id: string;
-  commonName: string;
-  currencySymbol: string;
-  disabled?: boolean;
-}
-
-interface ExchangeRate {
-  id: string;
-  countryId: string;
-  date: Timestamp;
-  usdToLocalRate: number;
-  eurToLocalRate: number;
-  recordedBy: string;
-  disabled?: boolean;
-}
 
 const exchangeRateFormSchema = z.object({
   countryId: z.string().min(1, "El país es requerido."),
@@ -543,5 +526,3 @@ export default function ExchangeRatesPage() {
     </div>
   );
 }
-
-    
