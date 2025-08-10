@@ -72,6 +72,7 @@ export default function VehiclesPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [user, authLoading] = useAuthState(auth);
+
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [countries, setCountries] = useState<Country[]>([]);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
@@ -83,17 +84,38 @@ export default function VehiclesPage() {
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [vehicleConditions, setVehicleConditions] = useState<VehicleCondition[]>([]);
   const [galleryViews, setGalleryViews] = useState<GalleryView[]>([]);
+
   const [loading, setLoading] = useState(true);
+  const [dataLoaded, setDataLoaded] = useState({
+    vehicles: false,
+    countries: false,
+    subscriptionPlans: false,
+    vehicleFeatures: false,
+    additionalFeatures: false,
+    locations: false,
+    brands: false,
+    models: false,
+    vehicleTypes: false,
+    vehicleConditions: false,
+    galleryViews: false,
+  });
+
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
   const [vehicleToToggle, setVehicleToToggle] = useState<Vehicle | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedVehicleDetails, setSelectedVehicleDetails] = useState<Vehicle | null>(null);
   const [fullScreenImage, setFullScreenImage] = useState<{url: string, title: string} | null>(null);
 
+  useEffect(() => {
+      const allLoaded = Object.values(dataLoaded).every(status => status === true);
+      if (allLoaded) {
+          setLoading(false);
+      }
+  }, [dataLoaded]);
+
 
   useEffect(() => {
     if (authLoading) {
-      setLoading(true);
       return;
     }
     if (!user) {
@@ -101,37 +123,37 @@ export default function VehiclesPage() {
       return;
     }
 
-    setLoading(true);
-
-    const unsubs = [
-        onSnapshot(query(collection(db, "vehicles"), where("sellerId", "==", user.uid)), (snap) => setVehicles(snap.docs.map(d => ({...d.data(), id: d.id } as Vehicle)))),
-        onSnapshot(collection(db, "countries"), (snap) => setCountries(snap.docs.map(d => ({...d.data(), id: d.id} as Country)))),
-        onSnapshot(collection(db, "subscriptionPlans"), (snap) => setSubscriptionPlans(snap.docs.map(d => ({...d.data(), id: d.id} as SubscriptionPlan)))),
-        onSnapshot(collection(db, "vehicleFeatures"), (snap) => setVehicleFeatures(snap.docs.map(d => ({...d.data(), id: d.id} as VehicleFeature)))),
-        onSnapshot(collection(db, "additionalFeatures"), (snap) => setAdditionalFeatures(snap.docs.map(d => ({...d.data(), id: d.id} as AdditionalFeature)))),
-        onSnapshot(collection(db, "locations"), (snap) => setLocations(snap.docs.map(d => ({...d.data(), id: d.id} as Location)))),
-        onSnapshot(collection(db, "brands"), (snap) => setBrands(snap.docs.map(d => ({...d.data(), id: d.id} as Brand)))),
-        onSnapshot(collection(db, "models"), (snap) => setModels(snap.docs.map(d => ({...d.data(), id: d.id} as Model)))),
-        onSnapshot(collection(db, "vehicleTypes"), (snap) => setVehicleTypes(snap.docs.map(d => ({...d.data(), id: d.id} as VehicleType)))),
-        onSnapshot(collection(db, "vehicleConditions"), (snap) => setVehicleConditions(snap.docs.map(d => ({...d.data(), id: d.id} as VehicleCondition)))),
-        onSnapshot(collection(db, "galleryViews"), (snap) => setGalleryViews(snap.docs.map(d => ({...d.data(), id: d.id} as GalleryView)))),
-    ];
+    const createUnsubscriber = (collectionName: string, setter: React.Dispatch<React.SetStateAction<any[]>>, queryFn: any = collection) => {
+        const q = queryFn(db, collectionName);
+        return onSnapshot(q, 
+            (snap) => {
+                const list = snap.docs.map((d: any) => ({ ...d.data(), id: d.id }));
+                setter(list);
+                setDataLoaded(prev => ({ ...prev, [collectionName.replace(/s$/, '')]: true }));
+            },
+            (error) => {
+                console.error(`Error fetching ${collectionName}:`, error);
+                toast({ variant: "destructive", title: `Error de Carga`, description: `No se pudieron obtener los datos de ${collectionName}.` });
+            }
+        );
+    }
     
-    // This is a simple way to wait for all initial data loads
-    const initialLoadPromises = unsubs.map(unsub => new Promise(resolve => {
-        const tempUnsub = onSnapshot((unsub as any)._query, () => {
-            resolve(true);
-            tempUnsub();
-        });
-    }));
-
-    Promise.all(initialLoadPromises).then(() => {
-        setLoading(false);
-    }).catch(error => {
-        console.error("Error fetching initial data:", error);
-        toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener todos los datos necesarios." });
-        setLoading(false);
-    });
+    const unsubs = [
+        onSnapshot(query(collection(db, "vehicles"), where("sellerId", "==", user.uid)), (snap) => {
+             setVehicles(snap.docs.map(d => ({...d.data(), id: d.id } as Vehicle)));
+             setDataLoaded(prev => ({ ...prev, vehicles: true }));
+        }),
+        createUnsubscriber("countries", setCountries),
+        createUnsubscriber("subscriptionPlans", setSubscriptionPlans),
+        createUnsubscriber("vehicleFeatures", setVehicleFeatures),
+        createUnsubscriber("additionalFeatures", setAdditionalFeatures),
+        createUnsubscriber("locations", setLocations),
+        createUnsubscriber("brands", setBrands),
+        createUnsubscriber("models", setModels),
+        createUnsubscriber("vehicleTypes", setVehicleTypes),
+        createUnsubscriber("vehicleConditions", setVehicleConditions),
+        createUnsubscriber("galleryViews", setGalleryViews),
+    ];
 
     return () => unsubs.forEach(unsub => unsub());
 
