@@ -51,7 +51,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import type { NewVehicleListing, Country } from "@/lib/types";
+import type { NewVehicleListing, Country, SubscriptionPlan } from "@/lib/types";
 import { deleteObject, ref } from "firebase/storage";
 
 interface Vehicle extends Partial<NewVehicleListing> {
@@ -65,6 +65,7 @@ export default function VehiclesPage() {
   const [user, authLoading] = useAuthState(auth);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [countries, setCountries] = useState<Country[]>([]);
+  const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
 
@@ -111,10 +112,23 @@ export default function VehiclesPage() {
     });
     return () => unsubscribe();
   }, []);
+  
+  useEffect(() => {
+    const plansCollectionRef = collection(db, "subscriptionPlans");
+    const unsubscribe = onSnapshot(plansCollectionRef, (snapshot) => {
+        const plansList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as SubscriptionPlan));
+        setSubscriptionPlans(plansList);
+    });
+    return () => unsubscribe();
+  }, []);
 
   const countriesMap = useMemo(() => {
     return new Map(countries.map(country => [country.id, country]));
-    }, [countries]);
+  }, [countries]);
+
+  const plansMap = useMemo(() => {
+    return new Map(subscriptionPlans.map(plan => [plan.id, plan]));
+  }, [subscriptionPlans]);
   
   const handleEditVehicle = (vehicleId: string) => {
     router.push(`/dashboard/vehicles/new?id=${vehicleId}`);
@@ -211,6 +225,7 @@ export default function VehiclesPage() {
                 <TableHead>Título</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead className="hidden md:table-cell">Precio</TableHead>
+                <TableHead className="hidden md:table-cell">Plan</TableHead>
                 <TableHead className="hidden md:table-cell">
                   Creado en
                 </TableHead>
@@ -229,13 +244,14 @@ export default function VehiclesPage() {
                          <TableCell><Skeleton className="h-5 w-48" /></TableCell>
                          <TableCell><Skeleton className="h-6 w-24 rounded-full" /></TableCell>
                          <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-24" /></TableCell>
+                         <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-20" /></TableCell>
                          <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-28" /></TableCell>
                          <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                     </TableRow>
                 ))
               ) : vehicles.length === 0 ? (
                 <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
+                    <TableCell colSpan={7} className="h-24 text-center">
                         No has publicado ningún vehículo todavía.
                     </TableCell>
                 </TableRow>
@@ -247,6 +263,7 @@ export default function VehiclesPage() {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                   }).format(vehicle.price || 0);
+                  const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
 
                   return (
                 <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`}>
@@ -265,6 +282,7 @@ export default function VehiclesPage() {
                     <Badge variant={getStatusVariant(vehicle.status || "") as any}>{getStatusLabel(vehicle.status || "")}</Badge>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{`${currencySymbol}${formattedPrice}`}</TableCell>
+                  <TableCell className="hidden md:table-cell">{plan?.name || 'N/A'}</TableCell>
                   <TableCell className="hidden md:table-cell">
                     {vehicle.createdAt?.seconds ? new Date(vehicle.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
                   </TableCell>
