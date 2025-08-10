@@ -63,7 +63,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye, Download } from "lucide-react";
 
 // Types and Schemas
 interface Brand {
@@ -372,6 +372,44 @@ export default function ModelsPage() {
     if(type === 'details') setIsDetailsDialogOpen(true);
   }
 
+  const handleExport = () => {
+    try {
+      const headers = ["Nombre", "Marca", "Tipo de Vehículo", "Año de Inicio", "Año de Finalización"];
+      
+      const rows = filteredModels.map(model => {
+        const brandName = brandsMap.get(model.brandId) || 'Desconocida';
+        const typeName = typesMap.get(model.vehicleTypeId) || 'Desconocido';
+        const endYear = model.hasEndYear && model.endYear ? model.endYear : 'Presente';
+        
+        return [
+          `"${model.name.replace(/"/g, '""')}"`,
+          `"${brandName.replace(/"/g, '""')}"`,
+          `"${typeName.replace(/"/g, '""')}"`,
+          model.startYear,
+          endYear
+        ].join(',');
+      });
+
+      const csvContent = [headers.join(','), ...rows].join('\n');
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", "modelos.csv");
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+       toast({ title: "Exportación Exitosa", description: "Los datos de los modelos han sido exportados." });
+
+    } catch (error) {
+       console.error("Fallo al exportar modelos:", error);
+       toast({ variant: "destructive", title: "Exportación Fallida", description: "No se pudieron exportar los datos de los modelos." });
+    }
+  };
+
   return (
     <div id="models-page" className="space-y-8">
       <div id="models-header" className="flex items-center justify-between">
@@ -379,29 +417,34 @@ export default function ModelsPage() {
           <h1 className="text-3xl font-bold font-headline">Gestionar Modelos</h1>
           <p className="text-muted-foreground">Añade, edita y gestiona los modelos de vehículos.</p>
         </div>
-        <Dialog open={isFormDialogOpen} onOpenChange={(isOpen) => { setIsFormDialogOpen(isOpen); if(!isOpen) setSelectedModel(null); }}>
-            <DialogTrigger asChild>
-                <Button id="add-model-button" onClick={() => handleOpenDialog(null, 'form')}>
-                  <PlusCircle /> Añadir Modelo
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>{selectedModel ? 'Editar Modelo' : 'Añadir Nuevo Modelo'}</DialogTitle>
-                    <DialogDescription>
-                       {selectedModel ? 'Actualiza los detalles de este modelo.' : 'Introduce los detalles para el nuevo modelo.'}
-                    </DialogDescription>
-                </DialogHeader>
-                <ModelForm 
-                    form={form} 
-                    onSubmit={onSubmit} 
-                    onCancel={() => setIsFormDialogOpen(false)}
-                    brands={brands}
-                    vehicleTypes={vehicleTypes}
-                    submitButtonText={selectedModel ? 'Guardar Cambios' : 'Añadir Modelo'}
-                />
-            </DialogContent>
-        </Dialog>
+        <div className="flex items-center gap-2">
+            <Button id="export-models-button" variant="outline" onClick={handleExport}>
+                <Download className="mr-2 h-4 w-4" /> Exportar
+            </Button>
+            <Dialog open={isFormDialogOpen} onOpenChange={(isOpen) => { setIsFormDialogOpen(isOpen); if(!isOpen) setSelectedModel(null); }}>
+                <DialogTrigger asChild>
+                    <Button id="add-model-button" onClick={() => handleOpenDialog(null, 'form')}>
+                    <PlusCircle /> Añadir Modelo
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>{selectedModel ? 'Editar Modelo' : 'Añadir Nuevo Modelo'}</DialogTitle>
+                        <DialogDescription>
+                        {selectedModel ? 'Actualiza los detalles de este modelo.' : 'Introduce los detalles para el nuevo modelo.'}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <ModelForm 
+                        form={form} 
+                        onSubmit={onSubmit} 
+                        onCancel={() => setIsFormDialogOpen(false)}
+                        brands={brands}
+                        vehicleTypes={vehicleTypes}
+                        submitButtonText={selectedModel ? 'Guardar Cambios' : 'Añadir Modelo'}
+                    />
+                </DialogContent>
+            </Dialog>
+        </div>
       </div>
 
       <Card id="model-list-card" className="w-full">
