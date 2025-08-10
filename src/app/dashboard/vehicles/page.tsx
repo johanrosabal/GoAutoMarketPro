@@ -86,32 +86,12 @@ export default function VehiclesPage() {
   const [galleryViews, setGalleryViews] = useState<GalleryView[]>([]);
 
   const [loading, setLoading] = useState(true);
-  const [dataLoaded, setDataLoaded] = useState({
-    vehicles: false,
-    countries: false,
-    subscriptionPlans: false,
-    vehicleFeatures: false,
-    additionalFeatures: false,
-    locations: false,
-    brands: false,
-    models: false,
-    vehicleTypes: false,
-    vehicleConditions: false,
-    galleryViews: false,
-  });
 
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
   const [vehicleToToggle, setVehicleToToggle] = useState<Vehicle | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedVehicleDetails, setSelectedVehicleDetails] = useState<Vehicle | null>(null);
   const [fullScreenImage, setFullScreenImage] = useState<{url: string, title: string} | null>(null);
-
-  useEffect(() => {
-      const allLoaded = Object.values(dataLoaded).every(status => status === true);
-      if (allLoaded) {
-          setLoading(false);
-      }
-  }, [dataLoaded]);
 
 
   useEffect(() => {
@@ -123,13 +103,11 @@ export default function VehiclesPage() {
       return;
     }
 
-    const createUnsubscriber = (collectionName: string, setter: React.Dispatch<React.SetStateAction<any[]>>, queryFn: any = collection) => {
-        const q = queryFn(db, collectionName);
-        return onSnapshot(q, 
+    const createUnsubscriber = (collectionName: string, setter: React.Dispatch<React.SetStateAction<any[]>>) => {
+        return onSnapshot(query(collection(db, collectionName)), 
             (snap) => {
                 const list = snap.docs.map((d: any) => ({ ...d.data(), id: d.id }));
                 setter(list);
-                setDataLoaded(prev => ({ ...prev, [collectionName.replace(/s$/, '')]: true }));
             },
             (error) => {
                 console.error(`Error fetching ${collectionName}:`, error);
@@ -141,7 +119,6 @@ export default function VehiclesPage() {
     const unsubs = [
         onSnapshot(query(collection(db, "vehicles"), where("sellerId", "==", user.uid)), (snap) => {
              setVehicles(snap.docs.map(d => ({...d.data(), id: d.id } as Vehicle)));
-             setDataLoaded(prev => ({ ...prev, vehicles: true }));
         }),
         createUnsubscriber("countries", setCountries),
         createUnsubscriber("subscriptionPlans", setSubscriptionPlans),
@@ -154,6 +131,8 @@ export default function VehiclesPage() {
         createUnsubscriber("vehicleConditions", setVehicleConditions),
         createUnsubscriber("galleryViews", setGalleryViews),
     ];
+    
+    setLoading(false);
 
     return () => unsubs.forEach(unsub => unsub());
 
