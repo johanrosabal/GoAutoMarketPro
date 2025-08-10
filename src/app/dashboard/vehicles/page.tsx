@@ -279,6 +279,15 @@ export default function VehiclesPage() {
       const query = new URLSearchParams({ ids: cartItems.join(',') });
       router.push(`/dashboard/checkout?${query.toString()}`);
   }
+  
+  const parseAndFormatPrice = (price: any) => {
+    const num = parseFloat(String(price).replace(/,/g, ''));
+    if (isNaN(num)) return '0.00';
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(num);
+  };
 
 
   return (
@@ -356,13 +365,7 @@ export default function VehiclesPage() {
               ) : (
                 vehicles.map(vehicle => {
                   const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
-                  
-                   const formattedPrice = new Intl.NumberFormat('en-US', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    }).format(vehicle.price || 0);
-
-                  const priceString = `${country?.currencySymbol || '$'}${formattedPrice}`;
+                  const priceString = `${country?.currencySymbol || '$'}${parseAndFormatPrice(vehicle.price)}`;
                   const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId)?.name : 'N/A';
                   const isSelectable = vehicle.status === 'DRAFT';
 
@@ -491,7 +494,7 @@ export default function VehiclesPage() {
                             <p className="font-semibold">Marca:</p><p>{brandsMap.get(selectedVehicleDetails.brandId || '') || 'N/A'}</p>
                             <p className="font-semibold">Modelo:</p><p>{modelsMap.get(selectedVehicleDetails.modelId || '') || 'N/A'}</p>
                             <p className="font-semibold">Tipo:</p><p>{vehicleTypesMap.get(selectedVehicleDetails.vehicleTypeId || '') || 'N/A'}</p>
-                            <p className="font-semibold">Precio:</p><p>{countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol} {typeof selectedVehicleDetails.price === 'number' ? new Intl.NumberFormat('en-US').format(selectedVehicleDetails.price) : '0.00'} {selectedVehicleDetails.negotiable ? '(Negociable)' : ''}</p>
+                            <p className="font-semibold">Precio:</p><p>{countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol} {parseAndFormatPrice(selectedVehicleDetails.price)} {selectedVehicleDetails.negotiable ? '(Negociable)' : ''}</p>
                             <p className="font-semibold">Año:</p><p>{selectedVehicleDetails.year}</p>
                             <p className="font-semibold">Condición:</p><p>{vehicleConditionsMap.get(selectedVehicleDetails.condition || '') || selectedVehicleDetails.condition}</p>
                             <p className="font-semibold">Plan:</p><p>{plansMap.get(selectedVehicleDetails.subscriptionPlanId || '')?.name || 'N/A'}</p>
