@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -14,6 +15,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Country } from "@/lib/types";
+import { Textarea } from "@/components/ui/textarea";
 
 
 interface Location {
@@ -26,6 +28,7 @@ interface Location {
 
 const locationSchema = z.object({
   locationIds: z.array(z.string()).min(1, "Debes seleccionar al menos la primera ubicación."),
+  locationDetails: z.string().optional(),
 });
 
 type LocationFormValues = z.infer<typeof locationSchema>;
@@ -40,12 +43,16 @@ export function Step5Location() {
         resolver: zodResolver(locationSchema),
         defaultValues: {
             locationIds: listing.locationIds || [],
+            locationDetails: listing.locationDetails || "",
         },
     });
 
     useEffect(() => {
-        form.reset({ locationIds: listing.locationIds || [] });
-    }, [listing.locationIds, form]);
+        form.reset({
+            locationIds: listing.locationIds || [],
+            locationDetails: listing.locationDetails || "",
+        });
+    }, [listing.locationIds, listing.locationDetails, form]);
 
 
     useEffect(() => {
@@ -169,6 +176,22 @@ export function Step5Location() {
                         </div>
                     )}
                     {renderLocationSelectors()}
+                     <FormField
+                        control={form.control}
+                        name="locationDetails"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Mas Detalles de Ubicacion (Opcional)</FormLabel>
+                                <FormControl>
+                                    <Textarea
+                                        placeholder="Ej: Señas, punto de referencia, instrucciones especiales..."
+                                        {...field}
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                 </div>
                 <div className="flex justify-between pt-4">
                     <Button type="button" variant="outline" onClick={prevStep}>
