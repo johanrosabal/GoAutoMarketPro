@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { collection, onSnapshot, query, where, deleteDoc, doc } from "firebase/firestore";
+import { collection, onSnapshot, query, where, deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 
 import { db, auth, storage } from "@/lib/firebase";
@@ -30,6 +30,9 @@ import {
   PlusCircle,
   Pencil,
   Trash2,
+  Eye,
+  CheckCircle,
+  Ban
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -49,10 +52,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import type { NewVehicleListing, Country, SubscriptionPlan } from "@/lib/types";
 import { deleteObject, ref } from "firebase/storage";
+import { Separator } from "@/components/ui/separator";
 
 interface Vehicle extends Partial<NewVehicleListing> {
     id: string;
@@ -68,6 +73,10 @@ export default function VehiclesPage() {
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
+  const [vehicleToToggle, setVehicleToToggle] = useState<Vehicle | null>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [selectedVehicleDetails, setSelectedVehicleDetails] = useState<Vehicle | null>(null);
+
 
   useEffect(() => {
     if (authLoading) {
@@ -88,7 +97,7 @@ export default function VehiclesPage() {
     const unsubVehicles = onSnapshot(vehiclesQuery, (snapshot) => {
       const vehiclesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Vehicle));
       setVehicles(vehiclesList);
-      if (countries.length > 0 && subscriptionPlans.length > 0) setLoading(false);
+       if (countries.length > 0 && subscriptionPlans.length > 0) setLoading(false);
     }, (error) => {
       console.error("Error fetching vehicles:", error);
       toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de los vehículos." });
@@ -98,7 +107,7 @@ export default function VehiclesPage() {
     const unsubCountries = onSnapshot(countriesQuery, (snapshot) => {
       const countriesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Country));
       setCountries(countriesList);
-      if (subscriptionPlans.length > 0) setLoading(false);
+       if (vehicles.length > 0 || snapshot.docs.length > 0) setLoading(false);
     });
 
     const unsubPlans = onSnapshot(plansQuery, (snapshot) => {
@@ -106,13 +115,20 @@ export default function VehiclesPage() {
       setSubscriptionPlans(plansList);
       if (countries.length > 0) setLoading(false);
     });
+    
+    // Fallback for loading state
+    const timer = setTimeout(() => {
+      if (loading) setLoading(false);
+    }, 5000);
+
 
     return () => {
       unsubVehicles();
       unsubCountries();
       unsubPlans();
+      clearTimeout(timer);
     };
-  }, [user, authLoading, router, toast, countries.length, subscriptionPlans.length]);
+  }, [user, authLoading, router, toast]);
 
 
   const countriesMap = useMemo(() => {
@@ -120,7 +136,7 @@ export default function VehiclesPage() {
   }, [countries]);
   
   const plansMap = useMemo(() => {
-    return new Map(subscriptionPlans.map(plan => [plan.id, plan]));
+    return new Map(subscriptionPlans.map(plan => [plan.id, plan.name]));
   }, [subscriptionPlans]);
   
   const handleEditVehicle = (vehicleId: string) => {
@@ -131,25 +147,22 @@ export default function VehiclesPage() {
     if (!vehicleToDelete) return;
     
     try {
-        // Delete images from storage first
         if (vehicleToDelete.gallery) {
             for (const viewId in vehicleToDelete.gallery) {
                 const imageUrl = vehicleToDelete.gallery[viewId] as string;
                 if(imageUrl && imageUrl.includes('firebasestorage.googleapis.com')) {
                     const imageRef = ref(storage, imageUrl);
                     await deleteObject(imageRef).catch(err => {
-                        // Log error if file doesn't exist, but don't block deletion
                         if (err.code === 'storage/object-not-found') {
                             console.warn(`Image not found, skipping deletion: ${imageUrl}`);
                         } else {
-                            throw err; // Re-throw other errors
+                            throw err;
                         }
                     });
                 }
             }
         }
 
-        // Delete Firestore document
         await deleteDoc(doc(db, "vehicles", vehicleToDelete.id));
 
         toast({
@@ -169,11 +182,37 @@ export default function VehiclesPage() {
     }
   };
   
+    const handleToggleActive = async () => {
+    if (!vehicleToToggle) return;
+    const currentStatus = vehicleToToggle.status;
+    const newStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    
+    try {
+      await updateDoc(doc(db, "vehicles", vehicleToToggle.id), { status: newStatus });
+      toast({
+        title: "Estado Actualizado",
+        description: `El vehículo ha sido marcado como ${newStatus === 'ACTIVE' ? 'Activo' : 'Inactivo'}.`,
+      });
+    } catch (error) {
+      console.error("Error toggling vehicle status:", error);
+      toast({
+        variant: "destructive",
+        title: "Error al Actualizar",
+        description: "No se pudo cambiar el estado del vehículo.",
+      });
+    } finally {
+      setVehicleToToggle(null);
+    }
+  };
+
+
   const getStatusVariant = (status: string) => {
     switch (status) {
         case "ACTIVE": return "default";
         case "DRAFT": return "secondary";
         case "PENDING_PAYMENT": return "destructive";
+        case "INACTIVE": return "outline";
+        case "SOLD": return "outline";
         default: return "outline";
     }
   }
@@ -252,10 +291,10 @@ export default function VehiclesPage() {
                 vehicles.map(vehicle => {
                   const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
                   
-                  const formattedPrice = new Intl.NumberFormat("en-US", {
+                   const formattedPrice = new Intl.NumberFormat('en-US', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
-                  }).format(vehicle.price || 0);
+                    }).format(vehicle.price || 0);
 
                   const priceString = `${country?.currencySymbol || '$'}${formattedPrice}`;
                   const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
@@ -277,7 +316,7 @@ export default function VehiclesPage() {
                     <Badge variant={getStatusVariant(vehicle.status || "") as any}>{getStatusLabel(vehicle.status || "")}</Badge>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{priceString}</TableCell>
-                  <TableCell className="hidden md:table-cell">{plan?.name || 'N/A'}</TableCell>
+                  <TableCell className="hidden md:table-cell">{plan || 'N/A'}</TableCell>
                   <TableCell className="hidden md:table-cell">
                     {vehicle.createdAt?.seconds ? new Date(vehicle.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
                   </TableCell>
@@ -297,7 +336,16 @@ export default function VehiclesPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                           <DropdownMenuItem onSelect={() => { setSelectedVehicleDetails(vehicle); setIsDetailsOpen(true); }}>
+                                <Eye className="mr-2 h-4 w-4" />Detalles
+                            </DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => handleEditVehicle(vehicle.id)}><Pencil className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
+                           <AlertDialogTrigger asChild>
+                              <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setVehicleToToggle(vehicle); }}>
+                                  {vehicle.status === 'ACTIVE' ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                                  {vehicle.status === 'ACTIVE' ? 'Desactivar' : 'Activar'}
+                              </DropdownMenuItem>
+                          </AlertDialogTrigger>
                           <AlertDialogTrigger asChild>
                             <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setVehicleToDelete(vehicle); }} className="text-destructive">
                                 <Trash2 className="mr-2 h-4 w-4" />Eliminar
@@ -305,17 +353,35 @@ export default function VehiclesPage() {
                           </AlertDialogTrigger>
                         </DropdownMenuContent>
                       </DropdownMenu>
-                      <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                Esta acción no se puede deshacer. Esto eliminará permanentemente el anuncio para <span className="font-bold">{vehicleToDelete?.title}</span>.
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel onClick={() => setVehicleToDelete(null)}>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={handleDeleteVehicle}>Continuar</AlertDialogAction>
-                            </AlertDialogFooter>
+                       <AlertDialogContent>
+                            {vehicleToDelete && (
+                                <>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                    Esta acción no se puede deshacer. Esto eliminará permanentemente el anuncio para <span className="font-bold">{vehicleToDelete?.title}</span>.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel onClick={() => setVehicleToDelete(null)}>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={handleDeleteVehicle}>Continuar</AlertDialogAction>
+                                </AlertDialogFooter>
+                                </>
+                            )}
+                             {vehicleToToggle && (
+                                <>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Confirmar Acción</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                    ¿Estás seguro de que quieres {vehicleToToggle.status === 'ACTIVE' ? 'desactivar' : 'activar'} el anuncio <span className="font-bold">{vehicleToToggle?.title}</span>?
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel onClick={() => setVehicleToToggle(null)}>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={handleToggleActive}>Confirmar</AlertDialogAction>
+                                </AlertDialogFooter>
+                                </>
+                            )}
                         </AlertDialogContent>
                     </AlertDialog>
                   </TableCell>
@@ -326,7 +392,43 @@ export default function VehiclesPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{selectedVehicleDetails?.title}</DialogTitle>
+            <DialogDescription>
+                Detalles completos del anuncio.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedVehicleDetails && (
+            <div className="max-h-[70vh] overflow-y-auto pr-4 space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                     {Object.entries(selectedVehicleDetails.gallery || {}).map(([key, url]) => (
+                        <div key={key} className="relative aspect-video">
+                            <Image src={url as string} alt={`Vista ${key}`} layout="fill" className="rounded-md object-cover" />
+                        </div>
+                    ))}
+                </div>
+                 <Separator />
+                 <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                    <p className="font-semibold">Precio:</p><p>{countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol} {new Intl.NumberFormat('en-US').format(selectedVehicleDetails.price || 0)} {selectedVehicleDetails.negotiable ? '(Negociable)' : ''}</p>
+                    <p className="font-semibold">Año:</p><p>{selectedVehicleDetails.year}</p>
+                    <p className="font-semibold">Condición:</p><p>{selectedVehicleDetails.condition}</p>
+                    <p className="font-semibold">Plan:</p><p>{plansMap.get(selectedVehicleDetails.subscriptionPlanId || '') || 'N/A'}</p>
+                 </div>
+                 <Separator />
+                 <div>
+                    <h4 className="font-semibold mb-2">Descripción del Vendedor</h4>
+                    <p className="text-sm text-muted-foreground">{selectedVehicleDetails.sellerDescription || 'No hay descripción adicional.'}</p>
+                 </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>Cerrar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
-
