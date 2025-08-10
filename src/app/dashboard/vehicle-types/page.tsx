@@ -138,7 +138,7 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
     return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="space-y-4">
+        <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-4">
             <FormField control={form.control} name="name" render={({ field }) => (
                 <FormItem>
                     <FormLabel>Nombre</FormLabel>
@@ -281,7 +281,7 @@ const VehicleTypeForm = memo(({ form, onSubmit, setIsFormDialogOpen, categories,
                 <FormMessage />
             </FormItem>
         </div>
-        <DialogFooter>
+        <DialogFooter className="pt-4">
             <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
             <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isDirty || imagePreview ? 'Guardar Cambios' : 'Añadir Tipo de Vehículo'}</Button>
         </DialogFooter>
