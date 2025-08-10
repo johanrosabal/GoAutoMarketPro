@@ -29,7 +29,6 @@ const basicInfoSchema = z.object({
   condition: z.string().min(1, "La condición es requerida."),
   brandId: z.string().min(1, "La marca es requerida."),
   modelId: z.string().min(1, "El modelo es requerida."),
-  vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   year: z.preprocess(
     (val) => (val === "" || val === null || val === undefined || isNaN(Number(val)) ? undefined : Number(val)),
     z.number({ required_error: "El año es requerido." }).int().optional()
@@ -133,12 +132,6 @@ export function Step1BasicInfo() {
       if (!selectedModelId) return null;
       return models.find(m => m.id === selectedModelId);
     }, [models, selectedModelId]);
-    
-    const availableVehicleTypesForModel = useMemo(() => {
-        if (!selectedModel) return [];
-        return allVehicleTypes.filter(type => selectedModel.vehicleTypeIds.includes(type.id));
-    }, [selectedModel, allVehicleTypes]);
-
 
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];
@@ -161,24 +154,10 @@ export function Step1BasicInfo() {
     }, [selectedCountryId, countries]);
 
     useEffect(() => {
-        // When the selected model changes, update the vehicle type.
-        if (selectedModel) {
-            const currentVehicleTypeId = form.getValues('vehicleTypeId');
-            const modelHasCurrentType = selectedModel.vehicleTypeIds.includes(currentVehicleTypeId);
-
-            // If the current type is not valid for the new model, reset it.
-            // If the model only has one possible type, auto-select it.
-            if (!modelHasCurrentType) {
-                if (selectedModel.vehicleTypeIds.length === 1) {
-                    form.setValue("vehicleTypeId", selectedModel.vehicleTypeIds[0], { shouldValidate: true });
-                } else {
-                    form.setValue("vehicleTypeId", "", { shouldValidate: true });
-                }
-            }
-        } else {
-             form.setValue("vehicleTypeId", "", { shouldValidate: true });
+        if (selectedModel && selectedModel.vehicleTypeIds.length > 0) {
+            updateListing({ vehicleTypeId: selectedModel.vehicleTypeIds[0] });
         }
-    }, [selectedModel, form]);
+    }, [selectedModel, updateListing]);
 
 
     const handleGenerateTitle = async () => {
@@ -291,7 +270,6 @@ export function Step1BasicInfo() {
                                     form.setValue("brandId", "");
                                     form.setValue("modelId", "");
                                     form.setValue("year", undefined);
-                                    form.setValue("vehicleTypeId", "");
                                 }}
                                 placeholder="Selecciona un país..."
                                 searchPlaceholder="Buscar país..."
@@ -316,7 +294,6 @@ export function Step1BasicInfo() {
                                         field.onChange(value);
                                         form.setValue("modelId", "");
                                         form.setValue("year", undefined);
-                                        form.setValue("vehicleTypeId", "");
                                     }}
                                     placeholder="Selecciona una marca..."
                                     searchPlaceholder="Buscar marca..."
@@ -508,3 +485,4 @@ export function Step1BasicInfo() {
         </Form>
     );
 }
+

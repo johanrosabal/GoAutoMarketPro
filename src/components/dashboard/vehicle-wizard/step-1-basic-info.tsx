@@ -38,7 +38,6 @@ const basicInfoSchema = z.object({
     z.coerce.number({invalid_type_error: "El precio debe ser un número."}).positive("El precio debe ser un número positivo.")
   ),
   negotiable: z.boolean().default(false),
-  vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
 });
 
 type BasicInfoFormValues = z.infer<typeof basicInfoSchema>;
@@ -133,12 +132,6 @@ export function Step1BasicInfo() {
       if (!selectedModelId) return null;
       return models.find(m => m.id === selectedModelId);
     }, [models, selectedModelId]);
-    
-    const availableVehicleTypesForModel = useMemo(() => {
-        if (!selectedModel) return [];
-        return allVehicleTypes.filter(type => selectedModel.vehicleTypeIds.includes(type.id));
-    }, [selectedModel, allVehicleTypes]);
-
 
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];
@@ -162,14 +155,9 @@ export function Step1BasicInfo() {
 
     useEffect(() => {
         if (selectedModel && selectedModel.vehicleTypeIds.length > 0) {
-            const currentVehicleTypeId = form.getValues('vehicleTypeId');
-            if (!selectedModel.vehicleTypeIds.includes(currentVehicleTypeId)) {
-                form.setValue("vehicleTypeId", selectedModel.vehicleTypeIds[0], { shouldValidate: true });
-            }
-        } else {
-            form.setValue("vehicleTypeId", "", { shouldValidate: true });
+            updateListing({ vehicleTypeId: selectedModel.vehicleTypeIds[0] });
         }
-    }, [selectedModel, form]);
+    }, [selectedModel, updateListing]);
 
 
     const handleGenerateTitle = async () => {
@@ -282,7 +270,6 @@ export function Step1BasicInfo() {
                                     form.setValue("brandId", "");
                                     form.setValue("modelId", "");
                                     form.setValue("year", undefined);
-                                    form.setValue("vehicleTypeId", "");
                                 }}
                                 placeholder="Selecciona un país..."
                                 searchPlaceholder="Buscar país..."
@@ -307,7 +294,6 @@ export function Step1BasicInfo() {
                                         field.onChange(value);
                                         form.setValue("modelId", "");
                                         form.setValue("year", undefined);
-                                        form.setValue("vehicleTypeId", "");
                                     }}
                                     placeholder="Selecciona una marca..."
                                     searchPlaceholder="Buscar marca..."
@@ -451,27 +437,6 @@ export function Step1BasicInfo() {
 
                 <FormField
                     control={form.control}
-                    name="vehicleTypeId"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Tipo de Vehículo</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value} disabled={!selectedModel || availableVehicleTypesForModel.length === 0}>
-                                <FormControl>
-                                    <SelectTrigger><SelectValue placeholder="Selecciona un tipo de vehículo" /></SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {availableVehicleTypesForModel.map(type => (
-                                        <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-
-                <FormField
-                    control={form.control}
                     name="title"
                     render={({ field }) => (
                         <FormItem>
@@ -520,3 +485,4 @@ export function Step1BasicInfo() {
         </Form>
     );
 }
+
