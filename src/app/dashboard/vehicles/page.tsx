@@ -34,9 +34,7 @@ import {
   Eye,
   CheckCircle,
   Ban,
-  FileText,
-  CreditCard,
-  ShoppingCart
+  ShoppingCart,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -63,9 +61,7 @@ import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, Addi
 import { deleteObject, ref } from "firebase/storage";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
-
 
 interface Vehicle extends Partial<NewVehicleListing> {
     id: string;
@@ -96,7 +92,6 @@ export default function VehiclesPage() {
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
   const [vehicleToToggle, setVehicleToToggle] = useState<Vehicle | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [selectedVehicleDetails, setSelectedVehicleDetails] = useState<Vehicle | null>(null);
   const [fullScreenImage, setFullScreenImage] = useState<{url: string, title: string} | null>(null);
 
@@ -273,45 +268,13 @@ export default function VehiclesPage() {
       setSelectedVehicleIds([]);
     }
   };
-
-  const selectedVehiclesForCheckout = useMemo(() => {
-    return vehicles.filter(v => selectedVehicleIds.includes(v.id));
-  }, [vehicles, selectedVehicleIds]);
-
-  const checkoutSubtotal = useMemo(() => {
-    return selectedVehiclesForCheckout.reduce((total, vehicle) => {
-        const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
-        return total + (plan?.price || 0);
-    }, 0);
-  }, [selectedVehiclesForCheckout, plansMap]);
-
-  const checkoutTaxes = useMemo(() => checkoutSubtotal * 0.13, [checkoutSubtotal]); // 13% tax simulation
-  const checkoutTotal = useMemo(() => checkoutSubtotal + checkoutTaxes, [checkoutSubtotal, checkoutTaxes]);
-
-  const handleConfirmPayment = async () => {
-      const batch = writeBatch(db);
-      selectedVehiclesForCheckout.forEach(vehicle => {
-          const docRef = doc(db, "vehicles", vehicle.id);
-          batch.update(docRef, { status: "ACTIVE" });
-      });
-
-      try {
-        await batch.commit();
-        toast({
-            title: "¡Pago Exitoso!",
-            description: `${selectedVehiclesForCheckout.length} anuncio(s) ha(n) sido publicado(s).`
-        });
-        setIsCheckoutOpen(false);
-        setSelectedVehicleIds([]);
-      } catch (error) {
-           console.error("Error activating listings:", error);
-           toast({
-               variant: "destructive",
-               title: "Error al Publicar",
-               description: "No se pudieron activar los anuncios. Por favor, contacta a soporte."
-           });
-      }
+  
+  const handleGoToCheckout = () => {
+      if(selectedVehicleIds.length === 0) return;
+      const query = new URLSearchParams({ ids: selectedVehicleIds.join(',') });
+      router.push(`/dashboard/checkout?${query.toString()}`);
   }
+
 
   return (
     <div id="vehicles-page" className="space-y-8">
@@ -324,7 +287,7 @@ export default function VehiclesPage() {
         </div>
         <div className="flex items-center gap-2">
             {selectedVehicleIds.length > 0 && (
-                 <Button onClick={() => setIsCheckoutOpen(true)}>
+                 <Button onClick={handleGoToCheckout}>
                     <ShoppingCart className="mr-2 h-4 w-4" />
                     Ir a Pagar ({selectedVehicleIds.length}) Anuncio(s)
                 </Button>
@@ -512,53 +475,6 @@ export default function VehiclesPage() {
           </Table>
         </CardContent>
       </Card>
-
-      <Dialog open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen}>
-        <DialogContent className="sm:max-w-lg">
-            <DialogHeader>
-                <DialogTitle className="flex items-center gap-2"><ShoppingCart className="h-6 w-6"/> Carrito de Compras</DialogTitle>
-                <DialogDescription>
-                    Revisa tu pedido y procede al pago para publicar tus anuncios.
-                </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-2">
-                    <h4 className="font-semibold text-sm">Resumen del Pedido</h4>
-                    {selectedVehiclesForCheckout.map(vehicle => {
-                        const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
-                        return (
-                            <div key={vehicle.id} className="flex justify-between items-center text-sm">
-                                <span className="truncate pr-4">{vehicle.title}</span>
-                                <span className="font-mono">{plan ? `$${plan.price.toFixed(2)}` : '$0.00'}</span>
-                            </div>
-                        )
-                    })}
-                </div>
-                <Separator />
-                <div className="space-y-1 text-sm">
-                     <div className="flex justify-between"><span>Subtotal</span><span className="font-mono">${checkoutSubtotal.toFixed(2)}</span></div>
-                     <div className="flex justify-between text-muted-foreground"><span>Impuestos (13%)</span><span className="font-mono">${checkoutTaxes.toFixed(2)}</span></div>
-                </div>
-                <Separator />
-                <div className="flex justify-between items-center font-bold text-lg">
-                    <span>Total a Pagar</span>
-                    <span className="font-mono">${checkoutTotal.toFixed(2)}</span>
-                </div>
-                 <Separator />
-                <div>
-                     <h4 className="font-semibold text-sm mb-2">Método de Pago</h4>
-                     <div className="flex items-center gap-4 p-3 border rounded-md bg-muted/50">
-                        <CreditCard className="h-6 w-6 text-muted-foreground"/>
-                        <p className="text-sm text-muted-foreground">La funcionalidad de pago se implementará próximamente.</p>
-                     </div>
-                </div>
-            </div>
-            <DialogFooter>
-                <Button variant="outline" onClick={() => setIsCheckoutOpen(false)}>Cancelar</Button>
-                <Button onClick={handleConfirmPayment}>Finalizar Compra</Button>
-            </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
         <DialogContent className="sm:max-w-3xl">
