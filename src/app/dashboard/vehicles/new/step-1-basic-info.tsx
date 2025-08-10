@@ -133,7 +133,7 @@ export function Step1BasicInfo() {
       if (!selectedModelId) return null;
       return models.find(m => m.id === selectedModelId);
     }, [models, selectedModelId]);
-
+    
     const availableVehicleTypesForModel = useMemo(() => {
         if (!selectedModel) return [];
         return allVehicleTypes.filter(type => selectedModel.vehicleTypeIds.includes(type.id));
@@ -464,7 +464,7 @@ export function Step1BasicInfo() {
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>Tipo de Vehículo</FormLabel>
-                             <Select onValueChange={field.onChange} value={field.value} disabled={!selectedModel}>
+                             <Select onValueChange={field.onChange} value={field.value} disabled={!selectedModel || availableVehicleTypesForModel.length === 0}>
                                 <FormControl>
                                     <SelectTrigger><SelectValue placeholder="Selecciona un tipo de vehículo" /></SelectTrigger>
                                 </FormControl>
