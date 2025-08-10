@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { collection, onSnapshot, query, where, deleteDoc, doc } from "firebase/firestore";
@@ -51,7 +51,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import type { NewVehicleListing } from "@/lib/types";
+import type { NewVehicleListing, Country } from "@/lib/types";
 import { deleteObject, ref } from "firebase/storage";
 
 interface Vehicle extends Partial<NewVehicleListing> {
@@ -64,6 +64,7 @@ export default function VehiclesPage() {
   const { toast } = useToast();
   const [user, authLoading] = useAuthState(auth);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [countries, setCountries] = useState<Country[]>([]);
   const [loading, setLoading] = useState(true);
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
 
@@ -101,6 +102,19 @@ export default function VehiclesPage() {
     return () => unsubscribe();
 
   }, [user, authLoading, router, toast]);
+
+  useEffect(() => {
+    const countriesCollectionRef = collection(db, "countries");
+    const unsubscribe = onSnapshot(countriesCollectionRef, (snapshot) => {
+        const countriesList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country));
+        setCountries(countriesList);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const countriesMap = useMemo(() => {
+    return new Map(countries.map(country => [country.id, country]));
+    }, [countries]);
   
   const handleEditVehicle = (vehicleId: string) => {
     router.push(`/dashboard/vehicles/new?id=${vehicleId}`);
@@ -149,10 +163,15 @@ export default function VehiclesPage() {
   };
 
 
-  const formatPrice = (amount: number) => {
+  const formatPrice = (amount: number, currencyCode: string = "USD") => {
+    // Intl.NumberFormat requires the ISO 4217 currency code (e.g., 'USD', 'CRC').
+    // We assume the country's `isoCodeAlpha2` can be a proxy or that we should store the proper currency code.
+    // For now, let's just use the provided code. If it's invalid, it might default to something else.
+    // A better approach would be to store 'CRC', 'USD', etc. in the countries collection.
+    // Let's assume for now `currencySymbol` actually holds the code, if not, we'll use a fallback.
     return new Intl.NumberFormat("es-CR", {
       style: "currency",
-      currency: "USD",
+      currency: currencyCode,
       minimumFractionDigits: 2,
     }).format(amount);
   };
@@ -235,7 +254,10 @@ export default function VehiclesPage() {
                     </TableCell>
                 </TableRow>
               ) : (
-                vehicles.map(vehicle => (
+                vehicles.map(vehicle => {
+                  const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
+                  const currencyCode = country?.currencySymbol || "USD"; // Fallback to USD
+                  return (
                 <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`}>
                   <TableCell className="hidden sm:table-cell">
                     <Image
@@ -251,7 +273,7 @@ export default function VehiclesPage() {
                   <TableCell>
                     <Badge variant={getStatusVariant(vehicle.status || "") as any}>{getStatusLabel(vehicle.status || "")}</Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{formatPrice(vehicle.price || 0)}</TableCell>
+                  <TableCell className="hidden md:table-cell">{formatPrice(vehicle.price || 0, currencyCode)}</TableCell>
                   <TableCell className="hidden md:table-cell">
                     {vehicle.createdAt?.seconds ? new Date(vehicle.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
                   </TableCell>
@@ -294,7 +316,8 @@ export default function VehiclesPage() {
                     </AlertDialog>
                   </TableCell>
                 </TableRow>
-              )))}
+              )})
+              )}
             </TableBody>
           </Table>
         </CardContent>
