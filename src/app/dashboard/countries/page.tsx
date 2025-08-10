@@ -41,9 +41,10 @@ const countryFormSchema = z.object({
   officialName: z.string().min(1, "El nombre oficial es requerido."),
   region: z.string().min(1, "La región es requerida."),
   isoCodeNumeric: z.string().min(1, "El código ISO numérico es requerido."),
-  isoCodeAlpha2: z.string().min(2, "El código ISO Alpha-2 debe tener 2 caracteres.").max(2, "El código ISO Alpha-2 debe tener 2 caracteres."),
+  isoCodeAlpha2: z.string().length(2, "El código ISO Alpha-2 debe tener 2 caracteres."),
   currencyName: z.string().min(1, "El nombre de la moneda es requerido."),
   currencySymbol: z.string().min(1, "El símbolo de la moneda es requerido."),
+  currencyCode: z.string().length(3, "El código de moneda debe tener 3 caracteres.").toUpperCase(),
   mainLanguage: z.string().min(1, "El idioma principal es requerido."),
   vatRate: z.coerce.number({invalid_type_error: "Debe ser un número."}).nonnegative("El impuesto no puede ser negativo.").optional().default(0),
   disabled: z.boolean().optional().default(false),
@@ -132,6 +133,13 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                         <FormMessage />
                     </FormItem>
                 )} />
+                <FormField control={form.control} name="currencyCode" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Código de Moneda (ISO)</FormLabel>
+                        <FormControl><Input {...field} placeholder="ej. USD, CRC" /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
             </div>
             <DialogFooter>
                 <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
@@ -165,6 +173,7 @@ export default function CountriesPage() {
       isoCodeAlpha2: "",
       currencyName: "",
       currencySymbol: "",
+      currencyCode: "",
       mainLanguage: "",
       vatRate: 0,
       disabled: false,
@@ -219,6 +228,7 @@ export default function CountriesPage() {
               isoCodeAlpha2: "",
               currencyName: "",
               currencySymbol: "",
+              currencyCode: "",
               mainLanguage: "",
               vatRate: 0,
               disabled: false,
@@ -231,7 +241,7 @@ export default function CountriesPage() {
       const headers = [
         "commonName", "officialName", "region", 
         "isoCodeNumeric", "isoCodeAlpha2", "currencyName", 
-        "currencySymbol", "mainLanguage", "vatRate"
+        "currencySymbol", "currencyCode", "mainLanguage", "vatRate"
       ];
       
       const rows = countries.map(country => 
@@ -243,6 +253,7 @@ export default function CountriesPage() {
           country.isoCodeAlpha2,
           `"${country.currencyName.replace(/"/g, '""')}"`,
           `"${country.currencySymbol.replace(/"/g, '""')}"`,
+          `"${country.currencyCode.replace(/"/g, '""')}"`,
           `"${country.mainLanguage.replace(/"/g, '""')}"`,
           country.vatRate || 0
         ].join(',')
@@ -292,7 +303,7 @@ export default function CountriesPage() {
 
             const fieldMapping: (keyof Omit<Country, 'id' | 'disabled'>)[] = [
                 'commonName', 'officialName', 'region', 'isoCodeNumeric', 
-                'isoCodeAlpha2', 'currencyName', 'currencySymbol', 'mainLanguage', 'vatRate'
+                'isoCodeAlpha2', 'currencyName', 'currencySymbol', 'currencyCode', 'mainLanguage', 'vatRate'
             ];
             
             const importedData = lines.map((line) => {
@@ -613,7 +624,7 @@ export default function CountriesPage() {
                     <TableCell>
                          <div className="flex items-center gap-2">
                            <span className="text-2xl">{country.currencySymbol}</span>
-                           <span>{country.currencyName}</span>
+                           <span>{country.currencyName} ({country.currencyCode})</span>
                         </div>
                     </TableCell>
                     <TableCell>{country.vatRate || 0}%</TableCell>
@@ -719,6 +730,9 @@ export default function CountriesPage() {
 
                 <p className="font-medium text-muted-foreground">Símbolo de la Moneda</p>
                 <p>{selectedCountry.currencySymbol}</p>
+
+                <p className="font-medium text-muted-foreground">Código de Moneda</p>
+                <p>{selectedCountry.currencyCode}</p>
 
                  <p className="font-medium text-muted-foreground">IVA</p>
                 <p>{selectedCountry.vatRate || 0}%</p>

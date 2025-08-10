@@ -46,6 +46,7 @@ export interface Country {
   isoCodeAlpha2: string;
   currencyName: string;
   currencySymbol: string;
+  currencyCode: string; // ISO 4217 currency code (e.g., "USD", "CRC")
   mainLanguage: string;
   vatRate?: number;
   disabled?: boolean;

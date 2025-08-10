@@ -165,15 +165,21 @@ export default function VehiclesPage() {
 
   const formatPrice = (amount: number, currencyCode: string = "USD") => {
     // Intl.NumberFormat requires the ISO 4217 currency code (e.g., 'USD', 'CRC').
-    // We assume the country's `isoCodeAlpha2` can be a proxy or that we should store the proper currency code.
-    // For now, let's just use the provided code. If it's invalid, it might default to something else.
-    // A better approach would be to store 'CRC', 'USD', etc. in the countries collection.
-    // Let's assume for now `currencySymbol` actually holds the code, if not, we'll use a fallback.
-    return new Intl.NumberFormat("es-CR", {
-      style: "currency",
-      currency: currencyCode,
-      minimumFractionDigits: 2,
-    }).format(amount);
+    try {
+        return new Intl.NumberFormat("es-CR", {
+          style: "currency",
+          currency: currencyCode,
+          minimumFractionDigits: 2,
+        }).format(amount);
+    } catch (e) {
+        // Fallback for invalid currency codes passed during development/setup
+        console.warn(`Invalid currency code "${currencyCode}". Falling back to USD.`);
+        return new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+          minimumFractionDigits: 2,
+        }).format(amount);
+    }
   };
   
   const getStatusVariant = (status: string) => {
@@ -256,7 +262,7 @@ export default function VehiclesPage() {
               ) : (
                 vehicles.map(vehicle => {
                   const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
-                  const currencyCode = country?.currencySymbol || "USD"; // Fallback to USD
+                  const currencyCode = country?.currencyCode || "USD"; // Fallback to USD
                   return (
                 <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`}>
                   <TableCell className="hidden sm:table-cell">
