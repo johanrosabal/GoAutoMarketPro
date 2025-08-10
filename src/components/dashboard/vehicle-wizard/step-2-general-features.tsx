@@ -32,19 +32,36 @@ export function Step2GeneralFeatures() {
     const dynamicSchema = useMemo(() => {
         const shape = generalFeatures.reduce((acc, feature) => {
             let fieldSchema: z.ZodTypeAny;
+            
+            // Base schema based on field type
             switch(feature.fieldType) {
                 case 'CHECKBOX':
-                    fieldSchema = z.boolean().optional();
+                    fieldSchema = z.boolean();
                     break;
                 case 'TEXT':
                 case 'SELECT_SIMPLE':
                 case 'SELECT_GROUPED':
                 case 'RADIO':
-                    fieldSchema = z.string({ required_error: `${feature.name} es requerido.`}).min(1, `${feature.name} es requerido.`);
-                    break;
                 default:
-                    fieldSchema = z.any().optional();
+                    fieldSchema = z.string();
+                    break;
             }
+
+            // Apply required rule
+            if (feature.isRequired) {
+                if (feature.fieldType === 'CHECKBOX') {
+                    fieldSchema = fieldSchema.refine(val => val === true, {
+                        message: `${feature.name} es obligatorio.`
+                    });
+                } else if (typeof fieldSchema.min === 'function') { // Check if it's a string schema
+                     fieldSchema = fieldSchema.min(1, `${feature.name} es requerido.`);
+                }
+            } else {
+                 // If not required, it can be optional. For strings, it can be an empty string.
+                 // For booleans, it can be false.
+                fieldSchema = fieldSchema.optional();
+            }
+
             acc[feature.id] = fieldSchema;
             return acc;
         }, {} as Record<string, z.ZodTypeAny>);
@@ -63,8 +80,24 @@ export function Step2GeneralFeatures() {
     });
 
     useEffect(() => {
-        form.reset({ generalFeatures: listing.generalFeatures || {} });
-    }, [listing.generalFeatures, form, generalFeatures]);
+        // Reset form when features change, applying default values
+        const defaultValues: Record<string, any> = {};
+        generalFeatures.forEach(feature => {
+            if (listing.generalFeatures && listing.generalFeatures[feature.id]) {
+                defaultValues[feature.id] = listing.generalFeatures[feature.id];
+            } else {
+                const defaultOption = feature.optionGroups?.flatMap(g => g.options).find(o => o.isDefault);
+                if (defaultOption) {
+                    defaultValues[feature.id] = defaultOption.value;
+                } else if (feature.fieldType === 'CHECKBOX') {
+                    defaultValues[feature.id] = false;
+                } else {
+                    defaultValues[feature.id] = '';
+                }
+            }
+        });
+        form.reset({ generalFeatures: defaultValues });
+    }, [listing.generalFeatures, generalFeatures, form]);
 
 
     useEffect(() => {
@@ -91,7 +124,8 @@ export function Step2GeneralFeatures() {
         const unsubGeneral = onSnapshot(generalQuery, (snapshot) => {
           const features = snapshot.docs.map(
             (doc) => ({ ...doc.data(), id: doc.id } as VehicleFeature)
-          ).filter(f => !f.disabled);
+          ).filter(f => !f.disabled)
+           .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
           setGeneralFeatures(features);
           setLoading(false);
         });
@@ -107,7 +141,7 @@ export function Step2GeneralFeatures() {
             const currentData = { ...listing, ...form.getValues() };
             const result = await autocompleteVehicleStep({ step: 2, listing: currentData });
 
-            if (result) {
+            if (result && Object.keys(result).length > 0) {
                 // The result keys might be like "generalFeatures.featureId"
                 for (const key in result) {
                     if (Object.prototype.hasOwnProperty.call(result, key)) {
@@ -171,7 +205,7 @@ export function Step2GeneralFeatures() {
                 )}
                 <div>
                     <h3 className="text-xl font-semibold mb-4">Características Generales</h3>
-                    <p className="text-sm text-muted-foreground mb-4">Todos los campos aqui son requeridos.</p>
+                    <p className="text-sm text-muted-foreground mb-4">Completa la información a continuación. Los campos marcados con un <span className="text-destructive font-bold">*</span> son obligatorios.</p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {generalFeatures.length > 0 ? generalFeatures.map(feature => (
                            <FormField
@@ -186,6 +220,7 @@ export function Step2GeneralFeatures() {
                                             optionGroups={feature.optionGroups}
                                             icon={feature.icon}
                                             maskType={feature.maskType}
+                                            isRequired={feature.isRequired}
                                             form_field={field}
                                         />
                                         <FormMessage />
