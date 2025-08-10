@@ -62,31 +62,8 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Eye, Copy } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import type { SubscriptionPlan, VehicleType } from "@/lib/types";
 
-// Types and Schemas
-interface VehicleType {
-  id: string;
-  name: string;
-  disabled?: boolean;
-}
-
-interface PlanFeature {
-  name: string;
-  price: number;
-}
-
-interface SubscriptionPlan {
-  id: string;
-  name: string;
-  price: number;
-  period: 'DIA' | 'SEMANA' | 'MES';
-  duration: number;
-  isDefault: boolean;
-  description: string;
-  features: PlanFeature[];
-  applicableVehicleTypeIds: string[];
-  disabled?: boolean;
-}
 
 const featureSchema = z.object({
     name: z.string().min(1, "El nombre de la característica es requerido."),
@@ -94,6 +71,10 @@ const featureSchema = z.object({
       (val) => String(val).replace(/,/g, ''),
       z.coerce.number({invalid_type_error: "El precio debe ser un número."}).nonnegative("El precio no puede ser negativo.")
     ),
+});
+
+const informationalItemSchema = z.object({
+  value: z.string().min(1, "El texto no puede estar vacío."),
 });
 
 const planFormSchema = z.object({
@@ -106,7 +87,8 @@ const planFormSchema = z.object({
   duration: z.coerce.number().int().min(1, "La duración debe ser de al menos 1."),
   isDefault: z.boolean().default(false),
   description: z.string().min(1, "La descripción es requerida."),
-  features: z.array(featureSchema),
+  features: z.array(featureSchema).optional(),
+  informationalItems: z.array(informationalItemSchema).optional(),
   applicableVehicleTypeIds: z.array(z.string()).refine(value => value.some(item => item), {
     message: "Debes seleccionar al menos un tipo de vehículo.",
   }),
@@ -134,12 +116,15 @@ interface PlanFormProps {
 }
 
 const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonText }: PlanFormProps) => {
-    const { fields, append, remove } = useFieldArray({
+    const { fields: featureFields, append: appendFeature, remove: removeFeature } = useFieldArray({
         control: form.control,
         name: "features"
     });
-
-    const watchedFeatures = useWatch({ control: form.control, name: 'features' });
+    
+    const { fields: infoItemFields, append: appendInfoItem, remove: removeInfoItem } = useFieldArray({
+        control: form.control,
+        name: "informationalItems"
+    });
 
     return (
         <Form {...form}>
@@ -202,17 +187,29 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
                 <Separator />
                 
                 <div>
-                    <h3 className="text-lg font-medium">Opciones Incluidas (Informativo)</h3>
-                     <div className="mt-2 p-4 border rounded-md bg-muted/50 space-y-2">
-                        {(!watchedFeatures || watchedFeatures.length === 0) ? (
-                            <p className="text-sm text-muted-foreground">No se han añadido características a este plan.</p>
-                        ) : (
-                            <ul className="list-disc pl-5 text-sm">
-                                {watchedFeatures.map((feature, index) => (
-                                    <li key={index}>{feature.name}</li>
-                                ))}
-                            </ul>
-                        )}
+                    <h3 className="text-lg font-medium">Puntos Informativos</h3>
+                    <div className="space-y-2 pt-2">
+                        {infoItemFields.map((field, index) => (
+                           <div key={field.id} className="flex items-center gap-4">
+                               <FormField
+                                  control={form.control}
+                                  name={`informationalItems.${index}.value`}
+                                  render={({ field }) => (
+                                      <FormItem className="flex-grow">
+                                          <FormControl><Input {...field} placeholder={`Punto informativo ${index + 1}`} /></FormControl>
+                                          <FormMessage />
+                                      </FormItem>
+                                  )}
+                              />
+                              <Button type="button" variant="ghost" size="icon" onClick={() => removeInfoItem(index)}>
+                                  <X className="h-4 w-4 text-destructive" />
+                              </Button>
+                           </div>
+                        ))}
+                        <Button type="button" variant="outline" size="sm" onClick={() => appendInfoItem({ value: '' })}>
+                            <PlusCircle className="mr-2 h-4 w-4" /> Añadir Punto Informativo
+                        </Button>
+                        <FormMessage>{form.formState.errors.informationalItems?.message}</FormMessage>
                     </div>
                 </div>
 
@@ -220,9 +217,9 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
                 <Separator />
 
                 <div>
-                    <h3 className="text-lg font-medium">Características (Editable)</h3>
+                    <h3 className="text-lg font-medium">Características con Precio Adicional</h3>
                     <div className="space-y-4 pt-2">
-                        {fields.map((field, index) => (
+                        {featureFields.map((field, index) => (
                            <div key={field.id} className="flex items-start gap-4 p-3 border rounded-lg">
                                 <div className="grid grid-cols-2 gap-4 flex-grow">
                                      <FormField control={form.control} name={`features.${index}.name`} render={({ field }) => (
@@ -240,12 +237,12 @@ const PlanForm = memo(({ form, onSubmit, onCancel, vehicleTypes, submitButtonTex
                                         </FormItem>
                                     )} />
                                 </div>
-                                <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="mt-8">
+                                <Button type="button" variant="ghost" size="icon" onClick={() => removeFeature(index)} className="mt-8">
                                     <X className="h-4 w-4 text-destructive" />
                                 </Button>
                            </div>
                         ))}
-                        <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: 0 })}>
+                        <Button type="button" variant="outline" size="sm" onClick={() => appendFeature({ name: '', price: 0 })}>
                             <PlusCircle className="mr-2 h-4 w-4" /> Añadir Característica
                         </Button>
                          <FormMessage>{form.formState.errors.features?.message}</FormMessage>
@@ -333,6 +330,7 @@ export default function SubscriptionPlansPage() {
       isDefault: false,
       description: "",
       features: [],
+      informationalItems: [],
       applicableVehicleTypeIds: [],
     },
   });
@@ -364,12 +362,13 @@ export default function SubscriptionPlansPage() {
         form.reset({
             ...selectedPlan,
             price: formatCurrencyInput(String(selectedPlan.price)) as any,
-            features: selectedPlan.features.map(f => ({...f, price: formatCurrencyInput(String(f.price)) as any })),
+            features: selectedPlan.features?.map(f => ({...f, price: formatCurrencyInput(String(f.price)) as any })) || [],
+            informationalItems: selectedPlan.informationalItems?.map(item => ({value: item})) || []
         });
     } else {
         form.reset({
             name: "", price: 0, period: "MES", duration: 30, isDefault: false,
-            description: "", features: [],
+            description: "", features: [], informationalItems: [],
             applicableVehicleTypeIds: [],
         });
     }
@@ -402,6 +401,7 @@ export default function SubscriptionPlansPage() {
     const planData = {
       ...data,
       disabled: isEditing ? selectedPlan.disabled : false,
+      informationalItems: data.informationalItems?.map(item => item.value) || [],
     };
 
     try {
@@ -420,11 +420,11 @@ export default function SubscriptionPlansPage() {
 
       if (isEditing) {
         const planDocRef = doc(db, "subscriptionPlans", selectedPlan.id);
-        batch.update(planDocRef, planData);
+        batch.update(planDocRef, planData as any);
         toast({ title: "Plan Actualizado", description: `${data.name} ha sido actualizado.` });
       } else {
         const newPlanRef = doc(collection(db, "subscriptionPlans"));
-        batch.set(newPlanRef, planData);
+        batch.set(newPlanRef, planData as any);
         toast({ title: "Plan Añadido", description: `${data.name} ha sido añadido.` });
       }
       
@@ -662,7 +662,7 @@ export default function SubscriptionPlansPage() {
                 <div>
                     <h4 className="font-medium mb-2">Características Incluidas</h4>
                     <ul className="space-y-2 text-sm">
-                        {selectedPlan.features.map((feature, index) => (
+                        {selectedPlan.features?.map((feature, index) => (
                             <li key={index} className="flex justify-between items-center">
                                 <span>{feature.name}</span>
                                 <span className="font-mono text-muted-foreground">{formatCurrency(feature.price)}</span>

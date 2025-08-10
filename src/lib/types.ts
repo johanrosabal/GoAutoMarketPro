@@ -107,7 +107,8 @@ export interface SubscriptionPlan {
   duration: number;
   isDefault: boolean;
   description: string;
-  features: { name: string; price: number }[];
+  features?: { name: string; price: number }[];
+  informationalItems?: string[];
   applicableVehicleTypeIds: string[];
   disabled?: boolean;
 }

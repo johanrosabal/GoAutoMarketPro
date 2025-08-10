@@ -177,7 +177,7 @@ export function Step5Upgrades() {
                                     className="grid grid-cols-1 md:grid-cols-2 gap-4"
                                 >
                                 {plans.length > 0 ? plans.map(plan => {
-                                    const featuresPrice = plan.features.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0);
+                                    const featuresPrice = plan.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
                                     const totalPrice = (Number(plan.price) || 0) + featuresPrice;
                                     
                                     return (
@@ -205,12 +205,20 @@ export function Step5Upgrades() {
                                                                     <span>Precio Base:</span>
                                                                     <span className="font-mono">{formatCurrency(Number(plan.price) || 0)}</span>
                                                                 </div>
-                                                                {plan.features.map((feature, index) => (
+                                                                {plan.features?.map((feature, index) => (
                                                                      <div key={index} className="flex justify-between">
                                                                         <span className="max-w-[80%] truncate">{feature.name}:</span>
                                                                         <span className="font-mono">{formatCurrency(Number(feature.price) || 0)}</span>
                                                                     </div>
                                                                 ))}
+                                                                {plan.informationalItems && plan.informationalItems.length > 0 && (
+                                                                    <>
+                                                                        <Separator className="my-2"/>
+                                                                        <ul className="list-disc pl-4">
+                                                                            {plan.informationalItems.map((item, idx) => <li key={idx}>{item}</li>)}
+                                                                        </ul>
+                                                                    </>
+                                                                )}
                                                             </AccordionContent>
                                                         </AccordionItem>
                                                     </Accordion>
