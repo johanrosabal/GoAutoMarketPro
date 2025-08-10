@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -133,8 +134,8 @@ export function Step5Upgrades() {
     };
 
     const onSubmit = async (data: UpgradesFormValues) => {
-        updateListing(data);
-        await saveListing();
+        // This is the key change: pass the complete, final data to saveListing
+        await saveListing({ ...listing, ...data });
     };
 
     if (loading) {
@@ -174,6 +175,7 @@ export function Step5Upgrades() {
                                 <RadioGroup
                                     onValueChange={field.onChange}
                                     value={field.value}
+                                    defaultValue={field.value}
                                     className="grid grid-cols-1 md:grid-cols-2 gap-4"
                                 >
                                 {plans.length > 0 ? plans.map(plan => {
@@ -181,9 +183,11 @@ export function Step5Upgrades() {
                                     const totalPrice = (Number(plan.price) || 0) + featuresPrice;
                                     
                                     return (
-                                     <div key={plan.id}>
-                                         <RadioGroupItem value={plan.id} id={plan.id} className="sr-only" />
-                                         <FormLabel htmlFor={plan.id} className="cursor-pointer">
+                                     <FormItem key={plan.id}>
+                                         <FormControl>
+                                            <RadioGroupItem value={plan.id} id={plan.id} className="sr-only" />
+                                         </FormControl>
+                                         <FormLabel htmlFor={plan.id} className="cursor-pointer font-normal">
                                             <Card className={cn("hover:border-primary", field.value === plan.id && 'border-primary ring-2 ring-primary')}>
                                                 <CardHeader>
                                                     <CardTitle className="text-lg">{plan.name}</CardTitle>
@@ -222,7 +226,7 @@ export function Step5Upgrades() {
                                                  </CardFooter>
                                             </Card>
                                          </FormLabel>
-                                     </div>
+                                     </FormItem>
                                     )
                                 }) : <p className="text-sm text-muted-foreground">No hay planes de suscripción para este tipo de vehículo.</p>}
                                 </RadioGroup>

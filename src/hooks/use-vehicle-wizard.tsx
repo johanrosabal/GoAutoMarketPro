@@ -21,7 +21,7 @@ interface VehicleWizardContextType {
     prevStep: () => void;
     goToStep: (step: number) => void;
     updateListing: (data: Partial<NewVehicleListing>) => void;
-    saveListing: () => Promise<void>;
+    saveListing: (finalData: Partial<NewVehicleListing>) => Promise<void>;
     resetWizard: () => void;
 }
 
@@ -97,7 +97,7 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
         setListing(prev => ({ ...prev, ...data }));
     };
     
-    const saveListing = async () => {
+    const saveListing = async (finalData: Partial<NewVehicleListing>) => {
         if (!user) {
             toast({ variant: 'destructive', title: 'Error', description: 'Debes iniciar sesión para guardar.' });
             return;
@@ -105,9 +105,9 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
         setIsSaving(true);
         try {
             const galleryUrls: Record<string, string> = {};
-            if (listing.gallery) {
-                for (const viewId in listing.gallery) {
-                    const file = listing.gallery[viewId] as File | string;
+            if (finalData.gallery) {
+                for (const viewId in finalData.gallery) {
+                    const file = finalData.gallery[viewId] as File | string;
                     if (file instanceof File) {
                         const storageRef = ref(storage, `vehicle-images/${user.uid}/${Date.now()}-${file.name}`);
                         const snapshot = await uploadBytes(storageRef, file);
@@ -118,26 +118,26 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
                 }
             }
 
-            const finalListingData = {
-                ...listing,
+            const listingDataWithUrls = {
+                ...finalData,
                 gallery: galleryUrls,
                 sellerId: user.uid,
                 updatedAt: serverTimestamp(),
             };
             
             // Remove id and createdAt if they exist, to avoid writing them back during update
-            delete (finalListingData as any).id;
-            delete (finalListingData as any).createdAt;
+            delete (listingDataWithUrls as any).id;
+            delete (listingDataWithUrls as any).createdAt;
 
 
             if (isEditing && listing.id) {
                 const docRef = doc(db, 'vehicles', listing.id);
-                await updateDoc(docRef, finalListingData);
+                await updateDoc(docRef, listingDataWithUrls);
                  toast({ title: 'Anuncio Actualizado', description: 'Tu anuncio ha sido actualizado correctamente.' });
             } else {
                  const docData = {
-                    ...listing, // Correctly use the accumulated listing data
-                    ...finalListingData,
+                    ...listing, // Use the state for base data
+                    ...listingDataWithUrls, // Overwrite with final data including URLs
                     status: 'DRAFT',
                     createdAt: serverTimestamp(),
                  }
