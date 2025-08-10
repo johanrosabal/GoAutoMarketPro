@@ -27,6 +27,7 @@ interface FeatureFieldPreviewProps {
   optionGroups?: OptionGroup[];
   icon?: string;
   maskType?: 'none' | 'numeric' | 'alphanumeric_8';
+  isRequired?: boolean;
   form_field?: ControllerRenderProps<any, any>;
 }
 
@@ -51,16 +52,18 @@ const renderField = (
     fieldType: FeatureFieldPreviewProps['fieldType'], 
     optionGroups: FeatureFieldPreviewProps['optionGroups'], 
     maskType: FeatureFieldPreviewProps['maskType'],
+    isRequired: FeatureFieldPreviewProps['isRequired'],
     field?: ControllerRenderProps<any, any>
 ) => {
     const fieldId = `preview-${name.replace(/\s+/g, '-').toLowerCase()}`;
     const isDisabled = !field; // Disable if no form field is passed (for pure preview)
+    const labelText = isRequired ? `${name} *` : name;
 
     switch (fieldType) {
         case 'TEXT':
             return (
                 <div className="space-y-2 text-left w-full">
-                    <Label htmlFor={fieldId}>{name}</Label>
+                    <Label htmlFor={fieldId}>{labelText}</Label>
                     <Input
                         id={fieldId}
                         type="text"
@@ -94,7 +97,7 @@ const renderField = (
 
             return (
                 <div className="space-y-2 text-left w-full">
-                    <Label htmlFor={fieldId}>{name}</Label>
+                    <Label htmlFor={fieldId}>{labelText}</Label>
                     <Combobox
                         options={comboboxOptions}
                         value={field?.value}
@@ -110,13 +113,13 @@ const renderField = (
              return (
                 <div className="flex items-center space-x-2 pt-4">
                     <Checkbox id={fieldId} disabled={isDisabled} checked={field?.value} onCheckedChange={field?.onChange} />
-                    <Label htmlFor={fieldId} className="w-full">{name}</Label>
+                    <Label htmlFor={fieldId} className="w-full">{labelText}</Label>
                 </div>
             );
         case 'RADIO':
             return (
                 <div className="space-y-2 text-left w-full">
-                    <Label>{name}</Label>
+                    <Label>{labelText}</Label>
                     {(optionGroups && optionGroups.length > 0) ? (
                         <RadioGroup id={fieldId} disabled={isDisabled} onValueChange={field?.onChange} defaultValue={field?.value} className="pl-2 pt-2 space-y-2">
                              {optionGroups.map((group, groupIndex) => (
@@ -143,7 +146,7 @@ const renderField = (
     }
 }
 
-export function FeatureFieldPreview({ name, fieldType, optionGroups = [], icon, maskType, form_field }: FeatureFieldPreviewProps) {
+export function FeatureFieldPreview({ name, fieldType, optionGroups = [], icon, maskType, isRequired = false, form_field }: FeatureFieldPreviewProps) {
   const Icon = icon ? (lucideIcons[icon as keyof typeof lucideIcons] as LucideIcon) : null;
   
   return (
@@ -154,7 +157,7 @@ export function FeatureFieldPreview({ name, fieldType, optionGroups = [], icon, 
         </div>
       )}
       <div className="flex-grow">
-        {renderField(name, fieldType, optionGroups, maskType, form_field)}
+        {renderField(name, fieldType, optionGroups, maskType, isRequired, form_field)}
       </div>
     </div>
   );

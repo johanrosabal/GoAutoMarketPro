@@ -16,6 +16,7 @@ export type Listing = {
 export interface Brand {
   id: string;
   name: string;
+  countryId: string;
   disabled?: boolean;
 }
 
@@ -70,6 +71,7 @@ export interface VehicleFeature {
     name: string;
     description?: string;
     order: number;
+    isRequired?: boolean;
     group?: string;
     fieldType: 'TEXT' | 'SELECT_SIMPLE' | 'SELECT_GROUPED' | 'CHECKBOX' | 'RADIO';
     icon?: string;

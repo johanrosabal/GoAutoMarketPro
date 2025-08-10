@@ -82,6 +82,7 @@ const optionGroupSchema = z.object({
 const featureFormSchema = z.object({
   name: z.string().min(1, "El nombre de la característica es requerido."),
   description: z.string().optional(),
+  isRequired: z.boolean().default(false),
   order: z.coerce.number().int().min(0, "El orden debe ser un número positivo."),
   group: z.string().optional(),
   fieldType: z.enum(['TEXT', 'SELECT_SIMPLE', 'SELECT_GROUPED', 'CHECKBOX', 'RADIO']),
@@ -282,6 +283,26 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                     )} />
                 </div>
 
+                <FormField
+                    control={form.control}
+                    name="isRequired"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-lg border p-3 shadow-sm">
+                            <FormControl>
+                                <Checkbox
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                />
+                            </FormControl>
+                            <div className="space-y-0.5">
+                                <FormLabel>Campo Obligatorio</FormLabel>
+                                <FormDescription>
+                                    Si se marca, el usuario deberá rellenar este campo al publicar un vehículo.
+                                </FormDescription>
+                            </div>
+                        </FormItem>
+                    )}
+                />
 
                 {watchedValues.fieldType === 'TEXT' && (
                   <FormField
@@ -399,6 +420,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                             optionGroups={watchedValues.optionGroups}
                             icon={watchedValues.icon}
                             maskType={watchedValues.maskType}
+                            isRequired={watchedValues.isRequired}
                         />
                     </div>
                 </div>
@@ -516,6 +538,7 @@ export default function GeneralFeaturesPage() {
     defaultValues: {
       name: "",
       description: "",
+      isRequired: false,
       order: 0,
       group: "",
       fieldType: 'TEXT',
@@ -564,6 +587,7 @@ export default function GeneralFeaturesPage() {
                 description: selectedFeature.description || "",
                 group: selectedFeature.group || "",
                 icon: selectedFeature.icon || "",
+                isRequired: selectedFeature.isRequired || false,
                 order: selectedFeature.order ?? 0,
                 maskType: maskType,
                 optionGroups: selectedFeature.optionGroups || [],
@@ -573,6 +597,7 @@ export default function GeneralFeaturesPage() {
             form.reset({
                 name: "", description: "", group: "", fieldType: "TEXT",
                 optionGroups: [], applicableVehicleTypeIds: [], icon: "",
+                isRequired: false,
                 order: nextOrder, maskType: 'none',
             });
         }
@@ -721,6 +746,7 @@ export default function GeneralFeaturesPage() {
                 <TableHead>Nombre</TableHead>
                 <TableHead>Grupo</TableHead>
                 <TableHead>Tipo de Campo</TableHead>
+                <TableHead>Obligatorio</TableHead>
                 <TableHead>Aplica A</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead><span className="sr-only">Acciones</span></TableHead>
@@ -734,6 +760,7 @@ export default function GeneralFeaturesPage() {
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-6 rounded-full" /></TableCell>
                     <TableCell><Skeleton className="h-8 w-8" /></TableCell>
@@ -741,7 +768,7 @@ export default function GeneralFeaturesPage() {
                 ))
               ) : sortedAndFilteredFeatures.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center">No se encontraron características.</TableCell>
+                  <TableCell colSpan={8} className="h-24 text-center">No se encontraron características.</TableCell>
                 </TableRow>
               ) : (
                 sortedAndFilteredFeatures.map((feature) => (
@@ -750,6 +777,20 @@ export default function GeneralFeaturesPage() {
                     <TableCell className="font-medium">{feature.name}</TableCell>
                     <TableCell>{feature.group || 'N/A'}</TableCell>
                     <TableCell><Badge variant="secondary">{getFieldTypeLabel(feature.fieldType)}</Badge></TableCell>
+                    <TableCell>
+                      <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger>
+                              {feature.isRequired ? (
+                                <CheckCircle className="h-5 w-5 text-primary" />
+                              ) : (
+                                <X className="h-5 w-5 text-muted-foreground" />
+                              )}
+                            </TooltipTrigger>
+                            <TooltipContent><p>{feature.isRequired ? 'Sí' : 'No'}</p></TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                    </TableCell>
                     <TableCell className="max-w-xs truncate">
                         {feature.applicableVehicleTypeIds.map(id => vehicleTypes.find(vt => vt.id === id)?.name || 'Desconocido').join(', ')}
                     </TableCell>
@@ -850,6 +891,8 @@ export default function GeneralFeaturesPage() {
                        )}
                       <p className="font-medium text-muted-foreground">Estado</p>
                       <p>{selectedFeature.disabled ? 'Inactiva' : 'Activa'}</p>
+                      <p className="font-medium text-muted-foreground">Obligatorio</p>
+                      <p>{selectedFeature.isRequired ? 'Sí' : 'No'}</p>
                   </div>
 
                   {(selectedFeature.fieldType.startsWith('SELECT') || selectedFeature.fieldType === 'RADIO') && selectedFeature.optionGroups && selectedFeature.optionGroups.length > 0 && (
