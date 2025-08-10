@@ -55,12 +55,15 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import type { NewVehicleListing, Country, SubscriptionPlan } from "@/lib/types";
+import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location } from "@/lib/types";
 import { deleteObject, ref } from "firebase/storage";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 
 interface Vehicle extends Partial<NewVehicleListing> {
     id: string;
+    locationIds?: string[];
 }
 
 
@@ -71,6 +74,9 @@ export default function VehiclesPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [countries, setCountries] = useState<Country[]>([]);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
+  const [vehicleFeatures, setVehicleFeatures] = useState<VehicleFeature[]>([]);
+  const [additionalFeatures, setAdditionalFeatures] = useState<AdditionalFeature[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
   const [vehicleToToggle, setVehicleToToggle] = useState<Vehicle | null>(null);
@@ -90,54 +96,39 @@ export default function VehiclesPage() {
 
     setLoading(true);
 
-    const vehiclesQuery = query(collection(db, "vehicles"), where("sellerId", "==", user.uid));
-    const countriesQuery = collection(db, "countries");
-    const plansQuery = collection(db, "subscriptionPlans");
+    const queries = [
+        onSnapshot(query(collection(db, "vehicles"), where("sellerId", "==", user.uid)), (snap) => setVehicles(snap.docs.map(d => ({...d.data(), id: d.id } as Vehicle)))),
+        onSnapshot(collection(db, "countries"), (snap) => setCountries(snap.docs.map(d => ({...d.data(), id: d.id} as Country)))),
+        onSnapshot(collection(db, "subscriptionPlans"), (snap) => setSubscriptionPlans(snap.docs.map(d => ({...d.data(), id: d.id} as SubscriptionPlan)))),
+        onSnapshot(collection(db, "vehicleFeatures"), (snap) => setVehicleFeatures(snap.docs.map(d => ({...d.data(), id: d.id} as VehicleFeature)))),
+        onSnapshot(collection(db, "additionalFeatures"), (snap) => setAdditionalFeatures(snap.docs.map(d => ({...d.data(), id: d.id} as AdditionalFeature)))),
+        onSnapshot(collection(db, "locations"), (snap) => setLocations(snap.docs.map(d => ({...d.data(), id: d.id} as Location)))),
+    ];
 
-    const unsubVehicles = onSnapshot(vehiclesQuery, (snapshot) => {
-      const vehiclesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Vehicle));
-      setVehicles(vehiclesList);
-       if (countries.length > 0 && subscriptionPlans.length > 0) setLoading(false);
-    }, (error) => {
-      console.error("Error fetching vehicles:", error);
-      toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de los vehículos." });
-      setLoading(false);
+    Promise.all(queries).then(() => {
+        setLoading(false);
+    }).catch(error => {
+        console.error("Error fetching initial data:", error);
+        toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener todos los datos necesarios." });
+        setLoading(false);
     });
 
-    const unsubCountries = onSnapshot(countriesQuery, (snapshot) => {
-      const countriesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Country));
-      setCountries(countriesList);
-       if (vehicles.length > 0 || snapshot.docs.length > 0) setLoading(false);
-    });
-
-    const unsubPlans = onSnapshot(plansQuery, (snapshot) => {
-      const plansList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SubscriptionPlan));
-      setSubscriptionPlans(plansList);
-      if (countries.length > 0) setLoading(false);
-    });
-    
-    // Fallback for loading state
-    const timer = setTimeout(() => {
-      if (loading) setLoading(false);
-    }, 5000);
-
-
-    return () => {
-      unsubVehicles();
-      unsubCountries();
-      unsubPlans();
-      clearTimeout(timer);
-    };
   }, [user, authLoading, router, toast]);
 
 
-  const countriesMap = useMemo(() => {
-    return new Map(countries.map(country => [country.id, country]));
-  }, [countries]);
-  
-  const plansMap = useMemo(() => {
-    return new Map(subscriptionPlans.map(plan => [plan.id, plan.name]));
-  }, [subscriptionPlans]);
+  const countriesMap = useMemo(() => new Map(countries.map(country => [country.id, country])), [countries]);
+  const plansMap = useMemo(() => new Map(subscriptionPlans.map(plan => [plan.id, plan])), [subscriptionPlans]);
+  const vehicleFeaturesMap = useMemo(() => new Map(vehicleFeatures.map(f => [f.id, f])), [vehicleFeatures]);
+  const additionalFeaturesMap = useMemo(() => {
+      const map = new Map<string, { groupName: string; optionName: string }>();
+      additionalFeatures.forEach(group => {
+          group.options.forEach(option => {
+              map.set(`${group.id}::${option.value}`, { groupName: group.name, optionName: option.value });
+          });
+      });
+      return map;
+  }, [additionalFeatures]);
+  const locationsMap = useMemo(() => new Map(locations.map(l => [l.id, l.name])), [locations]);
   
   const handleEditVehicle = (vehicleId: string) => {
     router.push(`/dashboard/vehicles/new?id=${vehicleId}`);
@@ -297,7 +288,7 @@ export default function VehiclesPage() {
                     }).format(vehicle.price || 0);
 
                   const priceString = `${country?.currencySymbol || '$'}${formattedPrice}`;
-                  const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
+                  const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId)?.name : null;
 
                   return (
                 <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`}>
@@ -402,27 +393,70 @@ export default function VehiclesPage() {
             </DialogDescription>
           </DialogHeader>
           {selectedVehicleDetails && (
-            <div className="max-h-[70vh] overflow-y-auto pr-4 space-y-4">
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                     {Object.entries(selectedVehicleDetails.gallery || {}).map(([key, url]) => (
-                        <div key={key} className="relative aspect-video">
-                            <Image src={url as string} alt={`Vista ${key}`} layout="fill" className="rounded-md object-cover" />
+            <Tabs defaultValue="general" className="w-full">
+                <TabsList className="grid w-full grid-cols-4">
+                    <TabsTrigger value="general">General</TabsTrigger>
+                    <TabsTrigger value="gallery">Galería</TabsTrigger>
+                    <TabsTrigger value="features">Características</TabsTrigger>
+                    <TabsTrigger value="location">Ubicación</TabsTrigger>
+                </TabsList>
+                <div className="max-h-[60vh] overflow-y-auto pr-4 mt-4">
+                    <TabsContent value="general" className="space-y-4">
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                            <p className="font-semibold">Precio:</p><p>{countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol} {new Intl.NumberFormat('en-US').format(selectedVehicleDetails.price || 0)} {selectedVehicleDetails.negotiable ? '(Negociable)' : ''}</p>
+                            <p className="font-semibold">Año:</p><p>{selectedVehicleDetails.year}</p>
+                            <p className="font-semibold">Condición:</p><p>{selectedVehicleDetails.condition}</p>
+                            <p className="font-semibold">Plan:</p><p>{plansMap.get(selectedVehicleDetails.subscriptionPlanId || '')?.name || 'N/A'}</p>
                         </div>
-                    ))}
+                        <Separator />
+                        <div>
+                            <h4 className="font-semibold mb-2">Descripción del Vendedor</h4>
+                            <p className="text-sm text-muted-foreground">{selectedVehicleDetails.sellerDescription || 'No hay descripción adicional.'}</p>
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="gallery">
+                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                            {Object.entries(selectedVehicleDetails.gallery || {}).map(([key, url]) => (
+                                <div key={key} className="relative aspect-video">
+                                    <Image src={url as string} alt={`Vista ${key}`} layout="fill" className="rounded-md object-cover" />
+                                </div>
+                            ))}
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="features" className="space-y-4">
+                         <div>
+                            <h4 className="font-semibold mb-2 text-base">Características Generales</h4>
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                                {selectedVehicleDetails.generalFeatures && Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value]) => {
+                                    const feature = vehicleFeaturesMap.get(key);
+                                    if (!feature || value === false || !value) return null;
+                                    return (
+                                        <React.Fragment key={key}>
+                                            <p className="font-medium text-muted-foreground">{feature.name}:</p>
+                                            <p>{String(value)}</p>
+                                        </React.Fragment>
+                                    )
+                                })}
+                            </div>
+                        </div>
+                        <Separator />
+                        <div>
+                            <h4 className="font-semibold mb-2 text-base">Características Adicionales</h4>
+                             <ul className="list-disc list-inside text-sm grid grid-cols-2 gap-x-4 gap-y-1">
+                                {selectedVehicleDetails.additionalFeatureIds?.map(id => {
+                                    const feature = additionalFeaturesMap.get(id);
+                                    if(!feature) return null;
+                                    return <li key={id}>{feature.optionName}</li>
+                                })}
+                            </ul>
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="location">
+                         <h4 className="font-semibold mb-2 text-base">Ubicación</h4>
+                         <p className="text-sm">{selectedVehicleDetails.locationIds?.map(id => locationsMap.get(id)).filter(Boolean).join(' / ')}</p>
+                    </TabsContent>
                 </div>
-                 <Separator />
-                 <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                    <p className="font-semibold">Precio:</p><p>{countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol} {new Intl.NumberFormat('en-US').format(selectedVehicleDetails.price || 0)} {selectedVehicleDetails.negotiable ? '(Negociable)' : ''}</p>
-                    <p className="font-semibold">Año:</p><p>{selectedVehicleDetails.year}</p>
-                    <p className="font-semibold">Condición:</p><p>{selectedVehicleDetails.condition}</p>
-                    <p className="font-semibold">Plan:</p><p>{plansMap.get(selectedVehicleDetails.subscriptionPlanId || '') || 'N/A'}</p>
-                 </div>
-                 <Separator />
-                 <div>
-                    <h4 className="font-semibold mb-2">Descripción del Vendedor</h4>
-                    <p className="text-sm text-muted-foreground">{selectedVehicleDetails.sellerDescription || 'No hay descripción adicional.'}</p>
-                 </div>
-            </div>
+            </Tabs>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>Cerrar</Button>

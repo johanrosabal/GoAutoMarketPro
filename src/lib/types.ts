@@ -134,6 +134,16 @@ export interface ExchangeRate {
     disabled?: boolean;
 }
 
+export interface Location {
+    id: string;
+    name: string;
+    level: number;
+    levelName: string;
+    parentId?: string | null;
+    countryId: string;
+    disabled?: boolean;
+}
+
 
 // Represents a vehicle listing being created
 export interface NewVehicleListing {
