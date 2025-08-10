@@ -449,10 +449,10 @@ export default function VehiclesPage() {
                     <TabsContent value="gallery">
                          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                             {Object.entries(selectedVehicleDetails.gallery || {}).map(([key, url]) => (
-                                <div key={key} className="space-y-2 group">
+                                <div key={key} className="space-y-2">
                                     <button 
                                         onClick={() => setFullScreenImage({ url: url as string, title: galleryViewsMap.get(key) || 'Imagen' })}
-                                        className="relative aspect-video w-full block border rounded-md overflow-hidden"
+                                        className="relative group aspect-video w-full block border rounded-md overflow-hidden"
                                     >
                                         <Image src={url as string} alt={`Vista ${galleryViewsMap.get(key) || key}`} fill className="object-cover group-hover:scale-105 transition-transform duration-300" />
                                         <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -507,8 +507,11 @@ export default function VehiclesPage() {
       
       {fullScreenImage && (
         <Dialog open={!!fullScreenImage} onOpenChange={() => setFullScreenImage(null)}>
-            <DialogContent className="max-w-5xl w-full p-0 border-0">
-                <div className="relative w-full h-[90vh]">
+            <DialogContent className="max-w-4xl w-full p-2 border-0">
+                <DialogHeader>
+                    <DialogTitle className="sr-only">{fullScreenImage.title}</DialogTitle>
+                </DialogHeader>
+                <div className="relative aspect-video w-full">
                     <Image src={fullScreenImage.url} alt={fullScreenImage.title} fill className="object-contain" />
                 </div>
             </DialogContent>
