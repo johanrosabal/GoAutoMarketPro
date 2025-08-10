@@ -133,7 +133,7 @@ export function Step1BasicInfo() {
       if (!selectedModelId) return null;
       return models.find(m => m.id === selectedModelId);
     }, [models, selectedModelId]);
-
+    
     const availableVehicleTypes = useMemo(() => {
         if (!selectedModel) return [];
         return allVehicleTypes.filter(type => selectedModel.vehicleTypeIds.includes(type.id));
@@ -145,7 +145,7 @@ export function Step1BasicInfo() {
         if (availableVehicleTypes.length === 1) {
             form.setValue("vehicleTypeId", availableVehicleTypes[0].id, { shouldValidate: true });
         }
-    }, [selectedModel, availableVehicleTypes, form]);
+    }, [selectedModelId, availableVehicleTypes, form]);
 
 
     const yearOptions = useMemo(() => {
@@ -289,7 +289,7 @@ export function Step1BasicInfo() {
                     )}
                 />
                  
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                      <FormField
                         control={form.control}
                         name="brandId"
@@ -337,8 +337,28 @@ export function Step1BasicInfo() {
                             </FormItem>
                         )}
                     />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="vehicleTypeId"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Tipo de Vehículo</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={!selectedModelId || availableVehicleTypes.length === 0}>
+                                    <FormControl>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Seleccione un tipo" />
+                                        </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {availableVehicleTypes.map((type) => (
+                                          <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                     <FormField
                         control={form.control}
                         name="year"
@@ -352,30 +372,8 @@ export function Step1BasicInfo() {
                                     placeholder="Seleccionar Año"
                                     searchPlaceholder="Buscar año..."
                                     emptyMessage="No se encontró el año."
-                                    disabled={!selectedModel}
+                                    disabled={!selectedModelId}
                                 />
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                     <FormField
-                        control={form.control}
-                        name="vehicleTypeId"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Tipo de Vehículo</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value} disabled={availableVehicleTypes.length === 0}>
-                                    <FormControl>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Seleccione un tipo de vehículo" />
-                                        </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        {availableVehicleTypes.map((type) => (
-                                          <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
                                 <FormMessage />
                             </FormItem>
                         )}
@@ -520,4 +518,3 @@ export function Step1BasicInfo() {
         </Form>
     );
 }
-
