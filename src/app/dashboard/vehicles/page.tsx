@@ -301,7 +301,7 @@ export default function VehiclesPage() {
         <CardHeader>
           <CardTitle>Listados de Vehículos</CardTitle>
           <CardDescription>
-            Aquí están tus anuncios. Selecciona los que están en 'Borrador' que deseas pagar y publicar.
+            Aquí están tus anuncios. Selecciona los que están en 'Borrador' que deseas agregar al carrito de compras a pagar y publicar.
           </CardDescription>
         </CardHeader>
         <CardContent>
