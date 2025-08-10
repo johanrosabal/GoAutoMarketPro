@@ -193,31 +193,33 @@ export function Step5Upgrades() {
                                                             <CardTitle className="text-lg">{plan.name}</CardTitle>
                                                             <CardDescription>{plan.duration} {plan.period.toLowerCase()}{plan.duration > 1 ? 's' : ''}</CardDescription>
                                                         </div>
-                                                        <p className="text-lg font-bold text-primary">{formatCurrency(totalPrice)}</p>
+                                                        <p className="text-2xl font-bold text-primary">{formatCurrency(totalPrice)}</p>
                                                     </div>
                                                 </CardHeader>
                                                  <CardContent>
                                                     <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
                                                         <AccordionItem value="item-1" className="border-none">
                                                             <AccordionTrigger className="text-sm py-2">Mostrar Desglose</AccordionTrigger>
-                                                            <AccordionContent className="text-xs space-y-1">
+                                                            <AccordionContent className="text-sm space-y-2">
                                                                 <div className="flex justify-between">
                                                                     <span>Precio Base:</span>
-                                                                    <span>{formatCurrency(Number(plan.price) || 0)}</span>
+                                                                    <span className="font-mono">{formatCurrency(Number(plan.price) || 0)}</span>
                                                                 </div>
                                                                 {plan.features.map((feature, index) => (
                                                                      <div key={index} className="flex justify-between">
-                                                                        <span>{feature.name}:</span>
-                                                                        <span>{formatCurrency(Number(feature.price) || 0)}</span>
+                                                                        <span className="max-w-[80%] truncate">{feature.name}:</span>
+                                                                        <span className="font-mono">{formatCurrency(Number(feature.price) || 0)}</span>
                                                                     </div>
                                                                 ))}
                                                             </AccordionContent>
                                                         </AccordionItem>
                                                     </Accordion>
                                                  </CardContent>
-                                                 <CardFooter>
-                                                    <div className="flex justify-end w-full font-bold">
+                                                 <Separator />
+                                                 <CardFooter className="pt-4">
+                                                    <div className="flex justify-between w-full font-bold">
                                                         <span>Precio Total</span>
+                                                        <span>{formatCurrency(totalPrice)}</span>
                                                     </div>
                                                  </CardFooter>
                                             </Card>
