@@ -30,7 +30,7 @@ export interface Model {
   id: string;
   name: string;
   brandId: string;
-  vehicleTypeId: string;
+  vehicleTypeIds: string[];
   startYear: number;
   endYear?: number;
   hasEndYear?: boolean;

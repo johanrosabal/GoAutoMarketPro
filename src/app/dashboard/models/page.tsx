@@ -64,6 +64,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye, Download } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 // Types and Schemas
 interface Brand {
@@ -80,7 +81,7 @@ interface Model {
   id: string;
   name: string;
   brandId: string;
-  vehicleTypeId: string;
+  vehicleTypeIds: string[];
   startYear: number;
   endYear?: number;
   hasEndYear?: boolean;
@@ -90,7 +91,9 @@ interface Model {
 const modelFormSchema = z.object({
   name: z.string().min(1, "El nombre del modelo es requerido."),
   brandId: z.string().min(1, "La marca es requerida."),
-  vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
+  vehicleTypeIds: z.array(z.string()).refine(value => value.length > 0, {
+    message: "Debes seleccionar al menos un tipo de vehículo.",
+  }),
   startYear: z.coerce.number().int().min(1900, "El año debe ser válido.").max(new Date().getFullYear() + 1, `El año no puede ser superior a ${new Date().getFullYear() + 1}.`),
   hasEndYear: z.boolean().default(false),
   endYear: z.coerce.number().int().optional(),
@@ -142,22 +145,56 @@ const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submit
                             <FormMessage />
                         </FormItem>
                     )} />
-                    <FormField control={form.control} name="vehicleTypeId" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Tipo de Vehículo</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
-                                <FormControl>
-                                    <SelectTrigger><SelectValue placeholder="Selecciona un tipo de vehículo" /></SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {vehicleTypes.map(type => (
-                                        <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
+                     <FormField
+                        control={form.control}
+                        name="vehicleTypeIds"
+                        render={() => (
+                            <FormItem>
+                                <div className="mb-4">
+                                    <FormLabel className="text-base">Tipos de Vehículo</FormLabel>
+                                    <FormDescription>
+                                        Selecciona todos los tipos a los que este modelo puede pertenecer.
+                                    </FormDescription>
+                                </div>
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                {vehicleTypes.map((item) => (
+                                    <FormField
+                                    key={item.id}
+                                    control={form.control}
+                                    name="vehicleTypeIds"
+                                    render={({ field }) => {
+                                        return (
+                                        <FormItem
+                                            key={item.id}
+                                            className="flex flex-row items-start space-x-3 space-y-0"
+                                        >
+                                            <FormControl>
+                                            <Checkbox
+                                                checked={field.value?.includes(item.id)}
+                                                onCheckedChange={(checked) => {
+                                                return checked
+                                                    ? field.onChange([...(field.value || []), item.id])
+                                                    : field.onChange(
+                                                        field.value?.filter(
+                                                        (value) => value !== item.id
+                                                        )
+                                                    )
+                                                }}
+                                            />
+                                            </FormControl>
+                                            <FormLabel className="font-normal">
+                                            {item.name}
+                                            </FormLabel>
+                                        </FormItem>
+                                        )
+                                    }}
+                                    />
+                                ))}
+                                </div>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                        />
                     <FormField control={form.control} name="name" render={({ field }) => (
                         <FormItem>
                             <FormLabel>Nombre del Modelo</FormLabel>
@@ -246,7 +283,7 @@ export default function ModelsPage() {
 
   const form = useForm<ModelFormValues>({
     resolver: zodResolver(modelFormSchema),
-    defaultValues: { name: "", brandId: "", vehicleTypeId: "", startYear: new Date().getFullYear(), hasEndYear: false },
+    defaultValues: { name: "", brandId: "", vehicleTypeIds: [], startYear: new Date().getFullYear(), hasEndYear: false },
   });
 
   // Fetch related data
@@ -287,13 +324,13 @@ export default function ModelsPage() {
             form.reset({
                 name: selectedModel.name,
                 brandId: selectedModel.brandId,
-                vehicleTypeId: selectedModel.vehicleTypeId,
+                vehicleTypeIds: selectedModel.vehicleTypeIds || [],
                 startYear: selectedModel.startYear,
                 hasEndYear: selectedModel.hasEndYear || false,
                 endYear: selectedModel.endYear,
             });
         } else {
-            form.reset({ name: "", brandId: "", vehicleTypeId: "", startYear: new Date().getFullYear(), hasEndYear: false, endYear: undefined });
+            form.reset({ name: "", brandId: "", vehicleTypeIds: [], startYear: new Date().getFullYear(), hasEndYear: false, endYear: undefined });
         }
     }
   }, [isFormDialogOpen, selectedModel, form]);
@@ -378,13 +415,13 @@ export default function ModelsPage() {
       
       const rows = filteredModels.map(model => {
         const brandName = brandsMap.get(model.brandId) || 'Desconocida';
-        const typeName = typesMap.get(model.vehicleTypeId) || 'Desconocido';
+        const typeNames = model.vehicleTypeIds.map(id => typesMap.get(id) || 'Desconocido').join(' | ');
         const endYear = model.hasEndYear && model.endYear ? model.endYear : 'Presente';
         
         return [
           `"${model.name.replace(/"/g, '""')}"`,
           `"${brandName.replace(/"/g, '""')}"`,
-          `"${typeName.replace(/"/g, '""')}"`,
+          `"${typeNames.replace(/"/g, '""')}"`,
           model.startYear,
           endYear
         ].join(',');
@@ -471,7 +508,7 @@ export default function ModelsPage() {
                 <TableHead>#</TableHead>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Marca</TableHead>
-                <TableHead>Tipo de Vehículo</TableHead>
+                <TableHead>Tipos de Vehículo</TableHead>
                 <TableHead>Año</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead><span className="sr-only">Acciones</span></TableHead>
@@ -500,7 +537,11 @@ export default function ModelsPage() {
                     <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell className="font-medium">{model.name}</TableCell>
                     <TableCell>{brandsMap.get(model.brandId) || 'N/A'}</TableCell>
-                    <TableCell>{typesMap.get(model.vehicleTypeId) || 'N/A'}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {(model.vehicleTypeIds || []).map(id => <Badge key={id} variant="secondary">{typesMap.get(id) || 'N/A'}</Badge>)}
+                      </div>
+                    </TableCell>
                     <TableCell>{model.startYear}{model.endYear ? ` - ${model.endYear}` : ' - Presente'}</TableCell>
                     <TableCell>
                       <TooltipProvider>
@@ -580,8 +621,10 @@ export default function ModelsPage() {
               <p>{selectedModel.name}</p>
               <p className="font-medium text-muted-foreground">Marca</p>
               <p>{brandsMap.get(selectedModel.brandId) || 'N/A'}</p>
-              <p className="font-medium text-muted-foreground">Tipo de Vehículo</p>
-              <p>{typesMap.get(selectedModel.vehicleTypeId) || 'N/A'}</p>
+              <p className="font-medium text-muted-foreground">Tipos de Vehículo</p>
+              <div className="flex flex-wrap gap-1">
+                {(selectedModel.vehicleTypeIds || []).map(id => <Badge key={id} variant="secondary">{typesMap.get(id) || 'N/A'}</Badge>)}
+              </div>
               <p className="font-medium text-muted-foreground">Año de Inicio</p>
               <p>{selectedModel.startYear}</p>
               {selectedModel.hasEndYear && selectedModel.endYear && (
