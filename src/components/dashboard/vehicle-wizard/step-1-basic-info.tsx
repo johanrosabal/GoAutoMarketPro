@@ -29,7 +29,6 @@ const basicInfoSchema = z.object({
   condition: z.string().min(1, "La condición es requerida."),
   brandId: z.string().min(1, "La marca es requerida."),
   modelId: z.string().min(1, "El modelo es requerida."),
-  vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
   year: z.preprocess(
     (val) => (val === "" || val === null || val === undefined || isNaN(Number(val)) ? undefined : Number(val)),
     z.number({ required_error: "El año es requerido." }).int().optional()
@@ -39,6 +38,7 @@ const basicInfoSchema = z.object({
     z.coerce.number({invalid_type_error: "El precio debe ser un número."}).positive("El precio debe ser un número positivo.")
   ),
   negotiable: z.boolean().default(false),
+  vehicleTypeId: z.string().min(1, "El tipo de vehículo es requerido."),
 });
 
 type BasicInfoFormValues = z.infer<typeof basicInfoSchema>;
@@ -63,7 +63,7 @@ const formatCurrencyInput = (value: string): string => {
 export function Step1BasicInfo() {
     const { listing, updateListing, nextStep, showAutocomplete } = useVehicleWizard();
     const [countries, setCountries] = useState<Country[]>([]);
-    const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
+    const [allVehicleTypes, setAllVehicleTypes] = useState<VehicleType[]>([]);
     const [listingTypes, setListingTypes] = useState<ListingType[]>([]);
     const [vehicleConditions, setVehicleConditions] = useState<VehicleCondition[]>([]);
     const [brands, setBrands] = useState<Brand[]>([]);
@@ -96,7 +96,7 @@ export function Step1BasicInfo() {
             setCountries(snap.docs.map(d => ({...d.data(), id: d.id } as Country)).filter(c => !c.disabled));
         });
         const unsubTypes = onSnapshot(collection(db, "vehicleTypes"), (snap) => {
-            setVehicleTypes(snap.docs.map(d => ({...d.data(), id: d.id } as VehicleType)).filter(vt => !vt.disabled));
+            setAllVehicleTypes(snap.docs.map(d => ({...d.data(), id: d.id } as VehicleType)).filter(vt => !vt.disabled));
         });
          const unsubListingTypes = onSnapshot(collection(db, "listingTypes"), (snap) => {
             setListingTypes(snap.docs.map(d => ({...d.data(), id: d.id } as ListingType)).filter(lt => !lt.disabled).sort((a,b) => (a.order ?? 99) - (b.order ?? 99)));
@@ -133,6 +133,12 @@ export function Step1BasicInfo() {
       if (!selectedModelId) return null;
       return models.find(m => m.id === selectedModelId);
     }, [models, selectedModelId]);
+    
+    const availableVehicleTypesForModel = useMemo(() => {
+        if (!selectedModel) return [];
+        return allVehicleTypes.filter(type => selectedModel.vehicleTypeIds.includes(type.id));
+    }, [selectedModel, allVehicleTypes]);
+
 
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];
@@ -155,10 +161,13 @@ export function Step1BasicInfo() {
     }, [selectedCountryId, countries]);
 
     useEffect(() => {
-        if (selectedModel) {
-            if(selectedModel.vehicleTypeId !== form.getValues('vehicleTypeId')) {
-                form.setValue("vehicleTypeId", selectedModel.vehicleTypeId);
+        if (selectedModel && selectedModel.vehicleTypeIds.length > 0) {
+            const currentVehicleTypeId = form.getValues('vehicleTypeId');
+            if (!selectedModel.vehicleTypeIds.includes(currentVehicleTypeId)) {
+                form.setValue("vehicleTypeId", selectedModel.vehicleTypeIds[0], { shouldValidate: true });
             }
+        } else {
+            form.setValue("vehicleTypeId", "", { shouldValidate: true });
         }
     }, [selectedModel, form]);
 
@@ -446,15 +455,16 @@ export function Step1BasicInfo() {
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>Tipo de Vehículo</FormLabel>
-                             <Combobox
-                                options={vehicleTypes.map(type => ({ value: type.id, label: type.name }))}
-                                value={field.value}
-                                onChange={field.onChange}
-                                placeholder="El tipo de tu vehículo aparecerá aquí"
-                                searchPlaceholder="Buscar tipo..."
-                                emptyMessage="No se encontró el tipo."
-                                disabled={true}
-                            />
+                            <Select onValueChange={field.onChange} value={field.value} disabled={!selectedModel || availableVehicleTypesForModel.length === 0}>
+                                <FormControl>
+                                    <SelectTrigger><SelectValue placeholder="Selecciona un tipo de vehículo" /></SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {availableVehicleTypesForModel.map(type => (
+                                        <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                             <FormMessage />
                         </FormItem>
                     )}

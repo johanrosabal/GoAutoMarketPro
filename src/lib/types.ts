@@ -156,9 +156,9 @@ export interface NewVehicleListing {
     price: number;
     negotiable: boolean;
     year: number;
-    vehicleTypeId: string;
     brandId: string;
     modelId: string;
+    vehicleTypeId: string;
 
     // Step 2
     generalFeatures: Record<string, string | boolean | number>; // key: featureId, value: user input

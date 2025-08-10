@@ -460,27 +460,6 @@ export function Step1BasicInfo() {
 
                 <FormField
                     control={form.control}
-                    name="vehicleTypeId"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Tipo de Vehículo</FormLabel>
-                             <Select onValueChange={field.onChange} value={field.value} disabled={!selectedModel || availableVehicleTypesForModel.length === 0}>
-                                <FormControl>
-                                    <SelectTrigger><SelectValue placeholder="Selecciona un tipo de vehículo" /></SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {availableVehicleTypesForModel.map(type => (
-                                        <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-
-                <FormField
-                    control={form.control}
                     name="title"
                     render={({ field }) => (
                         <FormItem>
