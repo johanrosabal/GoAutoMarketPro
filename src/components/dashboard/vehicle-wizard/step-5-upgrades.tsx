@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -134,7 +133,7 @@ export function Step5Upgrades() {
     };
 
     const onSubmit = async (data: UpgradesFormValues) => {
-        await updateListing(data);
+        updateListing(data);
         await saveListing();
     };
 
@@ -175,7 +174,6 @@ export function Step5Upgrades() {
                                 <RadioGroup
                                     onValueChange={field.onChange}
                                     value={field.value}
-                                    defaultValue={field.value}
                                     className="grid grid-cols-1 md:grid-cols-2 gap-4"
                                 >
                                 {plans.length > 0 ? plans.map(plan => {
@@ -183,17 +181,13 @@ export function Step5Upgrades() {
                                     const totalPrice = (Number(plan.price) || 0) + featuresPrice;
                                     
                                     return (
-                                     <FormItem key={plan.id}>
-                                         <FormLabel className="cursor-pointer">
-                                            <RadioGroupItem value={plan.id} className="sr-only" />
+                                     <div key={plan.id}>
+                                         <RadioGroupItem value={plan.id} id={plan.id} className="sr-only" />
+                                         <FormLabel htmlFor={plan.id} className="cursor-pointer">
                                             <Card className={cn("hover:border-primary", field.value === plan.id && 'border-primary ring-2 ring-primary')}>
                                                 <CardHeader>
-                                                    <div className="flex justify-between items-start">
-                                                        <div>
-                                                            <CardTitle className="text-lg">{plan.name}</CardTitle>
-                                                            <CardDescription>{plan.description}</CardDescription>
-                                                        </div>
-                                                    </div>
+                                                    <CardTitle className="text-lg">{plan.name}</CardTitle>
+                                                    <CardDescription>{plan.description}</CardDescription>
                                                 </CardHeader>
                                                  <CardContent>
                                                     <Accordion type="single" collapsible className="w-full">
@@ -228,7 +222,7 @@ export function Step5Upgrades() {
                                                  </CardFooter>
                                             </Card>
                                          </FormLabel>
-                                     </FormItem>
+                                     </div>
                                     )
                                 }) : <p className="text-sm text-muted-foreground">No hay planes de suscripción para este tipo de vehículo.</p>}
                                 </RadioGroup>
