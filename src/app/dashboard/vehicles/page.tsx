@@ -94,6 +94,7 @@ export default function VehiclesPage() {
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
   const [vehicleToToggle, setVehicleToToggle] = useState<Vehicle | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
   const [selectedVehicleDetails, setSelectedVehicleDetails] = useState<Vehicle | null>(null);
   const [fullScreenImage, setFullScreenImage] = useState<{url: string, title: string} | null>(null);
 
@@ -273,13 +274,25 @@ export default function VehiclesPage() {
     }
   };
 
-  const handleGenerateInvoice = () => {
-      // Logic to generate invoice will be here.
-      // For now, just show a toast.
+  const selectedVehiclesForInvoice = useMemo(() => {
+    return vehicles.filter(v => selectedVehicleIds.includes(v.id));
+  }, [vehicles, selectedVehicleIds]);
+
+  const invoiceTotal = useMemo(() => {
+    return selectedVehiclesForInvoice.reduce((total, vehicle) => {
+        const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
+        return total + (plan?.price || 0);
+    }, 0);
+  }, [selectedVehiclesForInvoice, plansMap]);
+
+  const handleConfirmPayment = () => {
+      // Future payment logic goes here
       toast({
-          title: "Generar Factura",
-          description: `Se generará una factura para los siguientes anuncios: ${selectedVehicleIds.join(', ')}`
-      })
+          title: "Pago Confirmado (Simulación)",
+          description: `Se procesaría un pago por $${invoiceTotal.toFixed(2)}.`
+      });
+      setIsInvoiceOpen(false);
+      setSelectedVehicleIds([]);
   }
 
   return (
@@ -293,7 +306,7 @@ export default function VehiclesPage() {
         </div>
         <div className="flex items-center gap-2">
             {selectedVehicleIds.length > 0 && (
-                 <Button onClick={handleGenerateInvoice}>
+                 <Button onClick={() => setIsInvoiceOpen(true)}>
                     <FileText className="mr-2 h-4 w-4" />
                     Pagar Anuncios ({selectedVehicleIds.length})
                 </Button>
@@ -317,7 +330,7 @@ export default function VehiclesPage() {
               <TableRow>
                  <TableHead className="w-[50px]">
                     <Checkbox
-                        checked={selectedVehicleIds.length > 0 && selectedVehicleIds.length === draftVehicles.length}
+                        checked={selectedVehicleIds.length > 0 && selectedVehicleIds.length === draftVehicles.length && draftVehicles.length > 0}
                         onCheckedChange={(checked) => handleSelectAll(!!checked)}
                         aria-label="Seleccionar todo"
                         disabled={draftVehicles.length === 0}
@@ -481,6 +494,39 @@ export default function VehiclesPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={isInvoiceOpen} onOpenChange={setIsInvoiceOpen}>
+        <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+                <DialogTitle>Resumen de Pago</DialogTitle>
+                <DialogDescription>
+                    Revisa los anuncios que vas a publicar.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                <div className="space-y-2 max-h-64 overflow-y-auto pr-2">
+                    {selectedVehiclesForInvoice.map(vehicle => {
+                        const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
+                        return (
+                            <div key={vehicle.id} className="flex justify-between items-center text-sm">
+                                <span className="truncate pr-4">{vehicle.title}</span>
+                                <span className="font-mono">{plan ? `$${plan.price.toFixed(2)}` : '$0.00'}</span>
+                            </div>
+                        )
+                    })}
+                </div>
+                <Separator />
+                <div className="flex justify-between items-center font-bold text-lg">
+                    <span>Total</span>
+                    <span className="font-mono">${invoiceTotal.toFixed(2)}</span>
+                </div>
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setIsInvoiceOpen(false)}>Cancelar</Button>
+                <Button onClick={handleConfirmPayment}>Confirmar y Pagar</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
         <DialogContent className="sm:max-w-3xl">
