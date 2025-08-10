@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -34,7 +33,7 @@ const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
 };
 
-export function Step5Upgrades() {
+export function Step6Upgrades() {
     const { listing, prevStep, updateListing, showAutocomplete, saveListing, isSaving, isEditing } = useVehicleWizard();
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [tags, setTags] = useState<SpecialTag[]>([]);

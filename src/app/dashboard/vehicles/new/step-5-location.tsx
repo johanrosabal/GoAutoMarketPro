@@ -115,7 +115,7 @@ export function Step5Location() {
             const levelLocations = locationHierarchy.get(parentId);
             if (!levelLocations || levelLocations.length === 0) break;
 
-            const levelName = levelLocations[0].levelName || `Nivel ${levelLocations[0].level}`;
+            const levelName = levelLocations[0].levelName || `Nivel ${'levelLocations[0].level'}`;
             
             selectors.push(
                 <FormField
