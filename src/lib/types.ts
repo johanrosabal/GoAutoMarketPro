@@ -184,3 +184,5 @@ export interface NewVehicleListing {
     createdAt: any; // Using 'any' for Firestore Timestamp compatibility
     updatedAt: any;
 }
+
+    
