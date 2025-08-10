@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { collection, onSnapshot, query, where, deleteDoc, doc, getDocs } from "firebase/firestore";
+import { collection, onSnapshot, query, where, deleteDoc, doc } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 
 import { db, auth, storage } from "@/lib/firebase";
@@ -70,10 +70,13 @@ export default function VehiclesPage() {
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
 
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading) {
+      setLoading(true);
+      return;
+    }
     if (!user) {
-        router.push("/login");
-        return;
+      router.push("/login");
+      return;
     }
 
     setLoading(true);
@@ -83,37 +86,33 @@ export default function VehiclesPage() {
     const plansQuery = collection(db, "subscriptionPlans");
 
     const unsubVehicles = onSnapshot(vehiclesQuery, (snapshot) => {
-        const vehiclesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Vehicle));
-        setVehicles(vehiclesList);
+      const vehiclesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Vehicle));
+      setVehicles(vehiclesList);
+      if (countries.length > 0 && subscriptionPlans.length > 0) setLoading(false);
     }, (error) => {
-        console.error("Error fetching vehicles:", error);
-        toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de los vehículos." });
+      console.error("Error fetching vehicles:", error);
+      toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener los datos de los vehículos." });
+      setLoading(false);
     });
 
     const unsubCountries = onSnapshot(countriesQuery, (snapshot) => {
-        const countriesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Country));
-        setCountries(countriesList);
+      const countriesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Country));
+      setCountries(countriesList);
+      if (subscriptionPlans.length > 0) setLoading(false);
     });
 
     const unsubPlans = onSnapshot(plansQuery, (snapshot) => {
-        const plansList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SubscriptionPlan));
-        setSubscriptionPlans(plansList);
+      const plansList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SubscriptionPlan));
+      setSubscriptionPlans(plansList);
+      if (countries.length > 0) setLoading(false);
     });
-
-    // We can consider loading done when vehicles are loaded as it's the primary data
-    const unsubPrimary = onSnapshot(vehiclesQuery, () => {
-        if (!authLoading) setLoading(false);
-    });
-
 
     return () => {
-        unsubVehicles();
-        unsubCountries();
-        unsubPlans();
-        unsubPrimary();
+      unsubVehicles();
+      unsubCountries();
+      unsubPlans();
     };
-
-  }, [user, authLoading, router, toast]);
+  }, [user, authLoading, router, toast, countries.length, subscriptionPlans.length]);
 
 
   const countriesMap = useMemo(() => {
@@ -252,11 +251,13 @@ export default function VehiclesPage() {
               ) : (
                 vehicles.map(vehicle => {
                   const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
-                  const currencySymbol = country?.currencySymbol || '$';
+                  
                   const formattedPrice = new Intl.NumberFormat("en-US", {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                   }).format(vehicle.price || 0);
+
+                  const priceString = `${country?.currencySymbol || '$'}${formattedPrice}`;
                   const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
 
                   return (
@@ -275,7 +276,7 @@ export default function VehiclesPage() {
                   <TableCell>
                     <Badge variant={getStatusVariant(vehicle.status || "") as any}>{getStatusLabel(vehicle.status || "")}</Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{`${currencySymbol}${formattedPrice}`}</TableCell>
+                  <TableCell className="hidden md:table-cell">{priceString}</TableCell>
                   <TableCell className="hidden md:table-cell">{plan?.name || 'N/A'}</TableCell>
                   <TableCell className="hidden md:table-cell">
                     {vehicle.createdAt?.seconds ? new Date(vehicle.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
@@ -328,3 +329,4 @@ export default function VehiclesPage() {
     </div>
   );
 }
+
