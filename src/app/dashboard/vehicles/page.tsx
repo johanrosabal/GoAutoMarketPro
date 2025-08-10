@@ -125,7 +125,7 @@ export default function VehiclesPage() {
   const countriesMap = useMemo(() => {
     return new Map(countries.map(country => [country.id, country]));
   }, [countries]);
-
+  
   const plansMap = useMemo(() => {
     return new Map(subscriptionPlans.map(plan => [plan.id, plan]));
   }, [subscriptionPlans]);
