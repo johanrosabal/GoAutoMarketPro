@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { VehicleFeature } from "@/lib/types";
-import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
+import { FeatureFieldPreview } from "@/components/dashboard/vehicle-wizard/feature-field-preview";
 import { Bot, Loader2 } from "lucide-react";
 import { autocompleteVehicleStep } from "@/ai/flows/autocomplete-vehicle-flow";
 import { useToast } from "@/hooks/use-toast";
@@ -59,7 +59,9 @@ export function Step2GeneralFeatures() {
             } else {
                  // If not required, it can be optional. For strings, it can be an empty string.
                  // For booleans, it can be false.
-                fieldSchema = fieldSchema.optional();
+                 if(feature.fieldType !== 'CHECKBOX') {
+                    fieldSchema = fieldSchema.optional();
+                 }
             }
 
             acc[feature.id] = fieldSchema;
@@ -83,7 +85,7 @@ export function Step2GeneralFeatures() {
         // Reset form when features change, applying default values
         const defaultValues: Record<string, any> = {};
         generalFeatures.forEach(feature => {
-            if (listing.generalFeatures && listing.generalFeatures[feature.id]) {
+            if (listing.generalFeatures && listing.generalFeatures[feature.id] !== undefined) {
                 defaultValues[feature.id] = listing.generalFeatures[feature.id];
             } else {
                 const defaultOption = feature.optionGroups?.flatMap(g => g.options).find(o => o.isDefault);
@@ -92,7 +94,8 @@ export function Step2GeneralFeatures() {
                 } else if (feature.fieldType === 'CHECKBOX') {
                     defaultValues[feature.id] = false;
                 } else {
-                    defaultValues[feature.id] = '';
+                    // Do not set default for non-boolean, non-default-option fields
+                    // to avoid making them "dirty" unintentionally.
                 }
             }
         });
