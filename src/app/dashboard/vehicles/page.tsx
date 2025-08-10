@@ -56,7 +56,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location, Brand, Model, VehicleType, VehicleCondition } from "@/lib/types";
+import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location, Brand, Model, VehicleType, VehicleCondition, GalleryView } from "@/lib/types";
 import { deleteObject, ref } from "firebase/storage";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -82,11 +82,13 @@ export default function VehiclesPage() {
   const [models, setModels] = useState<Model[]>([]);
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [vehicleConditions, setVehicleConditions] = useState<VehicleCondition[]>([]);
+  const [galleryViews, setGalleryViews] = useState<GalleryView[]>([]);
   const [loading, setLoading] = useState(true);
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
   const [vehicleToToggle, setVehicleToToggle] = useState<Vehicle | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedVehicleDetails, setSelectedVehicleDetails] = useState<Vehicle | null>(null);
+  const [fullScreenImage, setFullScreenImage] = useState<{url: string, title: string} | null>(null);
 
 
   useEffect(() => {
@@ -101,7 +103,7 @@ export default function VehiclesPage() {
 
     setLoading(true);
 
-    const queries = [
+    const unsubs = [
         onSnapshot(query(collection(db, "vehicles"), where("sellerId", "==", user.uid)), (snap) => setVehicles(snap.docs.map(d => ({...d.data(), id: d.id } as Vehicle)))),
         onSnapshot(collection(db, "countries"), (snap) => setCountries(snap.docs.map(d => ({...d.data(), id: d.id} as Country)))),
         onSnapshot(collection(db, "subscriptionPlans"), (snap) => setSubscriptionPlans(snap.docs.map(d => ({...d.data(), id: d.id} as SubscriptionPlan)))),
@@ -112,15 +114,26 @@ export default function VehiclesPage() {
         onSnapshot(collection(db, "models"), (snap) => setModels(snap.docs.map(d => ({...d.data(), id: d.id} as Model)))),
         onSnapshot(collection(db, "vehicleTypes"), (snap) => setVehicleTypes(snap.docs.map(d => ({...d.data(), id: d.id} as VehicleType)))),
         onSnapshot(collection(db, "vehicleConditions"), (snap) => setVehicleConditions(snap.docs.map(d => ({...d.data(), id: d.id} as VehicleCondition)))),
+        onSnapshot(collection(db, "galleryViews"), (snap) => setGalleryViews(snap.docs.map(d => ({...d.data(), id: d.id} as GalleryView)))),
     ];
+    
+    // This is a simple way to wait for all initial data loads
+    const initialLoadPromises = unsubs.map(unsub => new Promise(resolve => {
+        const tempUnsub = onSnapshot((unsub as any)._query, () => {
+            resolve(true);
+            tempUnsub();
+        });
+    }));
 
-    Promise.all(queries).then(() => {
+    Promise.all(initialLoadPromises).then(() => {
         setLoading(false);
     }).catch(error => {
         console.error("Error fetching initial data:", error);
         toast({ variant: "destructive", title: "Error de Carga", description: "No se pudieron obtener todos los datos necesarios." });
         setLoading(false);
     });
+
+    return () => unsubs.forEach(unsub => unsub());
 
   }, [user, authLoading, router, toast]);
 
@@ -142,6 +155,7 @@ export default function VehiclesPage() {
   const modelsMap = useMemo(() => new Map(models.map(m => [m.id, m.name])), [models]);
   const vehicleTypesMap = useMemo(() => new Map(vehicleTypes.map(vt => [vt.id, vt.name])), [vehicleTypes]);
   const vehicleConditionsMap = useMemo(() => new Map(vehicleConditions.map(vc => [vc.value, vc.name])), [vehicleConditions]);
+  const galleryViewsMap = useMemo(() => new Map(galleryViews.map(view => [view.id, view.name])), [galleryViews]);
   
   const handleEditVehicle = (vehicleId: string) => {
     router.push(`/dashboard/vehicles/new?id=${vehicleId}`);
@@ -301,7 +315,7 @@ export default function VehiclesPage() {
                     }).format(vehicle.price || 0);
 
                   const priceString = `${country?.currencySymbol || '$'}${formattedPrice}`;
-                  const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId)?.name : null;
+                  const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId)?.name : 'N/A';
 
                   return (
                 <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`}>
@@ -320,7 +334,7 @@ export default function VehiclesPage() {
                     <Badge variant={getStatusVariant(vehicle.status || "") as any}>{getStatusLabel(vehicle.status || "")}</Badge>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{priceString}</TableCell>
-                  <TableCell className="hidden md:table-cell">{plan || 'N/A'}</TableCell>
+                  <TableCell className="hidden md:table-cell">{plan}</TableCell>
                   <TableCell className="hidden md:table-cell">
                     {vehicle.createdAt?.seconds ? new Date(vehicle.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
                   </TableCell>
@@ -433,8 +447,14 @@ export default function VehiclesPage() {
                     <TabsContent value="gallery">
                          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                             {Object.entries(selectedVehicleDetails.gallery || {}).map(([key, url]) => (
-                                <div key={key} className="relative aspect-video">
-                                    <Image src={url as string} alt={`Vista ${key}`} fill className="rounded-md object-cover" />
+                                <div key={key} className="space-y-2">
+                                    <button 
+                                        onClick={() => setFullScreenImage({ url: url as string, title: galleryViewsMap.get(key) || 'Imagen' })}
+                                        className="relative aspect-video w-full block border rounded-md overflow-hidden hover:opacity-80 transition-opacity"
+                                    >
+                                        <Image src={url as string} alt={`Vista ${galleryViewsMap.get(key) || key}`} fill className="object-cover" />
+                                    </button>
+                                    <p className="text-center text-sm font-medium">{galleryViewsMap.get(key) || 'Vista'}</p>
                                 </div>
                             ))}
                         </div>
@@ -479,6 +499,19 @@ export default function VehiclesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      {fullScreenImage && (
+        <Dialog open={!!fullScreenImage} onOpenChange={() => setFullScreenImage(null)}>
+            <DialogContent className="sm:max-w-4xl h-[90vh]">
+                <DialogHeader>
+                    <DialogTitle>{fullScreenImage.title}</DialogTitle>
+                </DialogHeader>
+                <div className="relative h-full w-full">
+                    <Image src={fullScreenImage.url} alt={fullScreenImage.title} fill className="object-contain" />
+                </div>
+            </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
