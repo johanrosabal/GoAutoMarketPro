@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -55,7 +56,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location } from "@/lib/types";
+import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location, Brand, Model, VehicleType } from "@/lib/types";
 import { deleteObject, ref } from "firebase/storage";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -77,6 +78,9 @@ export default function VehiclesPage() {
   const [vehicleFeatures, setVehicleFeatures] = useState<VehicleFeature[]>([]);
   const [additionalFeatures, setAdditionalFeatures] = useState<AdditionalFeature[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [models, setModels] = useState<Model[]>([]);
+  const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [loading, setLoading] = useState(true);
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
   const [vehicleToToggle, setVehicleToToggle] = useState<Vehicle | null>(null);
@@ -103,6 +107,9 @@ export default function VehiclesPage() {
         onSnapshot(collection(db, "vehicleFeatures"), (snap) => setVehicleFeatures(snap.docs.map(d => ({...d.data(), id: d.id} as VehicleFeature)))),
         onSnapshot(collection(db, "additionalFeatures"), (snap) => setAdditionalFeatures(snap.docs.map(d => ({...d.data(), id: d.id} as AdditionalFeature)))),
         onSnapshot(collection(db, "locations"), (snap) => setLocations(snap.docs.map(d => ({...d.data(), id: d.id} as Location)))),
+        onSnapshot(collection(db, "brands"), (snap) => setBrands(snap.docs.map(d => ({...d.data(), id: d.id} as Brand)))),
+        onSnapshot(collection(db, "models"), (snap) => setModels(snap.docs.map(d => ({...d.data(), id: d.id} as Model)))),
+        onSnapshot(collection(db, "vehicleTypes"), (snap) => setVehicleTypes(snap.docs.map(d => ({...d.data(), id: d.id} as VehicleType)))),
     ];
 
     Promise.all(queries).then(() => {
@@ -129,6 +136,9 @@ export default function VehiclesPage() {
       return map;
   }, [additionalFeatures]);
   const locationsMap = useMemo(() => new Map(locations.map(l => [l.id, l.name])), [locations]);
+  const brandsMap = useMemo(() => new Map(brands.map(b => [b.id, b.name])), [brands]);
+  const modelsMap = useMemo(() => new Map(models.map(m => [m.id, m.name])), [models]);
+  const vehicleTypesMap = useMemo(() => new Map(vehicleTypes.map(vt => [vt.id, vt.name])), [vehicleTypes]);
   
   const handleEditVehicle = (vehicleId: string) => {
     router.push(`/dashboard/vehicles/new?id=${vehicleId}`);
@@ -403,6 +413,9 @@ export default function VehiclesPage() {
                 <div className="max-h-[60vh] overflow-y-auto pr-4 mt-4">
                     <TabsContent value="general" className="space-y-4">
                         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                            <p className="font-semibold">Marca:</p><p>{brandsMap.get(selectedVehicleDetails.brandId || '') || 'N/A'}</p>
+                            <p className="font-semibold">Modelo:</p><p>{modelsMap.get(selectedVehicleDetails.modelId || '') || 'N/A'}</p>
+                            <p className="font-semibold">Tipo:</p><p>{vehicleTypesMap.get(selectedVehicleDetails.vehicleTypeId || '') || 'N/A'}</p>
                             <p className="font-semibold">Precio:</p><p>{countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol} {new Intl.NumberFormat('en-US').format(selectedVehicleDetails.price || 0)} {selectedVehicleDetails.negotiable ? '(Negociable)' : ''}</p>
                             <p className="font-semibold">Año:</p><p>{selectedVehicleDetails.year}</p>
                             <p className="font-semibold">Condición:</p><p>{selectedVehicleDetails.condition}</p>
