@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -25,12 +24,6 @@ interface Location {
   parentId?: string | null;
 }
 
-interface LocationLevel {
-    id: string;
-    level: number;
-    name: string;
-}
-
 const locationSchema = z.object({
   locationIds: z.array(z.string()).min(1, "Debes seleccionar al menos la primera ubicación."),
 });
@@ -40,7 +33,6 @@ type LocationFormValues = z.infer<typeof locationSchema>;
 export function Step5Location() {
     const { listing, prevStep, nextStep, updateListing } = useVehicleWizard();
     const [locations, setLocations] = useState<Location[]>([]);
-    const [locationLevels, setLocationLevels] = useState<LocationLevel[]>([]);
     const [countries, setCountries] = useState<Country[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -68,17 +60,11 @@ export function Step5Location() {
         const unsubCountries = onSnapshot(collection(db, "countries"), (snapshot) => {
             setCountries(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country)));
         });
-        
-        const unsubLevels = onSnapshot(collection(db, "locationLevels"), (snapshot) => {
-            const fetchedLevels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as LocationLevel));
-            setLocationLevels(fetchedLevels);
-        });
 
         if (!listing.countryId) {
             setLoading(false);
             return () => {
                 unsubCountries();
-                unsubLevels();
             };
         }
 
@@ -91,7 +77,6 @@ export function Step5Location() {
 
         return () => {
             unsubCountries();
-            unsubLevels();
             unsubLocations();
         }
     }, [listing.countryId]);
@@ -110,10 +95,6 @@ export function Step5Location() {
         return hierarchy;
     }, [locations]);
     
-    const levelNamesMap = useMemo(() => {
-        return new Map(locationLevels.map(l => [l.level, l.name]));
-    }, [locationLevels]);
-    
     const selectedCountry = useMemo(() => {
         return countries.find(c => c.id === listing.countryId);
     }, [countries, listing.countryId]);
@@ -123,13 +104,12 @@ export function Step5Location() {
     const renderLocationSelectors = () => {
         const selectors = [];
         let parentId: string | null = null;
-        let currentLevel = 1;
 
         for (let i = 0; i < 6; i++) { // Max level of 6
             const levelLocations = locationHierarchy.get(parentId);
             if (!levelLocations || levelLocations.length === 0) break;
 
-            const levelName = levelNamesMap.get(currentLevel) || `Nivel ${currentLevel}`;
+            const levelName = levelLocations[0].levelName || `Nivel ${levelLocations[0].level}`;
             
             selectors.push(
                 <FormField
@@ -158,7 +138,6 @@ export function Step5Location() {
             
             parentId = selectedLocationIds[i];
             if (!parentId) break;
-            currentLevel++;
         }
 
         return selectors;
