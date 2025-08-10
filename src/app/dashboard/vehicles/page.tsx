@@ -505,9 +505,17 @@ export default function VehiclesPage() {
                             </ul>
                         </div>
                     </TabsContent>
-                    <TabsContent value="location">
-                         <h4 className="font-semibold mb-2 text-base">Ubicación</h4>
-                         <p className="text-sm">{selectedVehicleDetails.locationIds?.map(id => locationsMap.get(id)).filter(Boolean).join(' - ')}</p>
+                    <TabsContent value="location" className="space-y-4">
+                         <div>
+                            <h4 className="font-semibold mb-2 text-base">Ubicación</h4>
+                            <p className="text-sm">{selectedVehicleDetails.locationIds?.map(id => locationsMap.get(id)).filter(Boolean).join(' - ')}</p>
+                         </div>
+                         {selectedVehicleDetails.locationDetails && (
+                            <div>
+                                <h4 className="font-semibold mb-2 text-base">Detalles Adicionales de Ubicación</h4>
+                                <p className="text-sm text-muted-foreground">{selectedVehicleDetails.locationDetails}</p>
+                            </div>
+                         )}
                     </TabsContent>
                 </div>
             </Tabs>
@@ -520,9 +528,9 @@ export default function VehiclesPage() {
       
       {fullScreenImage && (
         <Dialog open={!!fullScreenImage} onOpenChange={() => setFullScreenImage(null)}>
-            <DialogContent className="max-w-4xl w-full p-2 border-4 border-primary">
-                 <DialogHeader>
-                    <DialogTitle className="sr-only">{fullScreenImage.title}</DialogTitle>
+          <DialogContent className="sm:max-w-4xl w-full p-2 border-primary border-4">
+                <DialogHeader className="sr-only">
+                    <DialogTitle>{fullScreenImage.title}</DialogTitle>
                 </DialogHeader>
                 <div className="relative aspect-video w-full">
                     <Image src={fullScreenImage.url} alt={fullScreenImage.title} fill className="object-contain" />
@@ -533,3 +541,4 @@ export default function VehiclesPage() {
     </div>
   );
 }
+
