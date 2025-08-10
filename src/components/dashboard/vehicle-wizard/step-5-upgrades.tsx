@@ -13,13 +13,14 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Skeleton } from "@/components/ui/skeleton";
 import type { SubscriptionPlan, SpecialTag } from "@/lib/types";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AnimatedBadge } from "@/components/ui/animated-badge";
 import { Separator } from "@/components/ui/separator";
 import { Bot, Loader2, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { autocompleteVehicleStep } from "@/ai/flows/autocomplete-vehicle-flow";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const upgradesSchema = z.object({
   subscriptionPlanId: z.string().min(1, "Debes seleccionar un plan de suscripción."),
@@ -195,6 +196,25 @@ export function Step5Upgrades() {
                                                         <p className="text-lg font-bold text-primary">{formatCurrency(totalPrice)}</p>
                                                     </div>
                                                 </CardHeader>
+                                                 <CardContent>
+                                                    <Accordion type="single" collapsible className="w-full">
+                                                        <AccordionItem value="item-1" className="border-none">
+                                                            <AccordionTrigger className="text-sm py-2">Mostrar Desglose</AccordionTrigger>
+                                                            <AccordionContent className="text-xs space-y-1">
+                                                                <div className="flex justify-between">
+                                                                    <span>Precio Base:</span>
+                                                                    <span>{formatCurrency(Number(plan.price) || 0)}</span>
+                                                                </div>
+                                                                {plan.features.map((feature, index) => (
+                                                                     <div key={index} className="flex justify-between">
+                                                                        <span>{feature.name}:</span>
+                                                                        <span>{formatCurrency(Number(feature.price) || 0)}</span>
+                                                                    </div>
+                                                                ))}
+                                                            </AccordionContent>
+                                                        </AccordionItem>
+                                                    </Accordion>
+                                                 </CardContent>
                                             </Card>
                                          </FormLabel>
                                      </FormItem>
