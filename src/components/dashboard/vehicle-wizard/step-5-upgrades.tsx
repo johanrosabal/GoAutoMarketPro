@@ -199,22 +199,13 @@ export function Step5Upgrades() {
                                                  <CardContent>
                                                     <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
                                                         <AccordionItem value="item-1" className="border-none">
-                                                            <AccordionTrigger className="text-sm py-2">Mostrar Desglose</AccordionTrigger>
+                                                            <AccordionTrigger className="text-sm py-2">Mostrar Descripción y Opciones Informativas</AccordionTrigger>
                                                             <AccordionContent className="text-xs space-y-2">
-                                                                <div className="flex justify-between">
-                                                                    <span>Precio Base:</span>
-                                                                    <span className="font-mono">{formatCurrency(Number(plan.price) || 0)}</span>
-                                                                </div>
-                                                                {plan.features?.map((feature, index) => (
-                                                                     <div key={index} className="flex justify-between">
-                                                                        <span className="max-w-[80%] truncate">{feature.name}:</span>
-                                                                        <span className="font-mono">{formatCurrency(Number(feature.price) || 0)}</span>
-                                                                    </div>
-                                                                ))}
+                                                                <p className="text-sm text-muted-foreground">{plan.description}</p>
                                                                 {plan.informationalItems && plan.informationalItems.length > 0 && (
                                                                     <>
                                                                         <Separator className="my-2"/>
-                                                                        <ul className="list-disc pl-4">
+                                                                        <ul className="list-disc pl-4 space-y-1">
                                                                             {plan.informationalItems.map((item, idx) => <li key={idx}>{item}</li>)}
                                                                         </ul>
                                                                     </>
@@ -223,13 +214,6 @@ export function Step5Upgrades() {
                                                         </AccordionItem>
                                                     </Accordion>
                                                  </CardContent>
-                                                 <Separator />
-                                                 <CardFooter className="pt-4">
-                                                    <div className="flex justify-between w-full font-bold">
-                                                        <span>Precio Total</span>
-                                                        <span>{formatCurrency(totalPrice)}</span>
-                                                    </div>
-                                                 </CardFooter>
                                             </Card>
                                          </FormLabel>
                                      </FormItem>
