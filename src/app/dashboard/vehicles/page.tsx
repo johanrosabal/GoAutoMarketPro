@@ -491,7 +491,7 @@ export default function VehiclesPage() {
                             <p className="font-semibold">Marca:</p><p>{brandsMap.get(selectedVehicleDetails.brandId || '') || 'N/A'}</p>
                             <p className="font-semibold">Modelo:</p><p>{modelsMap.get(selectedVehicleDetails.modelId || '') || 'N/A'}</p>
                             <p className="font-semibold">Tipo:</p><p>{vehicleTypesMap.get(selectedVehicleDetails.vehicleTypeId || '') || 'N/A'}</p>
-                            <p className="font-semibold">Precio:</p><p>{countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol} {new Intl.NumberFormat('en-US').format(selectedVehicleDetails.price || 0)} {selectedVehicleDetails.negotiable ? '(Negociable)' : ''}</p>
+                            <p className="font-semibold">Precio:</p><p>{countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol} {typeof selectedVehicleDetails.price === 'number' ? new Intl.NumberFormat('en-US').format(selectedVehicleDetails.price) : '0.00'} {selectedVehicleDetails.negotiable ? '(Negociable)' : ''}</p>
                             <p className="font-semibold">Año:</p><p>{selectedVehicleDetails.year}</p>
                             <p className="font-semibold">Condición:</p><p>{vehicleConditionsMap.get(selectedVehicleDetails.condition || '') || selectedVehicleDetails.condition}</p>
                             <p className="font-semibold">Plan:</p><p>{plansMap.get(selectedVehicleDetails.subscriptionPlanId || '')?.name || 'N/A'}</p>

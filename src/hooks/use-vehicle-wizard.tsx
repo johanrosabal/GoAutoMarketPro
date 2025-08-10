@@ -117,9 +117,12 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
                     }
                 }
             }
+            
+            const numericPrice = Number(String(finalData.price).replace(/,/g, ''));
 
             const listingDataWithUrls = {
                 ...finalData,
+                price: numericPrice,
                 gallery: galleryUrls,
                 sellerId: user.uid,
                 updatedAt: serverTimestamp(),

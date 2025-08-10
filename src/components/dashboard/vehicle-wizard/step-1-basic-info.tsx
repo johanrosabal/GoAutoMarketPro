@@ -35,7 +35,7 @@ const basicInfoSchema = z.object({
     z.number({ required_error: "El año es requerido." }).int().optional()
   ),
   price: z.preprocess(
-    (val) => String(val).replace(/,/g, ''),
+    (val) => val ? String(val).replace(/,/g, '') : '',
     z.coerce.number({invalid_type_error: "El precio debe ser un número."}).positive("El precio debe ser un número positivo.")
   ),
   negotiable: z.boolean().default(false),
@@ -140,13 +140,11 @@ export function Step1BasicInfo() {
     }, [selectedModel, allVehicleTypes]);
 
     useEffect(() => {
-        // When model changes, reset vehicleTypeId and maybe auto-select
         form.setValue("vehicleTypeId", "");
         if (availableVehicleTypes.length === 1) {
             form.setValue("vehicleTypeId", availableVehicleTypes[0].id, { shouldValidate: true });
         }
     }, [selectedModelId, availableVehicleTypes, form]);
-
 
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];
@@ -289,7 +287,7 @@ export function Step1BasicInfo() {
                     )}
                 />
                  
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                      <FormField
                         control={form.control}
                         name="brandId"
@@ -359,10 +357,7 @@ export function Step1BasicInfo() {
                             </FormItem>
                         )}
                     />
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <FormField
+                     <FormField
                         control={form.control}
                         name="year"
                         render={({ field }) => (
@@ -381,6 +376,9 @@ export function Step1BasicInfo() {
                             </FormItem>
                         )}
                     />
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <FormField
                         control={form.control}
                         name="listingType"
