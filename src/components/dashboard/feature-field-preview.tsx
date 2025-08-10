@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -8,12 +7,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { icons as lucideIcons, type LucideIcon } from "lucide-react";
+import { icons as lucideIcons, type LucideIcon, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Combobox } from "../ui/combobox";
 
 interface Option {
     value: string;
+    isDefault?: boolean;
 }
 
 interface OptionGroup {
@@ -58,6 +58,17 @@ const renderField = (
     const fieldId = `preview-${name.replace(/\s+/g, '-').toLowerCase()}`;
     const isDisabled = !field; // Disable if no form field is passed (for pure preview)
     const labelText = isRequired ? `${name} *` : name;
+    
+    const allOptions = (optionGroups ?? []).flatMap(g => g.options);
+    const defaultValue = allOptions.find(o => o.isDefault)?.value;
+
+    const comboboxOptions = allOptions
+        .filter(opt => opt && opt.value)
+        .map(opt => ({ 
+            value: opt.value, 
+            label: opt.value,
+            isDefault: opt.isDefault
+        }));
 
     switch (fieldType) {
         case 'TEXT':
@@ -84,17 +95,6 @@ const renderField = (
             );
         case 'SELECT_SIMPLE':
         case 'SELECT_GROUPED':
-            const comboboxOptions = (optionGroups ?? [])
-              .flatMap(group => {
-                  if (group.label) {
-                      // Intentionally return something that can be filtered out
-                      // if you don't want to show grouped items in a simple combobox
-                  }
-                  return group.options;
-              })
-              .filter(opt => opt && opt.value)
-              .map(opt => ({ value: opt.value, label: opt.value }));
-
             return (
                 <div className="space-y-2 text-left w-full">
                     <Label htmlFor={fieldId}>{labelText}</Label>
@@ -106,6 +106,7 @@ const renderField = (
                         searchPlaceholder={`Buscar ${name}...`}
                         emptyMessage="No se encontró la opción."
                         disabled={isDisabled}
+                        defaultValue={defaultValue}
                     />
                 </div>
             );
@@ -121,7 +122,7 @@ const renderField = (
                 <div className="space-y-2 text-left w-full">
                     <Label>{labelText}</Label>
                     {(optionGroups && optionGroups.length > 0) ? (
-                        <RadioGroup id={fieldId} disabled={isDisabled} onValueChange={field?.onChange} defaultValue={field?.value} className="pl-2 pt-2 space-y-2">
+                        <RadioGroup id={fieldId} disabled={isDisabled} onValueChange={field?.onChange} value={field?.value} defaultValue={defaultValue} className="pl-2 pt-2 space-y-2">
                              {optionGroups.map((group, groupIndex) => (
                                 <div key={groupIndex}>
                                     {group.label && <Label className="font-semibold">{group.label}</Label>}

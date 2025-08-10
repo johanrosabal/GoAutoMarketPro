@@ -75,7 +75,7 @@ export interface VehicleFeature {
     group?: string;
     fieldType: 'TEXT' | 'SELECT_SIMPLE' | 'SELECT_GROUPED' | 'CHECKBOX' | 'RADIO';
     icon?: string;
-    optionGroups?: { label?: string; options: { value: string }[] }[];
+    optionGroups?: { label?: string; options: { value: string; isDefault?: boolean; }[] }[];
     maskType?: 'none' | 'numeric' | 'alphanumeric_8';
     applicableVehicleTypeIds: string[];
     disabled?: boolean;

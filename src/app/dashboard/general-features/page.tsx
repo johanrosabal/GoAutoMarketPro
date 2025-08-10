@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -60,10 +59,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge, Palette, Cog, Calendar, Users, Fuel, Car, Wrench, MapPin, Sparkles, Wind, Thermometer, Speaker, type LucideIcon, icons as lucideIcons, GaugeCircle, Paintbrush, Settings, UsersRound, CarFront, CarTaxiFront, Truck, Bike, Ship, Plane, AirVent, Sun, Moon, Snowflake, Battery, BatteryCharging, Bluetooth, Usb, Siren, Key, Lock, Shield, ShieldCheck, Camera, Video, Volume2, Mic, Radio, Eye } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, X, Gauge, Palette, Cog, Calendar, Users, Fuel, Car, Wrench, MapPin, Sparkles, Wind, Thermometer, Speaker, type LucideIcon, icons as lucideIcons, GaugeCircle, Paintbrush, Settings, UsersRound, CarFront, CarTaxiFront, Truck, Bike, Ship, Plane, AirVent, Sun, Moon, Snowflake, Battery, BatteryCharging, Bluetooth, Usb, Siren, Key, Lock, Shield, ShieldCheck, Camera, Video, Volume2, Mic, Radio, Eye, Star } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { FeatureFieldPreview } from "@/components/dashboard/feature-field-preview";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { cn } from "@/lib/utils";
 
 // Types and Schemas
 interface VehicleType {
@@ -72,7 +72,10 @@ interface VehicleType {
   disabled?: boolean;
 }
 
-const optionSchema = z.object({ value: z.string().min(1, "La opción no puede estar vacía.") });
+const optionSchema = z.object({ 
+    value: z.string().min(1, "La opción no puede estar vacía."),
+    isDefault: z.boolean().optional(),
+});
 const optionGroupSchema = z.object({
     label: z.string().optional(),
     options: z.array(optionSchema),
@@ -103,6 +106,13 @@ const featureFormSchema = z.object({
     return true;
 }, {
     message: "No puede haber valores de opción duplicados.",
+    path: ["optionGroups"],
+}).refine(data => {
+    if (!data.optionGroups) return true;
+    const defaultCount = data.optionGroups.flatMap(g => g.options).filter(o => o.isDefault).length;
+    return defaultCount <= 1;
+}, {
+    message: "Solo una opción puede ser marcada como predeterminada.",
     path: ["optionGroups"],
 });
 
@@ -385,7 +395,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                                         </Button>
                                     </div>
                                     <OptionsArray
-                                        control={form.control}
+                                        form={form}
                                         groupIndex={groupIndex}
                                     />
                                 </div>
@@ -403,7 +413,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                         <Separator className="my-4" />
                         <h3 className="text-lg font-medium mb-2">Opciones</h3>
                         {fields.length > 0 && 
-                            <OptionsArray control={form.control} groupIndex={0} />
+                            <OptionsArray form={form} groupIndex={0} />
                         }
                         <FormMessage>{form.formState.errors.optionGroups?.message || form.formState.errors.optionGroups?.root?.message}</FormMessage>
                     </div>
@@ -488,17 +498,42 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
     );
 };
 
-const OptionsArray = ({ control, groupIndex }: { control: UseFormReturn<FeatureFormValues>['control'], groupIndex: number }) => {
+const OptionsArray = ({ form, groupIndex }: { form: UseFormReturn<FeatureFormValues>, groupIndex: number }) => {
+    const { control } = form;
     const { fields, append, remove } = useFieldArray({
         control,
         name: `optionGroups.${groupIndex}.options`,
     });
+    
+    const handleSetDefault = (optionIndex: number) => {
+        const currentGroups = form.getValues('optionGroups') || [];
+        const newGroups = currentGroups.map((group, gIdx) => ({
+            ...group,
+            options: group.options.map((opt, oIdx) => ({
+                ...opt,
+                isDefault: gIdx === groupIndex && oIdx === optionIndex
+            }))
+        }));
+        form.setValue('optionGroups', newGroups, { shouldDirty: true, shouldValidate: true });
+    };
 
     return (
         <div className="space-y-2 pl-4 border-l-2">
             <FormLabel className="text-sm">Opciones</FormLabel>
             {fields.map((field, index) => (
                  <div key={field.id} className="flex items-center gap-2">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button type="button" variant="ghost" size="icon" onClick={() => handleSetDefault(index)}>
+                            <Star className={cn("h-4 w-4 text-muted-foreground", field.isDefault && "fill-yellow-400 text-yellow-500")} />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                           <p>Marcar como opción por defecto</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                     <FormField
                         control={control}
                         name={`optionGroups.${groupIndex}.options.${index}.value`}
@@ -514,7 +549,7 @@ const OptionsArray = ({ control, groupIndex }: { control: UseFormReturn<FeatureF
                     </Button>
                 </div>
             ))}
-            <Button type="button" variant="outline" size="sm" onClick={() => append({ value: '' })}>
+            <Button type="button" variant="outline" size="sm" onClick={() => append({ value: '', isDefault: false })}>
                 <PlusCircle className="mr-2 h-4 w-4" /> Añadir Opción
             </Button>
         </div>
@@ -904,7 +939,10 @@ export default function GeneralFeaturesPage() {
                            <React.Fragment key={groupIndex}>
                               {group.label && <li className="font-semibold list-none -ml-5 mt-2">{group.label}</li>}
                                {group.options.map((option, optionIndex) => (
-                                 <li key={optionIndex} className={group.label ? "ml-4" : ""}>{option.value}</li>
+                                 <li key={optionIndex} className={cn("flex items-center gap-2", group.label && "ml-4")}>
+                                     {option.isDefault && <Star className="h-4 w-4 text-yellow-500 fill-yellow-400" />}
+                                     <span>{option.value}</span>
+                                 </li>
                                ))}
                            </React.Fragment>
                         ))}
