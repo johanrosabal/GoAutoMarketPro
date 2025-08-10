@@ -162,18 +162,17 @@ export default function VehiclesPage() {
     }
   };
 
-
-  const formatPrice = (amount: number, currencyCode: string = "USD") => {
-    // Intl.NumberFormat requires the ISO 4217 currency code (e.g., 'USD', 'CRC').
+  const formatPrice = (amount: number, currencyCode?: string) => {
+    const code = currencyCode || "USD";
     try {
         return new Intl.NumberFormat("es-CR", {
           style: "currency",
-          currency: currencyCode,
+          currency: code,
           minimumFractionDigits: 2,
         }).format(amount);
     } catch (e) {
         // Fallback for invalid currency codes passed during development/setup
-        console.warn(`Invalid currency code "${currencyCode}". Falling back to USD.`);
+        console.warn(`Invalid currency code "${code}". Falling back to USD.`);
         return new Intl.NumberFormat("en-US", {
           style: "currency",
           currency: "USD",
@@ -262,7 +261,7 @@ export default function VehiclesPage() {
               ) : (
                 vehicles.map(vehicle => {
                   const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
-                  const currencyCode = country?.currencyCode || "USD"; // Fallback to USD
+                  const currencyCode = country?.currencyCode;
                   return (
                 <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`}>
                   <TableCell className="hidden sm:table-cell">
@@ -331,3 +330,5 @@ export default function VehiclesPage() {
     </div>
   );
 }
+
+    
