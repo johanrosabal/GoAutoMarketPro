@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -454,7 +453,7 @@ export default function VehiclesPage() {
                     </TabsContent>
                     <TabsContent value="location">
                          <h4 className="font-semibold mb-2 text-base">Ubicación</h4>
-                         <p className="text-sm">{selectedVehicleDetails.locationIds?.map(id => locationsMap.get(id)).filter(Boolean).join(' / ')}</p>
+                         <p className="text-sm">{selectedVehicleDetails.locationIds?.map(id => locationsMap.get(id)).filter(Boolean).join(' - ')}</p>
                     </TabsContent>
                 </div>
             </Tabs>
