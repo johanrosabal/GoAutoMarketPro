@@ -161,25 +161,6 @@ export default function VehiclesPage() {
         setVehicleToDelete(null);
     }
   };
-
-  const formatPrice = (amount: number, currencyCode?: string) => {
-    const code = currencyCode || "USD";
-    try {
-        return new Intl.NumberFormat("es-CR", {
-          style: "currency",
-          currency: code,
-          minimumFractionDigits: 2,
-        }).format(amount);
-    } catch (e) {
-        // Fallback for invalid currency codes passed during development/setup
-        console.warn(`Invalid currency code "${code}". Falling back to USD.`);
-        return new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: "USD",
-          minimumFractionDigits: 2,
-        }).format(amount);
-    }
-  };
   
   const getStatusVariant = (status: string) => {
     switch (status) {
@@ -261,7 +242,22 @@ export default function VehiclesPage() {
               ) : (
                 vehicles.map(vehicle => {
                   const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
-                  const currencyCode = country?.currencyCode;
+                  const currencyCode = country?.currencyCode || 'USD';
+                  let formattedPrice;
+                  try {
+                    formattedPrice = new Intl.NumberFormat("es-CR", {
+                      style: "currency",
+                      currency: currencyCode,
+                      minimumFractionDigits: 2,
+                    }).format(vehicle.price || 0);
+                  } catch (e) {
+                     formattedPrice = new Intl.NumberFormat("en-US", {
+                      style: "currency",
+                      currency: "USD",
+                      minimumFractionDigits: 2,
+                    }).format(vehicle.price || 0);
+                  }
+                  
                   return (
                 <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`}>
                   <TableCell className="hidden sm:table-cell">
@@ -278,7 +274,7 @@ export default function VehiclesPage() {
                   <TableCell>
                     <Badge variant={getStatusVariant(vehicle.status || "") as any}>{getStatusLabel(vehicle.status || "")}</Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{formatPrice(vehicle.price || 0, currencyCode)}</TableCell>
+                  <TableCell className="hidden md:table-cell">{formattedPrice}</TableCell>
                   <TableCell className="hidden md:table-cell">
                     {vehicle.createdAt?.seconds ? new Date(vehicle.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
                   </TableCell>
@@ -330,5 +326,3 @@ export default function VehiclesPage() {
     </div>
   );
 }
-
-    
