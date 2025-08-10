@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -505,6 +506,12 @@ const OptionsArray = ({ form, groupIndex }: { form: UseFormReturn<FeatureFormVal
         name: `optionGroups.${groupIndex}.options`,
     });
     
+    // Watch for changes in the specific array field to trigger re-renders
+    const watchedOptions = useWatch({
+        control,
+        name: `optionGroups.${groupIndex}.options`,
+    });
+
     const handleSetDefault = (optionIndex: number) => {
         const currentGroups = form.getValues('optionGroups') || [];
         const newGroups = currentGroups.map((group, gIdx) => ({
@@ -520,13 +527,15 @@ const OptionsArray = ({ form, groupIndex }: { form: UseFormReturn<FeatureFormVal
     return (
         <div className="space-y-2 pl-4 border-l-2">
             <FormLabel className="text-sm">Opciones</FormLabel>
-            {fields.map((field, index) => (
+            {fields.map((field, index) => {
+                const isDefault = watchedOptions && watchedOptions[index]?.isDefault;
+                return (
                  <div key={field.id} className="flex items-center gap-2">
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button type="button" variant="ghost" size="icon" onClick={() => handleSetDefault(index)}>
-                            <Star className={cn("h-4 w-4 text-muted-foreground", field.isDefault && "fill-yellow-400 text-yellow-500")} />
+                            <Star className={cn("h-4 w-4 text-muted-foreground", isDefault && "fill-yellow-400 text-yellow-500")} />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
@@ -548,7 +557,7 @@ const OptionsArray = ({ form, groupIndex }: { form: UseFormReturn<FeatureFormVal
                         <X className="h-4 w-4 text-destructive" />
                     </Button>
                 </div>
-            ))}
+            )})}
             <Button type="button" variant="outline" size="sm" onClick={() => append({ value: '', isDefault: false })}>
                 <PlusCircle className="mr-2 h-4 w-4" /> Añadir Opción
             </Button>
