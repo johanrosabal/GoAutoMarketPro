@@ -173,24 +173,23 @@ export default function VehiclesPage() {
   const groupedAdditionalFeatures = useMemo(() => {
     if (!selectedVehicleDetails?.additionalFeatureIds) return new Map<string, string[]>();
     
+    const allFeatureGroups: AdditionalFeature[] = Array.from(additionalFeaturesGroupsMap.values());
     const grouped = new Map<string, string[]>();
-    const allFeatures: AdditionalFeature[] = Array.from(additionalFeaturesGroupsMap.values());
-    const allFeatureCategories: FeatureCategory[] = Array.from(featureCategoriesMap.entries()).map(([id, name]) => ({ id, name, description: '' }));
-    
+
     selectedVehicleDetails.additionalFeatureIds.forEach(featureId => {
-        const [groupId, optionValue] = featureId.split('::');
-        if (!groupId || !optionValue) return;
+      const [groupId, optionValue] = featureId.split('::');
+      if (!groupId || !optionValue) return;
 
-        const group = allFeatures.find(g => g.id === groupId);
-        if (!group) return;
+      const group = allFeatureGroups.find(g => g.id === groupId);
+      if (!group) return;
 
-        const category = allFeatureCategories.find(c => c.id === group.categoryId);
-        const categoryName = category?.name || 'Otras Características';
-        
-        if (!grouped.has(categoryName)) {
-            grouped.set(categoryName, []);
-        }
-        grouped.get(categoryName)?.push(optionValue);
+      const categoryId = group.categoryId;
+      const categoryName = featureCategoriesMap.get(categoryId) || 'Otras Características';
+      
+      if (!grouped.has(categoryName)) {
+        grouped.set(categoryName, []);
+      }
+      grouped.get(categoryName)?.push(optionValue);
     });
     
     return grouped;
@@ -314,6 +313,7 @@ export default function VehiclesPage() {
   
   const parseAndFormatPrice = (price: any) => {
     if (price === null || price === undefined) return '0.00';
+    // Remove commas for parsing, then convert to number
     const num = parseFloat(String(price).replace(/,/g, ''));
     if (isNaN(num)) return '0.00';
     return new Intl.NumberFormat('en-US', {
@@ -544,9 +544,8 @@ export default function VehiclesPage() {
                         <CarouselNext className="mr-12" />
                     </Carousel>
                 </div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6">
-                    
-                    <div className="lg:col-span-1 space-y-6">
+                <div className="p-6 space-y-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         <Card>
                             <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Info/> Información General</CardTitle></CardHeader>
                             <CardContent className="space-y-3 text-sm">
@@ -584,51 +583,47 @@ export default function VehiclesPage() {
                         </Card>
                     </div>
 
-                     <div className="lg:col-span-1 space-y-6">
-                        <Card>
-                            <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Sparkles/> Características Adicionales</CardTitle></CardHeader>
-                            <CardContent className="space-y-3">
-                                {Array.from(groupedAdditionalFeatures.entries()).length > 0 ? Array.from(groupedAdditionalFeatures.entries()).map(([categoryName, features], catIndex) => (
-                                    <div key={`${categoryName}-${catIndex}`}>
-                                        <h5 className="font-semibold text-sm mb-1">{categoryName}</h5>
-                                        <ul className="list-disc list-inside text-sm grid grid-cols-2 gap-x-4 gap-y-1 pl-2">
-                                            {features.map((featureName, featureIndex) => (
-                                                <li key={`${categoryName}-${featureName}-${featureIndex}`}>{featureName}</li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                )) : (
-                                    <p className="text-sm text-muted-foreground">No hay características adicionales para este vehículo.</p>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    <div className="lg:col-span-2">
-                        <Card>
-                            <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Wrench/> Características Generales</CardTitle></CardHeader>
-                            <CardContent className="space-y-2 grid grid-cols-1">
-                                {selectedVehicleDetails.generalFeatures && Object.keys(selectedVehicleDetails.generalFeatures).length > 0 ? Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value], index) => {
-                                    const feature = vehicleFeaturesMap.get(key);
-                                    if (!feature || value === false || !value) return null;
-                                    return (
-                                        <React.Fragment key={key}>
-                                            <div className="grid grid-cols-1 text-sm py-1">
-                                                <div className="flex items-center gap-2">
-                                                    {feature.icon && lucideIcons[feature.icon as keyof typeof lucideIcons] && React.createElement(lucideIcons[feature.icon as keyof typeof lucideIcons], {className: "h-4 w-4 text-muted-foreground"})}
-                                                    <span className="font-medium">{feature.name}:</span>
-                                                    <span className="text-muted-foreground font-mono ml-auto">{String(value)}</span>
-                                                </div>
+                    <Card>
+                        <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Wrench/> Características Generales</CardTitle></CardHeader>
+                        <CardContent className="space-y-2 grid grid-cols-1">
+                            {selectedVehicleDetails.generalFeatures && Object.keys(selectedVehicleDetails.generalFeatures).length > 0 ? Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value], index) => {
+                                const feature = vehicleFeaturesMap.get(key);
+                                if (!feature || value === false || !value) return null;
+                                return (
+                                    <React.Fragment key={key}>
+                                        <div className="grid grid-cols-1 text-sm py-1">
+                                            <div className="flex items-center gap-2">
+                                                {feature.icon && lucideIcons[feature.icon as keyof typeof lucideIcons] && React.createElement(lucideIcons[feature.icon as keyof typeof lucideIcons], {className: "h-4 w-4 text-muted-foreground"})}
+                                                <span className="font-medium">{feature.name}:</span>
+                                                <span className="text-muted-foreground font-mono ml-auto">{String(value)}</span>
                                             </div>
-                                            {index < Object.keys(selectedVehicleDetails.generalFeatures || {}).length - 1 && <Separator />}
-                                        </React.Fragment>
-                                    )
-                                }) : (
-                                    <p className="text-sm text-muted-foreground">No se especificaron características generales.</p>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </div>
+                                        </div>
+                                        {index < Object.keys(selectedVehicleDetails.generalFeatures || {}).length - 1 && <Separator />}
+                                    </React.Fragment>
+                                )
+                            }) : (
+                                <p className="text-sm text-muted-foreground">No se especificaron características generales.</p>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Sparkles/> Características Adicionales</CardTitle></CardHeader>
+                        <CardContent className="space-y-3">
+                            {Array.from(groupedAdditionalFeatures.entries()).length > 0 ? Array.from(groupedAdditionalFeatures.entries()).map(([categoryName, features], catIndex) => (
+                                <div key={`${categoryName}-${catIndex}`}>
+                                    <h5 className="font-semibold text-sm mb-1">{categoryName}</h5>
+                                    <ul className="list-disc list-inside text-sm grid grid-cols-2 gap-x-4 gap-y-1 pl-2">
+                                        {features.map((featureName, featureIndex) => (
+                                            <li key={`${categoryName}-${featureName}-${featureIndex}`}>{featureName}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )) : (
+                                <p className="text-sm text-muted-foreground">No hay características adicionales para este vehículo.</p>
+                            )}
+                        </CardContent>
+                    </Card>
 
                 </div>
             </div>
@@ -641,4 +636,3 @@ export default function VehiclesPage() {
     </div>
   );
 }
-
