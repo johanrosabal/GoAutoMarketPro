@@ -1,17 +1,17 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where, doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { SubscriptionPlan, SpecialTag } from "@/lib/types";
+import type { SubscriptionPlan, SpecialTag, Country } from "@/lib/types";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,6 +38,7 @@ export function Step6Upgrades() {
     const { listing, prevStep, updateListing, showAutocomplete, saveListing, isSaving, isEditing } = useVehicleWizard();
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [tags, setTags] = useState<SpecialTag[]>([]);
+    const [country, setCountry] = useState<Country | null>(null);
     const [loading, setLoading] = useState(true);
     const [isAutocompleting, setIsAutocompleting] = useState(false);
     const { toast } = useToast();
@@ -56,27 +57,33 @@ export function Step6Upgrades() {
             specialTagIds: listing.specialTagIds || [],
         });
     }, [listing.subscriptionPlanId, listing.specialTagIds, form]);
+    
+    useEffect(() => {
+        if (!listing.countryId) {
+             setLoading(false);
+             return;
+        }
+        const countryDocRef = doc(db, "countries", listing.countryId);
+        const unsubCountry = onSnapshot(countryDocRef, (docSnap) => {
+            if (docSnap.exists()) {
+                setCountry(docSnap.data() as Country);
+            }
+        });
+        return () => unsubCountry();
+    }, [listing.countryId]);
 
     useEffect(() => {
         if (!listing.vehicleTypeId) {
             setLoading(false);
             return;
         }
+        setLoading(true);
 
         const plansQuery = query(
             collection(db, "subscriptionPlans"),
             where("applicableVehicleTypeIds", "array-contains", listing.vehicleTypeId)
         );
         const tagsQuery = query(collection(db, "specialTags"));
-
-        let plansLoaded = false;
-        let tagsLoaded = false;
-
-        const checkLoadingDone = () => {
-            if (plansLoaded && tagsLoaded) {
-                setLoading(false);
-            }
-        };
 
         const unsubPlans = onSnapshot(plansQuery, (snapshot) => {
             const planList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as SubscriptionPlan))
@@ -87,23 +94,49 @@ export function Step6Upgrades() {
             if (!form.getValues("subscriptionPlanId") && defaultPlan) {
                 form.setValue("subscriptionPlanId", defaultPlan.id);
             }
-            plansLoaded = true;
-            checkLoadingDone();
         });
 
         const unsubTags = onSnapshot(tagsQuery, (snapshot) => {
             const tagList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as SpecialTag))
                 .filter(t => !t.disabled);
             setTags(tagList);
-            tagsLoaded = true;
-            checkLoadingDone();
         });
+        
+        Promise.all([
+            new Promise(resolve => onSnapshot(plansQuery, () => resolve(true), () => resolve(true))),
+            new Promise(resolve => onSnapshot(tagsQuery, () => resolve(true), () => resolve(true))),
+        ]).then(() => {
+            setLoading(false);
+        });
+
 
         return () => {
             unsubPlans();
             unsubTags();
         };
     }, [listing.vehicleTypeId, form]);
+
+    const watchedPlanId = form.watch("subscriptionPlanId");
+    const watchedTagIds = form.watch("specialTagIds");
+
+    const { subtotal, taxAmount, total } = useMemo(() => {
+        const selectedPlan = plans.find(p => p.id === watchedPlanId);
+        const planPrice = selectedPlan ? Number(String(selectedPlan.price).replace(/,/g, '')) : 0;
+        
+        const tagsPrice = watchedTagIds?.reduce((acc, tagId) => {
+            const tag = tags.find(t => t.id === tagId);
+            const price = tag ? Number(String(tag.price).replace(/,/g, '')) : 0;
+            return acc + price;
+        }, 0) || 0;
+
+        const subtotal = planPrice + tagsPrice;
+        const taxRate = (country?.vatRate || 0) / 100;
+        const taxAmount = subtotal * taxRate;
+        const total = subtotal + taxAmount;
+
+        return { subtotal, taxAmount, total };
+    }, [watchedPlanId, watchedTagIds, plans, tags, country]);
+
 
     const handleAutocomplete = async () => {
         setIsAutocompleting(true);
@@ -134,7 +167,6 @@ export function Step6Upgrades() {
     };
 
     const onSubmit = async (data: UpgradesFormValues) => {
-        // This is the key change: pass the complete, final data to saveListing
         await saveListing({ ...listing, ...data });
     };
 
@@ -281,6 +313,27 @@ export function Step6Upgrades() {
                         )) : <p className="text-sm text-muted-foreground">No hay etiquetas especiales disponibles.</p>}
                      </div>
                 </div>
+
+                <Card className="bg-muted/50">
+                    <CardHeader>
+                        <CardTitle>Resumen del Costo de Publicación</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Subtotal (Plan + Mejoras)</span>
+                            <span>{formatCurrency(subtotal)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Impuesto ({country?.vatRate || 0}%)</span>
+                            <span>{formatCurrency(taxAmount)}</span>
+                        </div>
+                        <Separator className="my-2 bg-muted-foreground/20" />
+                        <div className="flex justify-between font-bold text-lg">
+                            <span>Total de Publicación</span>
+                            <span>{formatCurrency(total)}</span>
+                        </div>
+                    </CardContent>
+                </Card>
 
                 <div className="flex justify-between pt-4">
                     <Button type="button" variant="outline" onClick={prevStep} disabled={isSaving}>
