@@ -196,7 +196,7 @@ export default function VehiclesPage() {
   }, [selectedVehicleDetails?.additionalFeatureIds, additionalFeaturesGroupsMap, featureCategoriesMap]);
 
 
-  const locationsMap = useMemo(() => new Map(locations.map(l => [l.id, l.name])), [locations]);
+  const locationsMap = useMemo(() => new Map(locations.map(l => [l.id, l])), [locations]);
   const brandsMap = useMemo(() => new Map(brands.map(b => [b.id, b.name])), [brands]);
   const modelsMap = useMemo(() => new Map(models.map(m => [m.id, m.name])), [models]);
   const vehicleTypesMap = useMemo(() => new Map(vehicleTypes.map(vt => [vt.id, vt.name])), [vehicleTypes]);
@@ -313,7 +313,6 @@ export default function VehiclesPage() {
   
   const parseAndFormatPrice = (price: any) => {
     if (price === null || price === undefined) return '0.00';
-    // Remove commas for parsing, then convert to number
     const num = parseFloat(String(price).replace(/,/g, ''));
     if (isNaN(num)) return '0.00';
     return new Intl.NumberFormat('en-US', {
@@ -571,12 +570,26 @@ export default function VehiclesPage() {
                         </Card>
                         <Card>
                             <CardHeader><CardTitle className="flex items-center gap-2 text-base"><MapPin/> Ubicación</CardTitle></CardHeader>
-                            <CardContent>
-                                <p className="text-base font-medium">{selectedVehicleDetails.locationIds?.map(id => locationsMap.get(id)).filter(Boolean).join(' - ')}</p>
+                            <CardContent className="space-y-3 text-sm">
+                                <div className="space-y-2">
+                                    {selectedVehicleDetails.locationIds?.map(id => {
+                                        const location = locationsMap.get(id);
+                                        if (!location) return null;
+                                        return (
+                                            <div key={id} className="grid grid-cols-[auto,1fr] gap-x-2">
+                                                <p className="font-medium text-muted-foreground">{location.levelName}:</p>
+                                                <p>{location.name}</p>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
                                 {selectedVehicleDetails.locationDetails && (
                                     <>
                                         <Separator className="my-2"/>
-                                        <p className="text-sm text-muted-foreground">{selectedVehicleDetails.locationDetails}</p>
+                                        <div>
+                                            <h4 className="font-medium text-muted-foreground">Detalles Adicionales</h4>
+                                            <p className="text-sm">{selectedVehicleDetails.locationDetails}</p>
+                                        </div>
                                     </>
                                 )}
                             </CardContent>
@@ -585,18 +598,18 @@ export default function VehiclesPage() {
 
                     <Card>
                         <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Wrench/> Características Generales</CardTitle></CardHeader>
-                        <CardContent className="space-y-2 grid grid-cols-1">
+                        <CardContent className="grid grid-cols-1 text-sm">
                             {selectedVehicleDetails.generalFeatures && Object.keys(selectedVehicleDetails.generalFeatures).length > 0 ? Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value], index) => {
                                 const feature = vehicleFeaturesMap.get(key);
                                 if (!feature || value === false || !value) return null;
                                 return (
                                     <React.Fragment key={key}>
-                                        <div className="grid grid-cols-1 text-sm py-1">
+                                        <div className="flex items-center justify-between py-2">
                                             <div className="flex items-center gap-2">
                                                 {feature.icon && lucideIcons[feature.icon as keyof typeof lucideIcons] && React.createElement(lucideIcons[feature.icon as keyof typeof lucideIcons], {className: "h-4 w-4 text-muted-foreground"})}
                                                 <span className="font-medium">{feature.name}:</span>
-                                                <span className="text-muted-foreground font-mono ml-auto">{String(value)}</span>
                                             </div>
+                                            <span className="text-muted-foreground font-mono">{String(value)}</span>
                                         </div>
                                         {index < Object.keys(selectedVehicleDetails.generalFeatures || {}).length - 1 && <Separator />}
                                     </React.Fragment>
