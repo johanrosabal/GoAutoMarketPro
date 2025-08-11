@@ -646,7 +646,7 @@ export default function ProfilePage() {
                                         render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Latitud</FormLabel>
-                                                <FormControl><Input type="number" step="any" {...field} /></FormControl>
+                                                <FormControl><Input type="number" step="any" {...field} value={field.value ?? ''} /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
@@ -657,7 +657,7 @@ export default function ProfilePage() {
                                         render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Longitud</FormLabel>
-                                                <FormControl><Input type="number" step="any" {...field} /></FormControl>
+                                                <FormControl><Input type="number" step="any" {...field} value={field.value ?? ''} /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
