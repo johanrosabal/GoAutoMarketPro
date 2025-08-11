@@ -636,12 +636,16 @@ export default function ProfilePage() {
                                 <CardContent>
                                     {userProfile.locationIds && userProfile.locationIds.length > 0 ? (
                                         <div className="space-y-2">
-                                            <div className="flex items-center gap-2">
-                                                 <MapPin className="w-5 h-5 text-muted-foreground" />
-                                                 <p className="font-medium">
-                                                    {(userProfile.locationIds || []).map(id => locationsMap.get(id)?.name).filter(Boolean).join(' / ')}
-                                                 </p>
-                                            </div>
+                                            {(userProfile.locationIds || []).map(id => {
+                                                const location = locationsMap.get(id);
+                                                if (!location) return null;
+                                                return (
+                                                    <div key={id} className="grid grid-cols-2 gap-x-2 text-sm">
+                                                        <p className="font-medium text-muted-foreground">{location.levelName}:</p>
+                                                        <p>{location.name}</p>
+                                                    </div>
+                                                );
+                                            })}
                                         </div>
                                     ) : (
                                          <p className="text-sm text-muted-foreground">No has establecido una ubicación.</p>
@@ -681,3 +685,4 @@ export default function ProfilePage() {
     </div>
   );
 }
+
