@@ -43,6 +43,7 @@ import {
   Wrench,
   Sparkles,
   Info,
+  icons as lucideIcons,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -173,21 +174,25 @@ export default function VehiclesPage() {
     if (!selectedVehicleDetails?.additionalFeatureIds) return new Map<string, string[]>();
 
     const grouped = new Map<string, string[]>();
+    const allFeatures: AdditionalFeature[] = Array.from(additionalFeaturesGroupsMap.values());
 
-    selectedVehicleDetails.additionalFeatureIds.forEach(id => {
-        const [groupId, optionValue] = id.split('::');
-        const group = additionalFeatures.find(f => f.id === groupId);
-        if (group) {
-            const categoryName = featureCategoriesMap.get(group.categoryId) || 'Otras Características';
+    allFeatures.forEach(group => {
+        if (!group.options) return;
+        const categoryName = featureCategoriesMap.get(group.categoryId) || 'Otras Características';
+        const selectedOptions = group.options
+            .map(opt => opt.value)
+            .filter(optValue => selectedVehicleDetails.additionalFeatureIds?.includes(`${group.id}::${optValue}`));
+        
+        if (selectedOptions.length > 0) {
             if (!grouped.has(categoryName)) {
                 grouped.set(categoryName, []);
             }
-            grouped.get(categoryName)?.push(optionValue);
+            grouped.get(categoryName)?.push(...selectedOptions);
         }
     });
 
     return grouped;
-}, [selectedVehicleDetails, additionalFeatures, featureCategoriesMap]);
+}, [selectedVehicleDetails, additionalFeaturesGroupsMap, featureCategoriesMap]);
 
 
   const locationsMap = useMemo(() => new Map(locations.map(l => [l.id, l.name])), [locations]);
@@ -306,6 +311,7 @@ export default function VehiclesPage() {
   }
   
   const parseAndFormatPrice = (price: any) => {
+    if (price === null || price === undefined) return '0.00';
     const num = parseFloat(String(price).replace(/,/g, ''));
     if (isNaN(num)) return '0.00';
     return new Intl.NumberFormat('en-US', {
@@ -514,49 +520,29 @@ export default function VehiclesPage() {
           </DialogHeader>
           {selectedVehicleDetails && (
             <div className="max-h-[80vh] overflow-y-auto">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6">
-                    {/* Columna Izquierda - Galería y Ubicación */}
-                    <div className="space-y-6">
-                         <Card>
-                            <CardHeader><CardTitle>Galería</CardTitle></CardHeader>
-                            <CardContent>
-                                <Carousel className="w-full max-w-full mx-auto">
-                                    <CarouselContent>
-                                        {Object.entries(selectedVehicleDetails.gallery || {}).map(([key, url]) => (
-                                            <CarouselItem key={key}>
-                                                <div className="p-1">
-                                                    <Card className="overflow-hidden">
-                                                        <CardContent className="flex aspect-video items-center justify-center p-0 relative">
-                                                            <Image src={url as string} alt={`Vista ${galleryViewsMap.get(key) || key}`} fill className="object-cover" />
-                                                            <div className="absolute bottom-0 w-full p-2 bg-gradient-to-t from-black/80 to-transparent">
-                                                                <p className="text-white font-semibold text-sm text-center">{galleryViewsMap.get(key) || 'Vista'}</p>
-                                                            </div>
-                                                        </CardContent>
-                                                    </Card>
+                 <div className="p-6 pt-0">
+                    <Carousel className="w-full max-w-full mx-auto -mx-2">
+                        <CarouselContent>
+                            {Object.entries(selectedVehicleDetails.gallery || {}).map(([key, url]) => (
+                                <CarouselItem key={key}>
+                                    <div className="p-2">
+                                        <Card className="overflow-hidden">
+                                            <CardContent className="flex aspect-video items-center justify-center p-0 relative">
+                                                <Image src={url as string} alt={`Vista ${galleryViewsMap.get(key) || key}`} fill className="object-cover" />
+                                                <div className="absolute bottom-0 w-full p-2 bg-gradient-to-t from-black/80 to-transparent">
+                                                    <p className="text-white font-semibold text-sm text-center">{galleryViewsMap.get(key) || 'Vista'}</p>
                                                 </div>
-                                            </CarouselItem>
-                                        ))}
-                                    </CarouselContent>
-                                    <CarouselPrevious />
-                                    <CarouselNext />
-                                </Carousel>
-                            </CardContent>
-                        </Card>
-                         <Card>
-                            <CardHeader><CardTitle className="flex items-center gap-2"><MapPin/> Ubicación</CardTitle></CardHeader>
-                            <CardContent>
-                                <p className="text-base font-medium">{selectedVehicleDetails.locationIds?.map(id => locationsMap.get(id)).filter(Boolean).join(' - ')}</p>
-                                {selectedVehicleDetails.locationDetails && (
-                                    <>
-                                        <Separator className="my-2"/>
-                                        <p className="text-sm text-muted-foreground">{selectedVehicleDetails.locationDetails}</p>
-                                    </>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    {/* Columna Derecha - Información y Características */}
+                                            </CardContent>
+                                        </Card>
+                                    </div>
+                                </CarouselItem>
+                            ))}
+                        </CarouselContent>
+                        <CarouselPrevious />
+                        <CarouselNext />
+                    </Carousel>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6 pt-0">
                     <div className="space-y-6">
                         <Card>
                             <CardHeader><CardTitle className="flex items-center gap-2"><Info/> Información General</CardTitle></CardHeader>
@@ -582,19 +568,34 @@ export default function VehiclesPage() {
                             </CardContent>
                         </Card>
                          <Card>
+                            <CardHeader><CardTitle className="flex items-center gap-2"><MapPin/> Ubicación</CardTitle></CardHeader>
+                            <CardContent>
+                                <p className="text-base font-medium">{selectedVehicleDetails.locationIds?.map(id => locationsMap.get(id)).filter(Boolean).join(' - ')}</p>
+                                {selectedVehicleDetails.locationDetails && (
+                                    <>
+                                        <Separator className="my-2"/>
+                                        <p className="text-sm text-muted-foreground">{selectedVehicleDetails.locationDetails}</p>
+                                    </>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    <div className="space-y-6">
+                         <Card>
                             <CardHeader><CardTitle className="flex items-center gap-2"><Wrench/> Características Generales</CardTitle></CardHeader>
-                            <CardContent className="space-y-2">
+                            <CardContent className="space-y-2 grid grid-cols-1">
                                 {selectedVehicleDetails.generalFeatures && Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value], index) => {
                                     const feature = vehicleFeaturesMap.get(key);
                                     if (!feature || value === false || !value) return null;
                                     return (
                                         <React.Fragment key={key}>
-                                            <div className="flex items-center justify-between text-sm">
+                                            <div className="flex items-center justify-between text-sm py-1">
                                                 <div className="flex items-center gap-2">
-                                                    {feature.icon && React.createElement(feature.icon as any, {className: "h-4 w-4 text-muted-foreground"})}
-                                                    <span className="font-medium truncate">{feature.name}</span>
+                                                    {feature.icon && lucideIcons[feature.icon as keyof typeof lucideIcons] && React.createElement(lucideIcons[feature.icon as keyof typeof lucideIcons], {className: "h-4 w-4 text-muted-foreground"})}
+                                                    <span className="font-medium">{feature.name}</span>
                                                 </div>
-                                                <span className="text-muted-foreground truncate">{String(value)}</span>
+                                                <span className="text-muted-foreground font-mono">{String(value)}</span>
                                             </div>
                                             {index < Object.keys(selectedVehicleDetails.generalFeatures || {}).length - 1 && <Separator />}
                                         </React.Fragment>
@@ -622,7 +623,7 @@ export default function VehiclesPage() {
                 </div>
             </div>
           )}
-          <DialogFooter className="p-6 pt-0">
+          <DialogFooter className="p-6 pt-0 border-t">
             <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>
@@ -630,3 +631,5 @@ export default function VehiclesPage() {
     </div>
   );
 }
+
+    
