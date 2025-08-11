@@ -1,3 +1,6 @@
+
+"use client";
+
 import { DashboardHeader } from "@/components/dashboard/header";
 import { ShoppingCartProvider } from "@/hooks/use-shopping-cart";
 
