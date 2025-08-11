@@ -410,9 +410,10 @@ export default function VehiclesPage() {
                   const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
                   const priceString = `${country?.currencySymbol || '$'}${parseAndFormatPrice(vehicle.price)}`;
                   const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
-                  const planPrice = plan?.price || 0;
+                  const planPrice = plan ? Number(String(plan.price).replace(/,/g, '')) : 0;
                   const tagsPrice = vehicle.specialTagIds?.reduce((total, tagId) => {
-                      return total + (specialTagsMap.get(tagId)?.price || 0);
+                      const tag = specialTagsMap.get(tagId);
+                      return total + (tag ? Number(String(tag.price).replace(/,/g, '')) : 0);
                   }, 0) || 0;
                   const totalPrice = planPrice + tagsPrice;
 
@@ -614,7 +615,7 @@ export default function VehiclesPage() {
                                 {selectedVehicleDetails.geolocation && selectedVehicleDetails.showGeolocation && (
                                     <div className="flex gap-2 pt-4">
                                         <Button size="sm" variant="outline" asChild><a href={`https://www.google.com/maps/search/?api=1&query=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.geolocation.longitude}`} target="_blank" rel="noopener noreferrer">Google Maps</a></Button>
-                                        <Button size="sm" variant="outline" asChild><a href={`https://waze.com/ul?ll=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.longitude}&navigate=yes`} target="_blank" rel="noopener noreferrer">Waze</a></Button>
+                                        <Button size="sm" variant="outline" asChild><a href={`https://waze.com/ul?ll=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.geolocation.longitude}&navigate=yes`} target="_blank" rel="noopener noreferrer">Waze</a></Button>
                                     </div>
                                 )}
                             </CardContent>
@@ -671,5 +672,3 @@ export default function VehiclesPage() {
     </div>
   );
 }
-
-    

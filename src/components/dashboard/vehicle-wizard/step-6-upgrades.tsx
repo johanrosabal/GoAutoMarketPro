@@ -62,21 +62,13 @@ export function Step6Upgrades() {
             setLoading(false);
             return;
         }
+        setLoading(true);
 
         const plansQuery = query(
             collection(db, "subscriptionPlans"),
             where("applicableVehicleTypeIds", "array-contains", listing.vehicleTypeId)
         );
         const tagsQuery = query(collection(db, "specialTags"));
-
-        let plansLoaded = false;
-        let tagsLoaded = false;
-
-        const checkLoadingDone = () => {
-            if (plansLoaded && tagsLoaded) {
-                setLoading(false);
-            }
-        };
 
         const unsubPlans = onSnapshot(plansQuery, (snapshot) => {
             const planList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as SubscriptionPlan))
@@ -87,17 +79,22 @@ export function Step6Upgrades() {
             if (!form.getValues("subscriptionPlanId") && defaultPlan) {
                 form.setValue("subscriptionPlanId", defaultPlan.id);
             }
-            plansLoaded = true;
-            checkLoadingDone();
         });
 
         const unsubTags = onSnapshot(tagsQuery, (snapshot) => {
             const tagList = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as SpecialTag))
                 .filter(t => !t.disabled);
             setTags(tagList);
-            tagsLoaded = true;
-            checkLoadingDone();
         });
+        
+        // This is a bit of a trick to know when both listeners have fired at least once
+        Promise.all([
+            new Promise(resolve => onSnapshot(plansQuery, () => resolve(true), () => resolve(true))),
+            new Promise(resolve => onSnapshot(tagsQuery, () => resolve(true), () => resolve(true))),
+        ]).then(() => {
+            setLoading(false);
+        });
+
 
         return () => {
             unsubPlans();

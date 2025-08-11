@@ -114,8 +114,8 @@ const accountFormSchema = z.object({
 
 type AccountFormValues = z.infer<typeof accountFormSchema>;
 
-const formatCurrencyInput = (value: string): string => {
-    let num = value.replace(/[^\d.]/g, '');
+const formatCurrencyInput = (value: string | number): string => {
+    let num = String(value).replace(/[^\d.]/g, '');
     const parts = num.split('.');
     let integerPart = parts[0];
     let decimalPart = parts.length > 1 ? '.' + parts[1].slice(0, 2) : '';
@@ -374,7 +374,7 @@ export default function AccountsPage() {
         const currencyValue = JSON.stringify({ name: selectedAccount.currencyName, symbol: selectedAccount.currencySymbol });
         form.reset({
           ...selectedAccount,
-          balance: formatCurrencyInput(String(selectedAccount.balance)),
+          balance: formatCurrencyInput(selectedAccount.balance) as any,
           mobilePayment: selectedAccount.mobilePayment || "",
           currency: currencyValue,
       });

@@ -96,9 +96,9 @@ const planFormSchema = z.object({
 
 type PlanFormValues = z.infer<typeof planFormSchema>;
 
-const formatCurrencyInput = (value: string): string => {
+const formatCurrencyInput = (value: string | number): string => {
     if (!value) return "0";
-    let num = value.replace(/[^\d.]/g, '');
+    let num = String(value).replace(/[^\d.]/g, '');
     const parts = num.split('.');
     let integerPart = parts[0];
     let decimalPart = parts.length > 1 ? '.' + parts[1].slice(0, 2) : '';

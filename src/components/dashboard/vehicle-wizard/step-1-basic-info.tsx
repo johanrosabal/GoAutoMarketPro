@@ -35,7 +35,7 @@ const basicInfoSchema = z.object({
     z.number({ required_error: "El año es requerido." }).int().optional()
   ),
   price: z.preprocess(
-    (val) => val ? String(val).replace(/,/g, '') : '',
+    (val) => (val ? String(val).replace(/,/g, '') : undefined),
     z.coerce.number({invalid_type_error: "El precio debe ser un número."}).positive("El precio debe ser un número positivo.")
   ),
   negotiable: z.boolean().default(false),

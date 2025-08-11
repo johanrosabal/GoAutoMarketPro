@@ -95,8 +95,8 @@ interface SpecialTagFormProps {
     submitButtonText: string;
 }
 
-const formatCurrencyInput = (value: string): string => {
-    let num = value.replace(/[^\d.]/g, '');
+const formatCurrencyInput = (value: string | number): string => {
+    let num = String(value).replace(/[^\d.]/g, '');
     const parts = num.split('.');
     let integerPart = parts[0];
     let decimalPart = parts.length > 1 ? '.' + parts[1].slice(0, 2) : '';
@@ -253,10 +253,10 @@ export default function SpecialTagsPage() {
         if (selectedTag) {
             form.reset({
                 ...selectedTag,
-                price: formatCurrencyInput(String(selectedTag.price)),
+                price: formatCurrencyInput(String(selectedTag.price)) as any,
             });
         } else {
-            form.reset({ name: "", price: "0", bgColor: "bg-primary", textColor: "text-primary-foreground", animatedMessages: ["", "", ""] });
+            form.reset({ name: "", price: "0" as any, bgColor: "bg-primary", textColor: "text-primary-foreground", animatedMessages: ["", "", ""] });
         }
     }
   }, [isFormDialogOpen, selectedTag, form]);
