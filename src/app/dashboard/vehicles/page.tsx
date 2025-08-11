@@ -35,6 +35,14 @@ import {
   CheckCircle,
   Ban,
   ShoppingCart,
+  Car,
+  Calendar,
+  Tag,
+  Gauge,
+  MapPin,
+  Wrench,
+  Sparkles,
+  Info,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -62,6 +70,7 @@ import { deleteObject, ref } from "firebase/storage";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useShoppingCart } from "@/hooks/use-shopping-cart";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 
 interface Vehicle extends Partial<NewVehicleListing> {
     id: string;
@@ -94,7 +103,6 @@ export default function VehiclesPage() {
   const [vehicleToToggle, setVehicleToToggle] = useState<Vehicle | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedVehicleDetails, setSelectedVehicleDetails] = useState<Vehicle | null>(null);
-  const [fullScreenImage, setFullScreenImage] = useState<{url: string, title: string} | null>(null);
 
 
    useEffect(() => {
@@ -168,7 +176,7 @@ export default function VehiclesPage() {
 
     selectedVehicleDetails.additionalFeatureIds.forEach(id => {
         const [groupId, optionValue] = id.split('::');
-        const group = additionalFeatures.find(f => f.id === groupId);
+        const group = additionalFeaturesGroupsMap.get(groupId);
         if (group) {
             const categoryName = featureCategoriesMap.get(group.categoryId) || 'Otras Características';
             if (!grouped.has(categoryName)) {
@@ -179,7 +187,7 @@ export default function VehiclesPage() {
     });
 
     return grouped;
-  }, [selectedVehicleDetails, additionalFeatures, featureCategoriesMap]);
+}, [selectedVehicleDetails, additionalFeaturesGroupsMap, featureCategoriesMap]);
 
 
   const locationsMap = useMemo(() => new Map(locations.map(l => [l.id, l.name])), [locations]);
@@ -497,123 +505,124 @@ export default function VehiclesPage() {
       </Card>
 
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>{selectedVehicleDetails?.title}</DialogTitle>
+        <DialogContent className="sm:max-w-4xl p-0">
+          <DialogHeader className="p-6 pb-0">
+            <DialogTitle className="text-2xl font-bold font-headline">{selectedVehicleDetails?.title}</DialogTitle>
             <DialogDescription>
                 Detalles completos del anuncio.
             </DialogDescription>
           </DialogHeader>
           {selectedVehicleDetails && (
-            <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-4 mt-4">
-                {/* General Info */}
-                <div className="space-y-2">
-                    <h3 className="font-semibold text-lg">Información General</h3>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                        <p className="font-medium text-muted-foreground">Marca:</p><p>{brandsMap.get(selectedVehicleDetails.brandId || '') || 'N/A'}</p>
-                        <p className="font-medium text-muted-foreground">Modelo:</p><p>{modelsMap.get(selectedVehicleDetails.modelId || '') || 'N/A'}</p>
-                        <p className="font-medium text-muted-foreground">Tipo:</p><p>{vehicleTypesMap.get(selectedVehicleDetails.vehicleTypeId || '') || 'N/A'}</p>
-                        <p className="font-medium text-muted-foreground">Precio:</p><p>{countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol} {parseAndFormatPrice(selectedVehicleDetails.price)} {selectedVehicleDetails.negotiable ? '(Negociable)' : ''}</p>
-                        <p className="font-medium text-muted-foreground">Año:</p><p>{selectedVehicleDetails.year}</p>
-                        <p className="font-medium text-muted-foreground">Condición:</p><p>{vehicleConditionsMap.get(selectedVehicleDetails.condition || '') || selectedVehicleDetails.condition}</p>
-                        <p className="font-medium text-muted-foreground">Plan:</p><p>{plansMap.get(selectedVehicleDetails.subscriptionPlanId || '')?.name || 'N/A'}</p>
-                    </div>
-                    <Separator className="my-3" />
-                    <div>
-                        <h4 className="font-medium mb-1 text-muted-foreground">Descripción del Vendedor</h4>
-                        <p className="text-sm">{selectedVehicleDetails.sellerDescription || 'No hay descripción adicional.'}</p>
-                    </div>
-                </div>
-                <Separator />
-
-                {/* Gallery */}
-                <div className="space-y-2">
-                    <h3 className="font-semibold text-lg">Galería</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                        {Object.entries(selectedVehicleDetails.gallery || {}).map(([key, url]) => (
-                            <div key={key} className="space-y-2">
-                                <button 
-                                    onClick={() => setFullScreenImage({ url: url as string, title: galleryViewsMap.get(key) || 'Imagen' })}
-                                    className="relative group aspect-video w-full block border rounded-md overflow-hidden"
-                                >
-                                    <Image src={url as string} alt={`Vista ${galleryViewsMap.get(key) || key}`} fill className="object-cover group-hover:scale-105 transition-transform duration-300" />
-                                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                        <p className="text-white font-semibold">Ver Completa</p>
-                                    </div>
-                                </button>
-                                <p className="text-center text-sm font-medium">{galleryViewsMap.get(key) || 'Vista'}</p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-                <Separator />
-                
-                {/* Features */}
-                <div className="space-y-4">
-                    <h3 className="font-semibold text-lg">Características</h3>
-                    <div>
-                        <h4 className="font-medium mb-2 text-base text-muted-foreground">Generales</h4>
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                            {selectedVehicleDetails.generalFeatures && Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value]) => {
-                                const feature = vehicleFeaturesMap.get(key);
-                                if (!feature || value === false || !value) return null;
-                                return (
-                                    <React.Fragment key={key}>
-                                        <p className="font-medium">{feature.name}:</p>
-                                        <p className="text-muted-foreground">{String(value)}</p>
-                                    </React.Fragment>
-                                )
-                            })}
-                        </div>
-                    </div>
-                     <div>
-                        <h4 className="font-medium mb-2 text-base text-muted-foreground">Adicionales</h4>
-                        {Array.from(groupedAdditionalFeatures.entries()).map(([categoryName, features], catIndex) => (
-                                <div key={catIndex} className="mb-2">
-                                    <h5 className="font-semibold text-sm">{categoryName}</h5>
-                                    <ul className="list-disc list-inside text-sm grid grid-cols-2 gap-x-4 gap-y-1 pl-2">
-                                        {features.map((featureName, featureIndex) => (
-                                            <li key={`${categoryName}-${featureName}-${featureIndex}`}>{featureName}</li>
+            <div className="max-h-[80vh] overflow-y-auto">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6">
+                    {/* Columna Izquierda - Galería y Ubicación */}
+                    <div className="space-y-6">
+                         <Card>
+                            <CardHeader><CardTitle>Galería</CardTitle></CardHeader>
+                            <CardContent>
+                                <Carousel className="w-full max-w-full mx-auto">
+                                    <CarouselContent>
+                                        {Object.entries(selectedVehicleDetails.gallery || {}).map(([key, url]) => (
+                                            <CarouselItem key={key}>
+                                                <div className="p-1">
+                                                    <Card className="overflow-hidden">
+                                                        <CardContent className="flex aspect-video items-center justify-center p-0 relative">
+                                                            <Image src={url as string} alt={`Vista ${galleryViewsMap.get(key) || key}`} fill className="object-cover" />
+                                                            <div className="absolute bottom-0 w-full p-2 bg-gradient-to-t from-black/80 to-transparent">
+                                                                <p className="text-white font-semibold text-sm text-center">{galleryViewsMap.get(key) || 'Vista'}</p>
+                                                            </div>
+                                                        </CardContent>
+                                                    </Card>
+                                                </div>
+                                            </CarouselItem>
                                         ))}
-                                    </ul>
+                                    </CarouselContent>
+                                    <CarouselPrevious />
+                                    <CarouselNext />
+                                </Carousel>
+                            </CardContent>
+                        </Card>
+                         <Card>
+                            <CardHeader><CardTitle className="flex items-center gap-2"><MapPin/> Ubicación</CardTitle></CardHeader>
+                            <CardContent>
+                                <p className="text-base font-medium">{selectedVehicleDetails.locationIds?.map(id => locationsMap.get(id)).filter(Boolean).join(' - ')}</p>
+                                {selectedVehicleDetails.locationDetails && (
+                                    <>
+                                        <Separator className="my-2"/>
+                                        <p className="text-sm text-muted-foreground">{selectedVehicleDetails.locationDetails}</p>
+                                    </>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    {/* Columna Derecha - Información y Características */}
+                    <div className="space-y-6">
+                        <Card>
+                            <CardHeader><CardTitle className="flex items-center gap-2"><Info/> Información General</CardTitle></CardHeader>
+                            <CardContent className="space-y-3 text-sm">
+                                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                                    <p className="font-medium text-muted-foreground">Marca:</p><p>{brandsMap.get(selectedVehicleDetails.brandId || '') || 'N/A'}</p>
+                                    <p className="font-medium text-muted-foreground">Modelo:</p><p>{modelsMap.get(selectedVehicleDetails.modelId || '') || 'N/A'}</p>
+                                    <p className="font-medium text-muted-foreground">Tipo:</p><p>{vehicleTypesMap.get(selectedVehicleDetails.vehicleTypeId || '') || 'N/A'}</p>
+                                    <p className="font-medium text-muted-foreground">Precio:</p><p className="font-semibold text-base text-primary">{countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol} {parseAndFormatPrice(selectedVehicleDetails.price)} {selectedVehicleDetails.negotiable ? <span className="text-xs font-normal text-muted-foreground">(Negociable)</span> : ''}</p>
+                                    <p className="font-medium text-muted-foreground">Año:</p><p>{selectedVehicleDetails.year}</p>
+                                    <p className="font-medium text-muted-foreground">Condición:</p><p>{vehicleConditionsMap.get(selectedVehicleDetails.condition || '') || selectedVehicleDetails.condition}</p>
+                                    <p className="font-medium text-muted-foreground">Plan:</p><p>{plansMap.get(selectedVehicleDetails.subscriptionPlanId || '')?.name || 'N/A'}</p>
                                 </div>
-                            ))}
+                                 {selectedVehicleDetails.sellerDescription && (
+                                    <>
+                                        <Separator className="my-3" />
+                                        <div>
+                                            <h4 className="font-medium mb-1 text-muted-foreground">Descripción del Vendedor</h4>
+                                            <p className="text-sm">{selectedVehicleDetails.sellerDescription}</p>
+                                        </div>
+                                    </>
+                                 )}
+                            </CardContent>
+                        </Card>
+                         <Card>
+                            <CardHeader><CardTitle className="flex items-center gap-2"><Wrench/> Características Generales</CardTitle></CardHeader>
+                            <CardContent className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                                {selectedVehicleDetails.generalFeatures && Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value]) => {
+                                    const feature = vehicleFeaturesMap.get(key);
+                                    if (!feature || value === false || !value) return null;
+                                    return (
+                                        <div key={key} className="flex items-center gap-2 truncate">
+                                            {feature.icon && React.createElement(feature.icon as any, {className: "h-4 w-4 text-primary"})}
+                                            <span className="font-medium truncate">{feature.name}:</span>
+                                            <span className="text-muted-foreground truncate">{String(value)}</span>
+                                        </div>
+                                    )
+                                })}
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles/> Características Adicionales</CardTitle></CardHeader>
+                            <CardContent className="space-y-3">
+                                {Array.from(groupedAdditionalFeatures.entries()).map(([categoryName, features], catIndex) => (
+                                    <div key={`${categoryName}-${catIndex}`}>
+                                        <h5 className="font-semibold text-sm mb-1">{categoryName}</h5>
+                                        <ul className="list-disc list-inside text-sm grid grid-cols-2 gap-x-4 gap-y-1 pl-2">
+                                            {features.map((featureName, featureIndex) => (
+                                                <li key={`${categoryName}-${featureName}-${featureIndex}`}>{featureName}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </CardContent>
+                        </Card>
                     </div>
                 </div>
-                <Separator />
-
-                {/* Location */}
-                 <div className="space-y-2">
-                    <h3 className="font-semibold text-lg">Ubicación</h3>
-                    <p className="text-sm font-medium">{selectedVehicleDetails.locationIds?.map(id => locationsMap.get(id)).filter(Boolean).join(' - ')}</p>
-                    {selectedVehicleDetails.locationDetails && (
-                        <div>
-                            <h4 className="font-medium mb-1 text-muted-foreground">Detalles Adicionales de Ubicación</h4>
-                            <p className="text-sm">{selectedVehicleDetails.locationDetails}</p>
-                        </div>
-                    )}
-                 </div>
-
             </div>
           )}
-          <DialogFooter>
+          <DialogFooter className="p-6 pt-0">
             <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      
-      {fullScreenImage && (
-        <Dialog open={!!fullScreenImage} onOpenChange={() => setFullScreenImage(null)}>
-          <DialogContent className="sm:max-w-4xl w-full p-2 border-primary border-4">
-             <DialogHeader className="sr-only">
-                <DialogTitle>{fullScreenImage.title}</DialogTitle>
-             </DialogHeader>
-             <div className="relative aspect-video w-full">
-                <Image src={fullScreenImage.url} alt={fullScreenImage.title} fill className="object-contain" />
-             </div>
-          </DialogContent>
-        </Dialog>
-      )}
     </div>
   );
 }
+
