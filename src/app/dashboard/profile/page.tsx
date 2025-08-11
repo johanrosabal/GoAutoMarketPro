@@ -311,13 +311,6 @@ export default function ProfilePage() {
                                 <p id="account-details-email" className="font-medium">{userProfile.email}</p>
                             </div>
                           </div>
-                          <div className="flex items-center gap-4">
-                            <KeyRound className="w-5 h-5 text-muted-foreground" />
-                            <div className="flex-1">
-                                <p className="text-sm text-muted-foreground">ID de Usuario</p>
-                                <p id="account-details-uid" className="font-mono text-sm">{userProfile.uid}</p>
-                            </div>
-                          </div>
                       </CardContent>
                     </Card>
                      {isEditing ? (
