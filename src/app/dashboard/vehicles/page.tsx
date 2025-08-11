@@ -324,14 +324,11 @@ export default function VehiclesPage() {
       router.push(`/dashboard/checkout?${query.toString()}`);
   }
   
-  const parseAndFormatPrice = (price: any) => {
-    if (price === null || price === undefined) return '0.00';
+  const parseAndFormatPrice = (price: any, currencySymbol = '$') => {
+    if (price === null || price === undefined) return `${currencySymbol}0.00`;
     const num = parseFloat(String(price).replace(/,/g, ''));
-    if (isNaN(num)) return '0.00';
-    return new Intl.NumberFormat('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(num);
+    if (isNaN(num)) return `${currencySymbol}0.00`;
+    return formatCurrency(num, currencySymbol);
   };
   
   const formatCurrency = (amount: number, currencySymbol = '$') => {
@@ -449,7 +446,7 @@ export default function VehiclesPage() {
                              if(!vehicle) return null;
                              return <li key={itemId} className="flex justify-between">
                                  <span className="truncate pr-2">{vehicle.title}</span>
-                                 <span className="font-mono whitespace-nowrap">{formatCurrency(vehicles.find(v => v.id === itemId)?.price || 0, countriesMap.get(vehicle.countryId || '')?.currencySymbol)}</span>
+                                 <span className="font-mono whitespace-nowrap">{parseAndFormatPrice(vehicle.price, countriesMap.get(vehicle.countryId || '')?.currencySymbol)}</span>
                              </li>
                           })}
                         </ul>

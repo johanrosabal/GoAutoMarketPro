@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AnimatedBadge } from "@/components/ui/animated-badge";
+import { useMemo } from "react";
 
 
 interface VehicleCardProps {
@@ -91,9 +92,24 @@ export function VehicleCard({
     const isSelectable = vehicle.status === 'DRAFT' || vehicle.status === 'PENDING_PAYMENT';
     const currencySymbol = country?.currencySymbol || '$';
 
-    const planPrice = plan ? Number(String(plan.price).replace(/,/g, '')) : 0;
-    const tagsPrice = tags?.reduce((total, tag) => total + (tag ? Number(String(tag.price).replace(/,/g, '')) : 0), 0) || 0;
-    const totalPrice = planPrice + tagsPrice;
+    const { subtotal, taxAmount, total, totalPlanPrice } = useMemo(() => {
+        const planBasePrice = plan ? Number(String(plan.price).replace(/,/g, '')) : 0;
+        const planFeaturesPrice = plan?.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
+        const totalPlanPrice = planBasePrice + planFeaturesPrice;
+
+        const tagsPrice = tags?.reduce((acc, tag) => {
+            const price = tag ? Number(String(tag.price).replace(/,/g, '')) : 0;
+            return acc + price;
+        }, 0) || 0;
+
+        const subtotal = totalPlanPrice + tagsPrice;
+        const taxRate = (country?.vatRate || 0) / 100;
+        const taxAmount = subtotal * taxRate;
+        const total = subtotal + taxAmount;
+
+        return { subtotal, taxAmount, total, totalPlanPrice };
+    }, [plan, tags, country]);
+
 
     return (
         <Card className="overflow-hidden">
@@ -160,15 +176,16 @@ export function VehicleCard({
                         <div>
                              <p className="font-semibold">Detalle del Anuncio</p>
                              <div className="text-muted-foreground space-y-1 mt-1">
-                                 <p className="flex justify-between"><span>Precio de Plan:</span> <span className="font-mono">{formatCurrency(planPrice, currencySymbol)}</span></p>
+                                 <p className="flex justify-between"><span>Precio de Plan:</span> <span className="font-mono">{formatCurrency(totalPlanPrice, currencySymbol)}</span></p>
                                  {tags?.map(tag => (
                                      <p key={tag.id} className="flex justify-between"><span>({tag.name}):</span> <span className="font-mono">{formatCurrency(tag.price, currencySymbol)}</span></p>
                                  ))}
+                                 <p className="flex justify-between"><span>Impuesto ({(country?.vatRate || 0)}%):</span> <span className="font-mono">{formatCurrency(taxAmount, currencySymbol)}</span></p>
                              </div>
                         </div>
                          <div>
                              <p className="font-semibold">Total a Pagar</p>
-                             <p className="text-lg font-bold font-mono text-right">{formatCurrency(totalPrice, currencySymbol)}</p>
+                             <p className="text-lg font-bold font-mono text-right">{formatCurrency(total, currencySymbol)}</p>
                          </div>
                     </div>
                 </div>
