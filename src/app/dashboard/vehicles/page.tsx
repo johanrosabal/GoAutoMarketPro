@@ -175,22 +175,26 @@ export default function VehiclesPage() {
     
     const grouped = new Map<string, string[]>();
     const allFeatures: AdditionalFeature[] = Array.from(additionalFeaturesGroupsMap.values());
-
+    const allFeatureCategories: FeatureCategory[] = Array.from(featureCategoriesMap.entries()).map(([id, name]) => ({ id, name, description: '' }));
+    
     selectedVehicleDetails.additionalFeatureIds.forEach(featureId => {
         const [groupId, optionValue] = featureId.split('::');
-        const group = allFeatures.find(g => g.id === groupId);
-        
-        if (group && optionValue) {
-            const categoryName = featureCategoriesMap.get(group.categoryId) || 'Otras Características';
-            if (!grouped.has(categoryName)) {
-                grouped.set(categoryName, []);
-            }
-            grouped.get(categoryName)?.push(optionValue);
-        }
-    });
+        if (!groupId || !optionValue) return;
 
+        const group = allFeatures.find(g => g.id === groupId);
+        if (!group) return;
+
+        const category = allFeatureCategories.find(c => c.id === group.categoryId);
+        const categoryName = category?.name || 'Otras Características';
+        
+        if (!grouped.has(categoryName)) {
+            grouped.set(categoryName, []);
+        }
+        grouped.get(categoryName)?.push(optionValue);
+    });
+    
     return grouped;
-  }, [selectedVehicleDetails, additionalFeaturesGroupsMap, featureCategoriesMap]);
+  }, [selectedVehicleDetails?.additionalFeatureIds, additionalFeaturesGroupsMap, featureCategoriesMap]);
 
 
   const locationsMap = useMemo(() => new Map(locations.map(l => [l.id, l.name])), [locations]);
@@ -566,13 +570,25 @@ export default function VehiclesPage() {
                                  )}
                             </CardContent>
                         </Card>
+                        <Card>
+                            <CardHeader><CardTitle className="flex items-center gap-2 text-base"><MapPin/> Ubicación</CardTitle></CardHeader>
+                            <CardContent>
+                                <p className="text-base font-medium">{selectedVehicleDetails.locationIds?.map(id => locationsMap.get(id)).filter(Boolean).join(' - ')}</p>
+                                {selectedVehicleDetails.locationDetails && (
+                                    <>
+                                        <Separator className="my-2"/>
+                                        <p className="text-sm text-muted-foreground">{selectedVehicleDetails.locationDetails}</p>
+                                    </>
+                                )}
+                            </CardContent>
+                        </Card>
                     </div>
 
                      <div className="lg:col-span-1 space-y-6">
                         <Card>
                             <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Sparkles/> Características Adicionales</CardTitle></CardHeader>
                             <CardContent className="space-y-3">
-                                {Array.from(groupedAdditionalFeatures.entries()).map(([categoryName, features], catIndex) => (
+                                {Array.from(groupedAdditionalFeatures.entries()).length > 0 ? Array.from(groupedAdditionalFeatures.entries()).map(([categoryName, features], catIndex) => (
                                     <div key={`${categoryName}-${catIndex}`}>
                                         <h5 className="font-semibold text-sm mb-1">{categoryName}</h5>
                                         <ul className="list-disc list-inside text-sm grid grid-cols-2 gap-x-4 gap-y-1 pl-2">
@@ -581,7 +597,9 @@ export default function VehiclesPage() {
                                             ))}
                                         </ul>
                                     </div>
-                                ))}
+                                )) : (
+                                    <p className="text-sm text-muted-foreground">No hay características adicionales para este vehículo.</p>
+                                )}
                             </CardContent>
                         </Card>
                     </div>
@@ -590,7 +608,7 @@ export default function VehiclesPage() {
                         <Card>
                             <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Wrench/> Características Generales</CardTitle></CardHeader>
                             <CardContent className="space-y-2 grid grid-cols-1">
-                                {selectedVehicleDetails.generalFeatures && Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value], index) => {
+                                {selectedVehicleDetails.generalFeatures && Object.keys(selectedVehicleDetails.generalFeatures).length > 0 ? Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value], index) => {
                                     const feature = vehicleFeaturesMap.get(key);
                                     if (!feature || value === false || !value) return null;
                                     return (
@@ -605,25 +623,13 @@ export default function VehiclesPage() {
                                             {index < Object.keys(selectedVehicleDetails.generalFeatures || {}).length - 1 && <Separator />}
                                         </React.Fragment>
                                     )
-                                })}
-                            </CardContent>
-                        </Card>
-                    </div>
-                    
-                    <div className="lg:col-span-2">
-                        <Card>
-                            <CardHeader><CardTitle className="flex items-center gap-2 text-base"><MapPin/> Ubicación</CardTitle></CardHeader>
-                            <CardContent>
-                                <p className="text-base font-medium">{selectedVehicleDetails.locationIds?.map(id => locationsMap.get(id)).filter(Boolean).join(' - ')}</p>
-                                {selectedVehicleDetails.locationDetails && (
-                                    <>
-                                        <Separator className="my-2"/>
-                                        <p className="text-sm text-muted-foreground">{selectedVehicleDetails.locationDetails}</p>
-                                    </>
+                                }) : (
+                                    <p className="text-sm text-muted-foreground">No se especificaron características generales.</p>
                                 )}
                             </CardContent>
                         </Card>
                     </div>
+
                 </div>
             </div>
           )}
@@ -635,3 +641,4 @@ export default function VehiclesPage() {
     </div>
   );
 }
+
