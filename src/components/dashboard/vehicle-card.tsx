@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import type { Country, NewVehicleListing, SubscriptionPlan, SpecialTag } from "@/lib/types";
+import type { Country, NewVehicleListing, SubscriptionPlan, SpecialTag, ExchangeRate } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,6 +29,7 @@ interface VehicleCardProps {
     vehicleTypeName?: string;
     plan?: SubscriptionPlan;
     tags?: SpecialTag[];
+    exchangeRate?: ExchangeRate | null;
     isSelected: boolean;
     onToggleSelection: (id: string) => void;
     onEdit: (id: string) => void;
@@ -38,13 +39,13 @@ interface VehicleCardProps {
 }
 
 const formatCurrency = (amount: number, currencySymbol = '$') => {
-    return `${currencySymbol}${new Intl.NumberFormat('en-US', {
+    return `${currencySymbol}${new Intl.NumberFormat('es-CR', { // Use a locale that uses comma for thousands, like es-CR
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount)}`;
 };
 
-const parseAndFormatPrice = (price: any, currencySymbol = '$') => {
+const parseAndFormatPrice = (price: any, currencySymbol = '₡') => {
     if (price === null || price === undefined) return `${currencySymbol}0.00`;
     const num = parseFloat(String(price).replace(/,/g, ''));
     if (isNaN(num)) return `${currencySymbol}0.00`;
@@ -81,6 +82,7 @@ export function VehicleCard({
     vehicleTypeName,
     plan,
     tags,
+    exchangeRate,
     isSelected,
     onToggleSelection,
     onEdit,
@@ -90,25 +92,29 @@ export function VehicleCard({
 }: VehicleCardProps) {
     
     const isSelectable = vehicle.status === 'DRAFT' || vehicle.status === 'PENDING_PAYMENT';
-    const currencySymbol = country?.currencySymbol || '$';
+    const currencySymbol = country?.currencySymbol || '₡';
 
-    const { subtotal, taxAmount, total, totalPlanPrice } = useMemo(() => {
-        const planBasePrice = plan ? Number(String(plan.price).replace(/,/g, '')) : 0;
-        const planFeaturesPrice = plan?.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
+    const { subtotal, taxAmount, total, totalPlanPrice, tagsWithLocalPrice } = useMemo(() => {
+        const conversionRate = exchangeRate?.usdToLocalRate || 1;
+
+        const planBasePrice = plan ? Number(String(plan.price).replace(/,/g, '')) * conversionRate : 0;
+        const planFeaturesPrice = plan?.features?.reduce((acc, feature) => acc + ((Number(feature.price) || 0) * conversionRate), 0) || 0;
         const totalPlanPrice = planBasePrice + planFeaturesPrice;
 
-        const tagsPrice = tags?.reduce((acc, tag) => {
-            const price = tag ? Number(String(tag.price).replace(/,/g, '')) : 0;
-            return acc + price;
-        }, 0) || 0;
+        const tagsWithLocalPrice: {name: string, price: number, id: string}[] = (tags || []).map(tag => ({
+             ...tag,
+             price: (Number(String(tag.price).replace(/,/g, '')) || 0) * conversionRate
+        }));
+
+        const tagsPrice = tagsWithLocalPrice.reduce((acc, tag) => acc + tag.price, 0);
 
         const subtotal = totalPlanPrice + tagsPrice;
         const taxRate = (country?.vatRate || 0) / 100;
         const taxAmount = subtotal * taxRate;
         const total = subtotal + taxAmount;
 
-        return { subtotal, taxAmount, total, totalPlanPrice };
-    }, [plan, tags, country]);
+        return { subtotal, taxAmount, total, totalPlanPrice, tagsWithLocalPrice };
+    }, [plan, tags, country, exchangeRate]);
 
 
     return (
@@ -153,13 +159,13 @@ export function VehicleCard({
                                     <DropdownMenuItem onSelect={() => onViewDetails(vehicle)}><Eye className="mr-2 h-4 w-4" />Detalles</DropdownMenuItem>
                                     <DropdownMenuItem onSelect={() => onEdit(vehicle.id)}><Pencil className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
                                     <AlertDialogTrigger asChild>
-                                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); }}>
+                                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onToggleActive(vehicle); }}>
                                             {vehicle.status === 'ACTIVE' ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle className="mr-2 h-4 w-4" />}
                                             {vehicle.status === 'ACTIVE' ? 'Desactivar' : 'Activar'}
                                         </DropdownMenuItem>
                                     </AlertDialogTrigger>
                                     <AlertDialogTrigger asChild>
-                                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); }} className="text-destructive">
+                                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onDelete(vehicle) }} className="text-destructive">
                                             <Trash2 className="mr-2 h-4 w-4" />Eliminar
                                         </DropdownMenuItem>
                                     </AlertDialogTrigger>
@@ -177,7 +183,7 @@ export function VehicleCard({
                              <p className="font-semibold">Detalle del Anuncio</p>
                              <div className="text-muted-foreground space-y-1 mt-1">
                                  <p className="flex justify-between"><span>Precio de Plan:</span> <span className="font-mono">{formatCurrency(totalPlanPrice, currencySymbol)}</span></p>
-                                 {tags?.map(tag => (
+                                 {tagsWithLocalPrice.map(tag => (
                                      <p key={tag.id} className="flex justify-between"><span>({tag.name}):</span> <span className="font-mono">{formatCurrency(tag.price, currencySymbol)}</span></p>
                                  ))}
                                  <p className="flex justify-between"><span>Impuesto ({(country?.vatRate || 0)}%):</span> <span className="font-mono">{formatCurrency(taxAmount, currencySymbol)}</span></p>

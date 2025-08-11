@@ -5,7 +5,7 @@ import * as React from "react";
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { collection, onSnapshot, query, where, deleteDoc, doc, updateDoc, writeBatch } from "firebase/firestore";
+import { collection, onSnapshot, query, where, deleteDoc, doc, updateDoc, writeBatch, orderBy, limit } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 
 import { db, auth, storage } from "@/lib/firebase";
@@ -67,7 +67,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location, Brand, Model, VehicleType, VehicleCondition, GalleryView, SpecialTag } from "@/lib/types";
+import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location, Brand, Model, VehicleType, VehicleCondition, GalleryView, SpecialTag, ExchangeRate } from "@/lib/types";
 import { deleteObject, ref } from "firebase/storage";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -102,6 +102,7 @@ export default function VehiclesPage() {
   const [vehicleConditions, setVehicleConditions] = useState<VehicleCondition[]>([]);
   const [galleryViews, setGalleryViews] = useState<GalleryView[]>([]);
   const [specialTags, setSpecialTags] = useState<SpecialTag[]>([]);
+  const [exchangeRate, setExchangeRate] = useState<ExchangeRate | null>(null);
   
   const [loading, setLoading] = useState(true);
 
@@ -136,6 +137,7 @@ export default function VehiclesPage() {
         { name: "vehicleConditions", setter: setVehicleConditions },
         { name: "galleryViews", setter: setGalleryViews },
         { name: "specialTags", setter: setSpecialTags },
+        { name: "exchangeRates", setter: (data) => setExchangeRate(data[0] || null), queryFn: () => query(collection(db, "exchangeRates"), where("disabled", "!=", true), orderBy("date", "desc"), limit(1)) },
     ];
 
     const unsubs = collectionsToLoad.map(({ name, setter, queryFn }) => {
@@ -277,27 +279,18 @@ export default function VehiclesPage() {
     }
   };
 
-
-  const getStatusVariant = (status: string) => {
-    switch (status) {
-        case "ACTIVE": return "default";
-        case "DRAFT": return "secondary";
-        case "PENDING_PAYMENT": return "destructive";
-        case "INACTIVE": return "outline";
-        case "SOLD": return "outline";
-        default: return "outline";
-    }
-  }
-
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-        case "ACTIVE": return "Activo";
-        case "DRAFT": return "Borrador";
-        case "PENDING_PAYMENT": return "Pendiente de Pago";
-        case "INACTIVE": return "Inactivo";
-        case "SOLD": return "Vendido";
-        default: return "Desconocido";
-    }
+  const parseAndFormatPrice = (price: any, currencySymbol = '₡') => {
+    if (price === null || price === undefined) return `${currencySymbol}0.00`;
+    const num = parseFloat(String(price).replace(/,/g, ''));
+    if (isNaN(num)) return `${currencySymbol}0.00`;
+    return formatCurrency(num, currencySymbol);
+  };
+  
+  const formatCurrency = (amount: number, currencySymbol = '₡') => {
+    return `${currencySymbol}${new Intl.NumberFormat('es-CR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount)}`;
   };
   
   const { drafts, published } = useMemo(() => {
@@ -306,75 +299,26 @@ export default function VehiclesPage() {
     return { drafts, published };
   }, [vehicles]);
   
-  const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      drafts.forEach(v => {
-        if (!cartItems.includes(v.id)) {
-          toggleItem(v.id);
-        }
-      });
-    } else {
-      clearCart();
-    }
-  };
-  
   const handleGoToCheckout = () => {
       if(cartItems.length === 0) return;
       const query = new URLSearchParams({ ids: cartItems.join(',') });
       router.push(`/dashboard/checkout?${query.toString()}`);
   }
   
-  const parseAndFormatPrice = (price: any, currencySymbol = '$') => {
-    if (price === null || price === undefined) return `${currencySymbol}0.00`;
-    const num = parseFloat(String(price).replace(/,/g, ''));
-    if (isNaN(num)) return `${currencySymbol}0.00`;
-    return formatCurrency(num, currencySymbol);
-  };
-  
-  const formatCurrency = (amount: number, currencySymbol = '$') => {
-    return `${currencySymbol}${new Intl.NumberFormat('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount)}`;
-  };
-  
-  const cartTotal = useMemo(() => {
-    return cartItems.reduce((total, itemId) => {
-        const vehicle = vehicles.find(v => v.id === itemId);
-        if (!vehicle) return total;
-
-        const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
-        const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
-
-        const planBasePrice = plan ? parseFloat(String(plan.price).replace(/,/g, '')) : 0;
-        const planFeaturesPrice = plan?.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
-        const totalPlanPrice = planBasePrice + planFeaturesPrice;
-
-        const tagsPrice = vehicle.specialTagIds?.reduce((tagTotal, tagId) => {
-            const tag = specialTagsMap.get(tagId);
-            return tagTotal + (tag ? parseFloat(String(tag.price).replace(/,/g, '')) : 0);
-        }, 0) || 0;
-
-        const subtotal = totalPlanPrice + tagsPrice;
-        const taxRate = (country?.vatRate || 0) / 100;
-        const taxAmount = subtotal * taxRate;
-        
-        return total + subtotal + taxAmount;
-    }, 0);
-  }, [cartItems, vehicles, plansMap, specialTagsMap, countriesMap]);
-
   const calculateItemTotal = (vehicle: Vehicle) => {
     if (!vehicle) return 0;
     
+    const conversionRate = exchangeRate?.usdToLocalRate || 1;
     const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
     const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
-    const planBasePrice = plan ? parseFloat(String(plan.price).replace(/,/g, '')) : 0;
-    const planFeaturesPrice = plan?.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
+    
+    const planBasePrice = plan ? Number(String(plan.price).replace(/,/g, '')) * conversionRate : 0;
+    const planFeaturesPrice = plan?.features?.reduce((acc, feature) => acc + ((Number(feature.price) || 0) * conversionRate), 0) || 0;
     const totalPlanPrice = planBasePrice + planFeaturesPrice;
     
     const tagsPrice = vehicle.specialTagIds?.reduce((tagTotal, tagId) => {
         const tag = specialTagsMap.get(tagId);
-        return tagTotal + (tag ? parseFloat(String(tag.price).replace(/,/g, '')) : 0);
+        return tagTotal + (tag ? (Number(String(tag.price).replace(/,/g, '')) * conversionRate) : 0);
     }, 0) || 0;
     
     const subtotal = totalPlanPrice + tagsPrice;
@@ -383,7 +327,13 @@ export default function VehiclesPage() {
     
     return subtotal + taxAmount;
   }
-
+  
+  const cartTotal = useMemo(() => {
+    return cartItems.reduce((total, itemId) => {
+        const vehicle = vehicles.find(v => v.id === itemId);
+        return total + calculateItemTotal(vehicle as Vehicle);
+    }, 0);
+  }, [cartItems, vehicles, plansMap, specialTagsMap, countriesMap, exchangeRate]);
 
   return (
     <div id="vehicles-page" className="space-y-8">
@@ -423,6 +373,7 @@ export default function VehiclesPage() {
                            vehicleTypeName={vehicle.vehicleTypeId ? vehicleTypesMap.get(vehicle.vehicleTypeId) : undefined}
                            plan={vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : undefined}
                            tags={vehicle.specialTagIds?.map(id => specialTagsMap.get(id)).filter(Boolean) as SpecialTag[]}
+                           exchangeRate={exchangeRate}
                            isSelected={cartItems.includes(vehicle.id)}
                            onToggleSelection={toggleItem}
                            onEdit={handleEditVehicle}
@@ -449,6 +400,7 @@ export default function VehiclesPage() {
                            vehicleTypeName={vehicle.vehicleTypeId ? vehicleTypesMap.get(vehicle.vehicleTypeId) : undefined}
                            plan={vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : undefined}
                            tags={vehicle.specialTagIds?.map(id => specialTagsMap.get(id)).filter(Boolean) as SpecialTag[]}
+                           exchangeRate={exchangeRate}
                            onToggleSelection={toggleItem}
                            isSelected={cartItems.includes(vehicle.id)}
                            onEdit={handleEditVehicle}
