@@ -175,9 +175,17 @@ export function DashboardHeader() {
   const canSeeAdminMenus = userRole === 'ADMIN';
   const filteredMainNavItems = mainNavItems.filter(item => item.roles.includes(userRole));
   
-  const capitalize = (s: string) => {
-    if (!s) return "";
-    return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase().replace('_', ' ');
+  const roleTranslations: { [key: string]: string } = {
+    BUYER: "Comprador",
+    SELLER: "Vendedor",
+    AGENCY: "Agencia",
+    PROVIDER: "Proveedor",
+    ADMIN: "Administrador",
+    accountant: "Contador"
+  };
+
+  const translateRole = (role: string) => {
+    return roleTranslations[role] || role;
   }
 
   const handleGoToCheckout = () => {
@@ -239,7 +247,7 @@ export function DashboardHeader() {
           {userProfile && (
              <div className="text-right hidden md:block">
                 <p className="text-sm font-semibold truncate">{userProfile.fullName}</p>
-                <p className="text-xs text-muted-foreground truncate">{capitalize(userProfile.role)}</p>
+                <p className="text-xs text-muted-foreground truncate">{translateRole(userProfile.role)}</p>
              </div>
           )}
           <UserNav />
