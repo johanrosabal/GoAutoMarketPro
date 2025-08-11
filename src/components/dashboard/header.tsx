@@ -49,6 +49,7 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "../shared/theme-toggle";
 import { useShoppingCart } from "@/hooks/use-shopping-cart";
 import { Badge } from "../ui/badge";
+import { MobileSidebar } from "./mobile-sidebar";
 
 interface UserProfile {
   fullName: string;
@@ -57,7 +58,7 @@ interface UserProfile {
   photoURL?: string;
 }
 
-const mainNavItems = [
+export const mainNavItems = [
   { href: "/dashboard", label: "Panel de Control", icon: LayoutDashboard, roles: ["SELLER", "AGENCY", "PROVIDER", "BUYER", "ADMIN", "accountant"] },
   { href: "/dashboard/vehicles", label: "Vehículos", icon: Car, roles: ["SELLER", "AGENCY"] },
   { href: "/dashboard/parts", label: "Repuestos", icon: Package, roles: ["SELLER", "AGENCY"] },
@@ -66,13 +67,13 @@ const mainNavItems = [
   { href: "/dashboard/payments", label: "Pagos", icon: CreditCard, roles: ["accountant"] },
 ];
 
-const geographyNavItems = [
+export const geographyNavItems = [
     { href: "/dashboard/countries", label: "Países", icon: Globe, roles: ["ADMIN"] },
     { href: "/dashboard/locations", label: "Ubicaciones", icon: MapPin, roles: ["ADMIN"] },
     { href: "/dashboard/location-levels", label: "Niveles de Ubicación", icon: Network, roles: ["ADMIN"] },
 ];
 
-const vehicleConfigNavItems = [
+export const vehicleConfigNavItems = [
     { href: "/dashboard/brands", label: "Marcas", icon: Tag, roles: ["ADMIN"] },
     { href: "/dashboard/vehicle-type-categories", label: "Cat. Tipos de Vehículo", icon: FolderTree, roles: ["ADMIN"] },
     { href: "/dashboard/vehicle-types", label: "Tipos de Vehículo", icon: Shapes, roles: ["ADMIN"] },
@@ -83,14 +84,14 @@ const vehicleConfigNavItems = [
     { href: "/dashboard/gallery-settings", label: "Asignación de Galería", icon: GalleryHorizontalEnd, roles: ["ADMIN"] },
 ];
 
-const listingConfigNavItems = [
+export const listingConfigNavItems = [
     { href: "/dashboard/listing-types", label: "Tipos de Anuncio", icon: ClipboardList, roles: ["ADMIN"] },
     { href: "/dashboard/vehicle-conditions", label: "Condiciones de Vehículo", icon: HeartHandshake, roles: ["ADMIN"] },
     { href: "/dashboard/special-tags", label: "Etiquetas Especiales", icon: Ticket, roles: ["ADMIN"] },
     { href: "/dashboard/subscription-plans", label: "Planes de Suscripción", icon: Wallet, roles: ["ADMIN"] },
 ];
 
-const financeNavItems = [
+export const financeNavItems = [
     { href: "/dashboard/banks", label: "Bancos", icon: Landmark, roles: ["ADMIN"] },
     { href: "/dashboard/accounts", label: "Cuentas", icon: Wallet, roles: ["ADMIN"] },
     { href: "/dashboard/exchange-rates", label: "Tipos de Cambio", icon: CandlestickChart, roles: ["ADMIN"] },
@@ -200,6 +201,7 @@ export function DashboardHeader() {
   return (
     <header id="dashboard-header" className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
       <div id="header-left-section" className="flex items-center gap-4">
+        <MobileSidebar userRole={userRole} />
         <Link href="/dashboard" id="header-logo-link" className="flex items-center gap-2 font-semibold whitespace-nowrap">
            {logoUrl ? (
              <Image src={logoUrl} alt="Site Logo" width={32} height={32} className="h-8 w-8 object-contain" data-ai-hint="site logo"/>
