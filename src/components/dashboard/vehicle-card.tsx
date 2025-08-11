@@ -16,7 +16,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AnimatedBadge } from "@/components/ui/animated-badge";
 
 
@@ -128,17 +128,21 @@ export function VehicleCard({
                                 <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                                 <DropdownMenuItem onSelect={() => onViewDetails(vehicle)}><Eye className="mr-2 h-4 w-4" />Detalles</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => onEdit(vehicle.id)}><Pencil className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
-                                <AlertDialogTrigger asChild>
-                                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onToggleActive(vehicle); }}>
-                                        {vehicle.status === 'ACTIVE' ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle className="mr-2 h-4 w-4" />}
-                                        {vehicle.status === 'ACTIVE' ? 'Desactivar' : 'Activar'}
-                                    </DropdownMenuItem>
-                                </AlertDialogTrigger>
-                                <AlertDialogTrigger asChild>
-                                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onDelete(vehicle); }} className="text-destructive">
-                                        <Trash2 className="mr-2 h-4 w-4" />Eliminar
-                                    </DropdownMenuItem>
-                                </AlertDialogTrigger>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                            {vehicle.status === 'ACTIVE' ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                                            {vehicle.status === 'ACTIVE' ? 'Desactivar' : 'Activar'}
+                                        </DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                </AlertDialog>
+                                <AlertDialog>
+                                     <AlertDialogTrigger asChild>
+                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+                                            <Trash2 className="mr-2 h-4 w-4" />Eliminar
+                                        </DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                </AlertDialog>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
