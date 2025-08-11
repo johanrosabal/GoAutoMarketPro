@@ -468,7 +468,7 @@ export default function VehiclesPage() {
 
 
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="sm:max-w-3xl p-0 flex flex-col h-[90vh]">
+        <DialogContent className="sm:max-w-3xl p-0 flex flex-col max-h-[90vh]">
           <DialogHeader className="p-6 pb-0 flex-shrink-0">
             <DialogTitle className="text-2xl font-bold font-headline">{selectedVehicleDetails?.title}</DialogTitle>
             <DialogDescription>
@@ -602,7 +602,7 @@ export default function VehiclesPage() {
                 </div>
             </div>
           )}
-          <DialogFooter className="p-6 pt-6 border-t flex-shrink-0">
+          <DialogFooter className="p-6 border-t flex-shrink-0">
             <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>
