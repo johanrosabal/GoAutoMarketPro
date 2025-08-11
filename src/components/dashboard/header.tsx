@@ -236,7 +236,6 @@ export function DashboardHeader() {
                 )}
                 <span className="sr-only">Carrito de Compras</span>
             </Button>
-            <ThemeToggle />
           {userProfile && (
              <div className="text-right hidden md:block">
                 <p className="text-sm font-semibold truncate">{userProfile.fullName}</p>
@@ -244,6 +243,7 @@ export function DashboardHeader() {
              </div>
           )}
           <UserNav />
+          <ThemeToggle />
          </div>
       </div>
     </header>
