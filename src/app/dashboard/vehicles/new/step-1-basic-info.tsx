@@ -141,18 +141,38 @@ export function Step1BasicInfo() {
         return allVehicleTypes.filter(type => selectedModel.vehicleTypeIds.includes(type.id));
     }, [selectedModel, allVehicleTypes]);
 
-     useEffect(() => {
+    useEffect(() => {
+        if (!selectedModelId) return; // Don't do anything if no model is selected
+    
         const currentVehicleTypeId = form.getValues("vehicleTypeId");
+    
+        // Check if the currently selected vehicle type is still valid for the new model.
         const isCurrentTypeValid = availableVehicleTypes.some(vt => vt.id === currentVehicleTypeId);
-
-        if (currentVehicleTypeId && !isCurrentTypeValid) {
-            form.setValue("vehicleTypeId", "", { shouldValidate: true });
+    
+        // If we are editing, we prioritize the loaded listing data.
+        if (isEditing) {
+            // If the loaded vehicle type from the listing is valid, make sure it's set.
+            const listingVehicleTypeId = listing.vehicleTypeId;
+            if (listingVehicleTypeId && availableVehicleTypes.some(vt => vt.id === listingVehicleTypeId)) {
+                if (form.getValues("vehicleTypeId") !== listingVehicleTypeId) {
+                     form.setValue("vehicleTypeId", listingVehicleTypeId, { shouldValidate: true });
+                }
+            } else if (!isCurrentTypeValid) {
+                 // If the loaded or current one is no longer valid, reset it.
+                 form.setValue("vehicleTypeId", "", { shouldValidate: true });
+            }
+        } else { // This is for creating a new vehicle
+            // If current type is no longer valid, reset it
+            if (currentVehicleTypeId && !isCurrentTypeValid) {
+                form.setValue("vehicleTypeId", "", { shouldValidate: true });
+            } 
+            // If no type is selected and there's only one option, auto-select it.
+            else if (!currentVehicleTypeId && availableVehicleTypes.length === 1) {
+                form.setValue("vehicleTypeId", availableVehicleTypes[0].id, { shouldValidate: true });
+            }
         }
-        
-        if (!currentVehicleTypeId && availableVehicleTypes.length === 1 && !isEditing) {
-            form.setValue("vehicleTypeId", availableVehicleTypes[0].id, { shouldValidate: true });
-        }
-    }, [selectedModelId, availableVehicleTypes, form, isEditing]);
+    
+    }, [selectedModelId, availableVehicleTypes, form, isEditing, listing.vehicleTypeId]);
 
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];
