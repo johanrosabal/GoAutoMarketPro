@@ -183,14 +183,14 @@ export function VehicleCard({
                                  <p className="flex justify-between"><span>Impuesto ({(country?.vatRate || 0)}%):</span> <span className="font-mono">{formatCurrency(taxAmount, currencySymbol)}</span></p>
                              </div>
                         </div>
-                         <div>
-                             <p className="font-semibold">Total a Pagar</p>
-                             <p className="text-lg font-bold font-mono text-right">{formatCurrency(total, currencySymbol)}</p>
+                         <div className="flex flex-col items-center justify-center bg-muted/30 p-2 rounded-md">
+                             <p className="text-sm font-semibold text-muted-foreground">Total a Pagar</p>
+                             <p className="text-3xl font-bold font-headline text-primary">{formatCurrency(total, currencySymbol)}</p>
                          </div>
                     </div>
                 </div>
             </CardContent>
-            <div className="bg-muted/50 px-4 py-2 border-t flex flex-col sm:flex-row sm:justify-between sm:items-center text-xs gap-2">
+            <div className="bg-muted/50 px-4 py-2 border-t flex flex-col sm:flex-row justify-between sm:items-center text-xs gap-2">
                 <div className="flex items-center gap-2 self-start sm:self-center">
                     <Badge variant={getStatusVariant(vehicle.status || "")}>{getStatusLabel(vehicle.status || "")}</Badge>
                     <p>ID: <span className="font-mono">{vehicle.id.substring(0, 8).toUpperCase()}</span></p>
