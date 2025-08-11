@@ -363,6 +363,27 @@ export default function VehiclesPage() {
     }, 0);
   }, [cartItems, vehicles, plansMap, specialTagsMap, countriesMap]);
 
+  const calculateItemTotal = (vehicle: Vehicle) => {
+    if (!vehicle) return 0;
+    
+    const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
+    const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
+    const planBasePrice = plan ? parseFloat(String(plan.price).replace(/,/g, '')) : 0;
+    const planFeaturesPrice = plan?.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
+    const totalPlanPrice = planBasePrice + planFeaturesPrice;
+    
+    const tagsPrice = vehicle.specialTagIds?.reduce((tagTotal, tagId) => {
+        const tag = specialTagsMap.get(tagId);
+        return tagTotal + (tag ? parseFloat(String(tag.price).replace(/,/g, '')) : 0);
+    }, 0) || 0;
+    
+    const subtotal = totalPlanPrice + tagsPrice;
+    const taxRate = (country?.vatRate || 0) / 100;
+    const taxAmount = subtotal * taxRate;
+    
+    return subtotal + taxAmount;
+  }
+
 
   return (
     <div id="vehicles-page" className="space-y-8">
@@ -452,10 +473,17 @@ export default function VehiclesPage() {
                           {cartItems.map(itemId => {
                              const vehicle = vehicles.find(v => v.id === itemId);
                              if(!vehicle) return null;
-                             return <li key={itemId} className="flex justify-between items-center">
-                                 <span className="truncate pr-2">{vehicle.title}</span>
-                                 <span className="font-mono whitespace-nowrap">{parseAndFormatPrice(vehicle.price, countriesMap.get(vehicle.countryId || '')?.currencySymbol)}</span>
-                             </li>
+                             const itemTotal = calculateItemTotal(vehicle);
+                             const currencySymbol = countriesMap.get(vehicle.countryId || '')?.currencySymbol;
+                             return (
+                                <li key={itemId} className="flex justify-between items-start">
+                                    <div className="flex-grow pr-2">
+                                        <p className="truncate font-medium">{vehicle.title}</p>
+                                        <p className="text-xs text-muted-foreground font-mono">ID: {vehicle.id.substring(0, 8).toUpperCase()}</p>
+                                    </div>
+                                    <span className="font-mono whitespace-nowrap">{formatCurrency(itemTotal, currencySymbol)}</span>
+                                </li>
+                             )
                           })}
                         </ul>
                         <Separator/>
@@ -646,5 +674,3 @@ export default function VehiclesPage() {
     </div>
   );
 }
-
-    
