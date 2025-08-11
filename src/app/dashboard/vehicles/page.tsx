@@ -347,11 +347,11 @@ export default function VehiclesPage() {
       if (!vehicle) return total;
       
       const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
-      const planPrice = plan ? Number(String(plan.price).replace(/,/g, '')) : 0;
+      const planPrice = plan ? parseFloat(String(plan.price).replace(/,/g, '')) : 0;
       
       const tagsPrice = vehicle.specialTagIds?.reduce((tagTotal, tagId) => {
         const tag = specialTagsMap.get(tagId);
-        return tagTotal + (tag ? Number(String(tag.price).replace(/,/g, '')) : 0);
+        return tagTotal + (tag ? parseFloat(String(tag.price).replace(/,/g, '')) : 0);
       }, 0) || 0;
       
       return total + planPrice + tagsPrice;
@@ -397,8 +397,8 @@ export default function VehiclesPage() {
                            vehicleTypeName={vehicle.vehicleTypeId ? vehicleTypesMap.get(vehicle.vehicleTypeId) : undefined}
                            plan={vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : undefined}
                            tags={vehicle.specialTagIds?.map(id => specialTagsMap.get(id)).filter(Boolean) as SpecialTag[]}
-                           onToggleSelection={toggleItem}
                            isSelected={cartItems.includes(vehicle.id)}
+                           onToggleSelection={toggleItem}
                            onEdit={handleEditVehicle}
                            onDelete={(v) => setVehicleToDelete(v)}
                            onToggleActive={(v) => setVehicleToToggle(v)}
@@ -511,7 +511,7 @@ export default function VehiclesPage() {
                                     <p className="font-medium text-muted-foreground">Marca:</p><p>{brandsMap.get(selectedVehicleDetails.brandId || '') || 'N/A'}</p>
                                     <p className="font-medium text-muted-foreground">Modelo:</p><p>{modelsMap.get(selectedVehicleDetails.modelId || '') || 'N/A'}</p>
                                     <p className="font-medium text-muted-foreground">Tipo:</p><p>{vehicleTypesMap.get(selectedVehicleDetails.vehicleTypeId || '') || 'N/A'}</p>
-                                    <p className="font-medium text-muted-foreground">Precio:</p><p className="font-semibold text-base text-primary">{countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol} {parseAndFormatPrice(selectedVehicleDetails.price)} {selectedVehicleDetails.negotiable ? <span className="text-xs font-normal text-muted-foreground">(Negociable)</span> : ''}</p>
+                                    <p className="font-medium text-muted-foreground">Precio:</p><p className="font-semibold text-base text-primary">{parseAndFormatPrice(selectedVehicleDetails.price, countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol)} {selectedVehicleDetails.negotiable ? <span className="text-xs font-normal text-muted-foreground">(Negociable)</span> : ''}</p>
                                     <p className="font-medium text-muted-foreground">Año:</p><p>{selectedVehicleDetails.year}</p>
                                     <p className="font-medium text-muted-foreground">Condición:</p><p>{vehicleConditionsMap.get(selectedVehicleDetails.condition || '') || selectedVehicleDetails.condition}</p>
                                     <p className="font-medium text-muted-foreground">Plan:</p><p>{plansMap.get(selectedVehicleDetails.subscriptionPlanId || '')?.name || 'N/A'}</p>

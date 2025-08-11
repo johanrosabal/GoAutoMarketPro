@@ -43,6 +43,13 @@ const formatCurrency = (amount: number, currencySymbol = '$') => {
     }).format(amount)}`;
 };
 
+const parseAndFormatPrice = (price: any, currencySymbol = '$') => {
+    if (price === null || price === undefined) return `${currencySymbol}0.00`;
+    const num = parseFloat(String(price).replace(/,/g, ''));
+    if (isNaN(num)) return `${currencySymbol}0.00`;
+    return formatCurrency(num, currencySymbol);
+  };
+
 const getStatusVariant = (status: string) => {
     switch (status) {
         case "ACTIVE": return "default";
@@ -120,34 +127,32 @@ export function VehicleCard({
                             </p>
                             <h3 className="font-bold text-lg">{vehicle.title}</h3>
                          </div>
-                         <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button size="icon" variant="ghost"><MoreHorizontal /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                                <DropdownMenuItem onSelect={() => onViewDetails(vehicle)}><Eye className="mr-2 h-4 w-4" />Detalles</DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => onEdit(vehicle.id)}><Pencil className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
-                                <AlertDialog>
+                         <AlertDialog>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button size="icon" variant="ghost"><MoreHorizontal /></Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                                    <DropdownMenuItem onSelect={() => onViewDetails(vehicle)}><Eye className="mr-2 h-4 w-4" />Detalles</DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => onEdit(vehicle.id)}><Pencil className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
                                     <AlertDialogTrigger asChild>
-                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onToggleActive(vehicle); }}>
                                             {vehicle.status === 'ACTIVE' ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle className="mr-2 h-4 w-4" />}
                                             {vehicle.status === 'ACTIVE' ? 'Desactivar' : 'Activar'}
                                         </DropdownMenuItem>
                                     </AlertDialogTrigger>
-                                </AlertDialog>
-                                <AlertDialog>
-                                     <AlertDialogTrigger asChild>
-                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+                                    <AlertDialogTrigger asChild>
+                                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onDelete(vehicle) }} className="text-destructive">
                                             <Trash2 className="mr-2 h-4 w-4" />Eliminar
                                         </DropdownMenuItem>
                                     </AlertDialogTrigger>
-                                </AlertDialog>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                         </AlertDialog>
                     </div>
 
-                    <p className="text-xl font-bold text-primary mt-1">{formatCurrency(vehicle.price || 0, currencySymbol)}</p>
+                    <p className="text-xl font-bold text-primary mt-1">{parseAndFormatPrice(vehicle.price, currencySymbol)}</p>
                     
                     <Separator className="my-3"/>
                     
