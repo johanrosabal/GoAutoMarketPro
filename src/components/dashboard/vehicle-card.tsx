@@ -191,22 +191,23 @@ export function VehicleCard({
                 </div>
             </CardContent>
             <div className="bg-muted/50 px-4 py-2 border-t flex justify-between items-center text-xs">
-                 <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                     <Badge variant={getStatusVariant(vehicle.status || "")}>{getStatusLabel(vehicle.status || "")}</Badge>
                     <p>ID: <span className="font-mono">{vehicle.id.substring(0, 8).toUpperCase()}</span></p>
-                 </div>
-                 <div className="flex items-center gap-4">
-                     {tags?.map(tag => (
-                        <AnimatedBadge
-                            key={tag.id}
-                            baseText={tag.name}
-                            animatedMessages={tag.animatedMessages}
-                            bgColor={tag.bgColor}
-                            textColor={tag.textColor}
-                        />
-                     ))}
-                      <p className="font-semibold">Plan: <span className="text-primary">{plan?.name || "N/A"}</span></p>
-                 </div>
+                    <Separator orientation="vertical" className="h-4"/>
+                    <p className="font-semibold text-primary">{plan?.name || "N/A"}</p>
+                </div>
+                <div className="flex items-center gap-4">
+                    {tags?.map(tag => (
+                    <AnimatedBadge
+                        key={tag.id}
+                        baseText={tag.name}
+                        animatedMessages={tag.animatedMessages}
+                        bgColor={tag.bgColor}
+                        textColor={tag.textColor}
+                    />
+                    ))}
+                </div>
             </div>
         </Card>
     )
