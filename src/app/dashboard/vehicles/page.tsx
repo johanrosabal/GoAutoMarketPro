@@ -74,6 +74,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useShoppingCart } from "@/hooks/use-shopping-cart";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { VehicleCard } from "@/components/dashboard/vehicle-card";
 
 interface Vehicle extends Partial<NewVehicleListing> {
     id: string;
@@ -357,144 +359,6 @@ export default function VehiclesPage() {
   }, [cartItems, vehicles, plansMap, specialTagsMap]);
 
 
-  const VehicleTable = ({ vehicleList }: { vehicleList: Vehicle[] }) => (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          {vehicleList.some(v => v.status === 'DRAFT' || v.status === 'PENDING_PAYMENT') && (
-            <TableHead className="w-[50px]">
-              <Checkbox
-                  checked={cartItems.length > 0 && cartItems.length === drafts.length && drafts.length > 0}
-                  onCheckedChange={(checked) => handleSelectAll(!!checked)}
-                  aria-label="Seleccionar todo"
-                  disabled={drafts.length === 0}
-              />
-            </TableHead>
-          )}
-          <TableHead className="hidden w-[100px] sm:table-cell"><span className="sr-only">Imagen</span></TableHead>
-          <TableHead>Título</TableHead>
-          <TableHead>Estado</TableHead>
-          <TableHead className="hidden md:table-cell">Precio</TableHead>
-          <TableHead className="hidden md:table-cell">Monto Total</TableHead>
-          <TableHead className="hidden md:table-cell">Creado en</TableHead>
-          <TableHead><span className="sr-only">Acciones</span></TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {vehicleList.length === 0 ? (
-          <TableRow><TableCell colSpan={8} className="h-24 text-center">No hay vehículos en esta sección.</TableCell></TableRow>
-        ) : (
-          vehicleList.map(vehicle => {
-            const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
-            const priceString = `${country?.currencySymbol || '$'}${parseAndFormatPrice(vehicle.price)}`;
-            const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
-            const planPrice = plan ? Number(String(plan.price).replace(/,/g, '')) : 0;
-            const tagsPrice = vehicle.specialTagIds?.reduce((total, tagId) => {
-                const tag = specialTagsMap.get(tagId);
-                return total + (tag ? Number(String(tag.price).replace(/,/g, '')) : 0);
-            }, 0) || 0;
-            const totalPrice = planPrice + tagsPrice;
-
-            const isSelectable = vehicle.status === 'DRAFT' || vehicle.status === 'PENDING_PAYMENT';
-            
-            return (
-              <TableRow key={vehicle.id} id={`vehicle-row-${vehicle.id}`} data-state={cartItems.includes(vehicle.id) && "selected"}>
-                {isSelectable && (
-                  <TableCell>
-                    <Checkbox
-                      checked={cartItems.includes(vehicle.id)}
-                      onCheckedChange={() => toggleItem(vehicle.id)}
-                      aria-label={`Seleccionar ${vehicle.title}`}
-                    />
-                  </TableCell>
-                )}
-                <TableCell className="hidden sm:table-cell">
-                  <Image
-                    alt={vehicle.title || "Vehicle image"}
-                    className="aspect-square rounded-md object-cover"
-                    height="64"
-                    src={Object.values(vehicle.gallery || {})[0] || 'https://placehold.co/64x64.png'}
-                    width="64"
-                    data-ai-hint="car"
-                  />
-                </TableCell>
-                <TableCell className="font-medium">{vehicle.title}</TableCell>
-                <TableCell>
-                  <Badge variant={getStatusVariant(vehicle.status || "") as any}>{getStatusLabel(vehicle.status || "")}</Badge>
-                </TableCell>
-                <TableCell className="hidden md:table-cell">{priceString}</TableCell>
-                <TableCell className="hidden md:table-cell font-mono">{formatCurrency(totalPrice, country?.currencySymbol)}</TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {vehicle.createdAt?.seconds ? new Date(vehicle.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
-                </TableCell>
-                <TableCell>
-                  <AlertDialog>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button id={`vehicle-actions-button-${vehicle.id}`} aria-haspopup="true" size="icon" variant="ghost">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Menú</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                        <DropdownMenuItem onSelect={() => { setSelectedVehicleDetails(vehicle); setIsDetailsOpen(true); }}>
-                          <Eye className="mr-2 h-4 w-4" />Detalles
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => handleEditVehicle(vehicle.id)}><Pencil className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
-                        <AlertDialogTrigger asChild>
-                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setVehicleToToggle(vehicle); }}>
-                            {vehicle.status === 'ACTIVE' ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle className="mr-2 h-4 w-4" />}
-                            {vehicle.status === 'ACTIVE' ? 'Desactivar' : 'Activar'}
-                          </DropdownMenuItem>
-                        </AlertDialogTrigger>
-                        <AlertDialogTrigger asChild>
-                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setVehicleToDelete(vehicle); }} className="text-destructive">
-                            <Trash2 className="mr-2 h-4 w-4" />Eliminar
-                          </DropdownMenuItem>
-                        </AlertDialogTrigger>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <AlertDialogContent>
-                      {vehicleToDelete && (
-                        <>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Esta acción no se puede deshacer. Esto eliminará permanentemente el anuncio para <span className="font-bold">{vehicleToDelete?.title}</span>.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel onClick={() => setVehicleToDelete(null)}>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleDeleteVehicle}>Continuar</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </>
-                      )}
-                      {vehicleToToggle && (
-                        <>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Confirmar Acción</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              ¿Estás seguro de que quieres {vehicleToToggle.status === 'ACTIVE' ? 'desactivar' : 'activar'} el anuncio <span className="font-bold">{vehicleToToggle?.title}</span>?
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel onClick={() => setVehicleToToggle(null)}>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleToggleActive}>Confirmar</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </>
-                      )}
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </TableCell>
-              </TableRow>
-            )
-          })
-        )}
-      </TableBody>
-    </Table>
-  );
-
   return (
     <div id="vehicles-page" className="space-y-8">
       <div id="vehicles-header" className="flex items-center justify-between">
@@ -511,28 +375,64 @@ export default function VehiclesPage() {
 
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-2">
-           <Accordion type="multiple" defaultValue={["drafts", "published"]} className="w-full">
-              <AccordionItem value="drafts">
-                 <AccordionTrigger className="text-lg font-semibold">Borradores Pendientes de Pago ({drafts.length})</AccordionTrigger>
-                 <AccordionContent>
-                    <Card>
-                       <CardContent className="p-0">
-                           {loading ? <Skeleton className="h-40 w-full" /> : <VehicleTable vehicleList={drafts} />}
-                       </CardContent>
-                    </Card>
-                 </AccordionContent>
-              </AccordionItem>
-              <AccordionItem value="published">
-                 <AccordionTrigger className="text-lg font-semibold">Anuncios Publicados ({published.length})</AccordionTrigger>
-                 <AccordionContent>
-                     <Card>
-                       <CardContent className="p-0">
-                           {loading ? <Skeleton className="h-40 w-full" /> : <VehicleTable vehicleList={published} />}
-                       </CardContent>
-                    </Card>
-                 </AccordionContent>
-              </AccordionItem>
-           </Accordion>
+           <Tabs defaultValue="drafts" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="drafts">Borradores ({drafts.length})</TabsTrigger>
+                    <TabsTrigger value="published">Publicados ({published.length})</TabsTrigger>
+                </TabsList>
+                <TabsContent value="drafts" className="space-y-4">
+                     {loading ? (
+                        Array.from({length: 2}).map((_,i) => <Skeleton key={i} className="h-48 w-full" />)
+                     ) : drafts.length === 0 ? (
+                        <Card className="flex items-center justify-center h-48">
+                            <p className="text-muted-foreground">No tienes borradores pendientes.</p>
+                        </Card>
+                     ) : drafts.map(vehicle => (
+                         <VehicleCard 
+                           key={vehicle.id}
+                           vehicle={vehicle}
+                           country={vehicle.countryId ? countriesMap.get(vehicle.countryId) : undefined}
+                           brandName={vehicle.brandId ? brandsMap.get(vehicle.brandId) : undefined}
+                           modelName={vehicle.modelId ? modelsMap.get(vehicle.modelId) : undefined}
+                           vehicleTypeName={vehicle.vehicleTypeId ? vehicleTypesMap.get(vehicle.vehicleTypeId) : undefined}
+                           plan={vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : undefined}
+                           tags={vehicle.specialTagIds?.map(id => specialTagsMap.get(id)).filter(Boolean) as SpecialTag[]}
+                           onToggleSelection={toggleItem}
+                           isSelected={cartItems.includes(vehicle.id)}
+                           onEdit={handleEditVehicle}
+                           onDelete={(v) => setVehicleToDelete(v)}
+                           onToggleActive={(v) => setVehicleToToggle(v)}
+                           onViewDetails={(v) => { setSelectedVehicleDetails(v); setIsDetailsOpen(true); }}
+                         />
+                     ))}
+                </TabsContent>
+                 <TabsContent value="published" className="space-y-4">
+                      {loading ? (
+                        Array.from({length: 2}).map((_,i) => <Skeleton key={i} className="h-48 w-full" />)
+                     ) : published.length === 0 ? (
+                        <Card className="flex items-center justify-center h-48">
+                            <p className="text-muted-foreground">No tienes anuncios publicados.</p>
+                        </Card>
+                     ) : published.map(vehicle => (
+                         <VehicleCard 
+                           key={vehicle.id}
+                           vehicle={vehicle}
+                           country={vehicle.countryId ? countriesMap.get(vehicle.countryId) : undefined}
+                           brandName={vehicle.brandId ? brandsMap.get(vehicle.brandId) : undefined}
+                           modelName={vehicle.modelId ? modelsMap.get(vehicle.modelId) : undefined}
+                           vehicleTypeName={vehicle.vehicleTypeId ? vehicleTypesMap.get(vehicle.vehicleTypeId) : undefined}
+                           plan={vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : undefined}
+                           tags={vehicle.specialTagIds?.map(id => specialTagsMap.get(id)).filter(Boolean) as SpecialTag[]}
+                           onToggleSelection={toggleItem}
+                           isSelected={cartItems.includes(vehicle.id)}
+                           onEdit={handleEditVehicle}
+                           onDelete={(v) => setVehicleToDelete(v)}
+                           onToggleActive={(v) => setVehicleToToggle(v)}
+                           onViewDetails={(v) => { setSelectedVehicleDetails(v); setIsDetailsOpen(true); }}
+                         />
+                     ))}
+                </TabsContent>
+           </Tabs>
         </div>
         
         <div className="lg:col-span-1 lg:sticky top-24">
@@ -656,7 +556,7 @@ export default function VehiclesPage() {
                                 {selectedVehicleDetails.geolocation && selectedVehicleDetails.showGeolocation && (
                                     <div className="flex gap-2 pt-4">
                                         <Button size="sm" variant="outline" asChild><a href={`https://www.google.com/maps/search/?api=1&query=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.geolocation.longitude}`} target="_blank" rel="noopener noreferrer">Google Maps</a></Button>
-                                        <Button size="sm" variant="outline" asChild><a href={`https://waze.com/ul?ll=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.geolocation.longitude}&navigate=yes`} target="_blank" rel="noopener noreferrer">Waze</a></Button>
+                                        <Button size="sm" variant="outline" asChild><a href={`https://waze.com/ul?ll=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.longitude}&navigate=yes`} target="_blank" rel="noopener noreferrer">Waze</a></Button>
                                     </div>
                                 )}
                             </CardContent>
@@ -710,8 +610,34 @@ export default function VehiclesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+       <AlertDialog open={!!vehicleToDelete}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Esta acción no se puede deshacer. Esto eliminará permanentemente el anuncio para <span className="font-bold">{vehicleToDelete?.title}</span>.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setVehicleToDelete(null)}>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteVehicle}>Continuar</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+        <AlertDialog open={!!vehicleToToggle}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Confirmar Acción</AlertDialogTitle>
+                <AlertDialogDescription>
+                    ¿Estás seguro de que quieres {vehicleToToggle?.status === 'ACTIVE' ? 'desactivar' : 'activar'} el anuncio <span className="font-bold">{vehicleToToggle?.title}</span>?
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setVehicleToToggle(null)}>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleToggleActive}>Confirmar</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     </div>
   );
 }
-
-    

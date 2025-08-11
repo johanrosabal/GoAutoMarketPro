@@ -1,0 +1,187 @@
+
+"use client";
+
+import Image from "next/image";
+import type { Country, NewVehicleListing, SubscriptionPlan, SpecialTag } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
+import { MoreHorizontal, Pencil, Trash2, Eye, CheckCircle, Ban } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { AnimatedBadge } from "@/components/ui/animated-badge";
+
+
+interface VehicleCardProps {
+    vehicle: Partial<NewVehicleListing> & { id: string };
+    country?: Country;
+    brandName?: string;
+    modelName?: string;
+    vehicleTypeName?: string;
+    plan?: SubscriptionPlan;
+    tags?: SpecialTag[];
+    isSelected: boolean;
+    onToggleSelection: (id: string) => void;
+    onEdit: (id: string) => void;
+    onDelete: (vehicle: Partial<NewVehicleListing> & { id: string }) => void;
+    onToggleActive: (vehicle: Partial<NewVehicleListing> & { id: string }) => void;
+    onViewDetails: (vehicle: Partial<NewVehicleListing> & { id: string }) => void;
+}
+
+const formatCurrency = (amount: number, currencySymbol = '$') => {
+    return `${currencySymbol}${new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount)}`;
+};
+
+const getStatusVariant = (status: string) => {
+    switch (status) {
+        case "ACTIVE": return "default";
+        case "DRAFT": return "secondary";
+        case "PENDING_PAYMENT": return "destructive";
+        case "INACTIVE": return "outline";
+        case "SOLD": return "outline";
+        default: return "outline";
+    }
+}
+
+const getStatusLabel = (status: string) => {
+    switch (status) {
+        case "ACTIVE": return "Activo";
+        case "DRAFT": return "Borrador";
+        case "PENDING_PAYMENT": return "Pendiente de Pago";
+        case "INACTIVE": return "Inactivo";
+        case "SOLD": return "Vendido";
+        default: return "Desconocido";
+    }
+};
+
+export function VehicleCard({
+    vehicle,
+    country,
+    brandName,
+    modelName,
+    vehicleTypeName,
+    plan,
+    tags,
+    isSelected,
+    onToggleSelection,
+    onEdit,
+    onDelete,
+    onToggleActive,
+    onViewDetails,
+}: VehicleCardProps) {
+    
+    const isSelectable = vehicle.status === 'DRAFT' || vehicle.status === 'PENDING_PAYMENT';
+    const currencySymbol = country?.currencySymbol || '$';
+
+    const planPrice = plan ? Number(String(plan.price).replace(/,/g, '')) : 0;
+    const tagsPrice = tags?.reduce((total, tag) => total + (tag ? Number(String(tag.price).replace(/,/g, '')) : 0), 0) || 0;
+    const totalPrice = planPrice + tagsPrice;
+
+    return (
+        <Card className="overflow-hidden">
+            <CardContent className="p-4 flex flex-col md:flex-row gap-4">
+                <div className="flex-shrink-0 flex items-center gap-4">
+                    {isSelectable && (
+                        <div className="flex flex-col items-center justify-center h-full">
+                           <Checkbox
+                                checked={isSelected}
+                                onCheckedChange={() => onToggleSelection(vehicle.id)}
+                                aria-label={`Seleccionar ${vehicle.title}`}
+                                className="h-6 w-6"
+                            />
+                            <label className="text-xs mt-1">Pagar</label>
+                        </div>
+                    )}
+                    <Image
+                        src={Object.values(vehicle.gallery || {})[0] || 'https://placehold.co/400x300.png'}
+                        alt={vehicle.title || "Vehicle image"}
+                        width={200}
+                        height={150}
+                        className="rounded-md object-cover w-full md:w-48 h-32 md:h-auto"
+                        data-ai-hint="car"
+                    />
+                </div>
+                <div className="flex-grow">
+                    <div className="flex justify-between items-start">
+                         <div>
+                            <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
+                                {vehicleTypeName} &bull; {brandName} &bull; {modelName} &bull; {vehicle.year}
+                            </p>
+                            <h3 className="font-bold text-lg">{vehicle.title}</h3>
+                         </div>
+                         <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button size="icon" variant="ghost"><MoreHorizontal /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                                <DropdownMenuItem onSelect={() => onViewDetails(vehicle)}><Eye className="mr-2 h-4 w-4" />Detalles</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => onEdit(vehicle.id)}><Pencil className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
+                                <AlertDialogTrigger asChild>
+                                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onToggleActive(vehicle); }}>
+                                        {vehicle.status === 'ACTIVE' ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                                        {vehicle.status === 'ACTIVE' ? 'Desactivar' : 'Activar'}
+                                    </DropdownMenuItem>
+                                </AlertDialogTrigger>
+                                <AlertDialogTrigger asChild>
+                                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onDelete(vehicle); }} className="text-destructive">
+                                        <Trash2 className="mr-2 h-4 w-4" />Eliminar
+                                    </DropdownMenuItem>
+                                </AlertDialogTrigger>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+
+                    <p className="text-xl font-bold text-primary mt-1">{formatCurrency(vehicle.price || 0, currencySymbol)}</p>
+                    
+                    <Separator className="my-3"/>
+                    
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                             <p className="font-semibold">Detalle del Anuncio</p>
+                             <div className="text-muted-foreground space-y-1 mt-1">
+                                 <p className="flex justify-between"><span>Precio de Plan:</span> <span className="font-mono">{formatCurrency(planPrice, currencySymbol)}</span></p>
+                                 {tags?.map(tag => (
+                                     <p key={tag.id} className="flex justify-between"><span>({tag.name}):</span> <span className="font-mono">{formatCurrency(tag.price, currencySymbol)}</span></p>
+                                 ))}
+                             </div>
+                        </div>
+                         <div>
+                             <p className="font-semibold">Total a Pagar</p>
+                             <p className="text-lg font-bold font-mono text-right">{formatCurrency(totalPrice, currencySymbol)}</p>
+                         </div>
+                    </div>
+                </div>
+            </CardContent>
+            <div className="bg-muted/50 px-4 py-2 border-t flex justify-between items-center text-xs">
+                 <div className="flex items-center gap-2">
+                    <Badge variant={getStatusVariant(vehicle.status || "")}>{getStatusLabel(vehicle.status || "")}</Badge>
+                    <p>ID: <span className="font-mono">{vehicle.id.substring(0, 8).toUpperCase()}</span></p>
+                 </div>
+                 <div className="flex items-center gap-4">
+                     {tags?.map(tag => (
+                        <AnimatedBadge
+                            key={tag.id}
+                            baseText={tag.name}
+                            animatedMessages={tag.animatedMessages}
+                            bgColor={tag.bgColor}
+                            textColor={tag.textColor}
+                        />
+                     ))}
+                      <p className="font-semibold">Plan: <span className="text-primary">{plan?.name || "N/A"}</span></p>
+                 </div>
+            </div>
+        </Card>
+    )
+}
