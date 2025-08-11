@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
   Accordion,
   AccordionContent,
@@ -62,13 +62,12 @@ export function MobileSidebar({ userRole }: MobileSidebarProps) {
           <Menu className="h-6 w-6" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-full max-w-xs p-4">
+      <SheetContent side="left" className="w-full max-w-xs p-0">
         <div className="flex flex-col h-full">
-            <div className="flex justify-between items-center pb-4 border-b">
-                 <h2 className="text-lg font-semibold">Menú</h2>
-                 <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)}><X/></Button>
-            </div>
-          <nav className="flex-grow mt-4 overflow-y-auto">
+            <SheetHeader className="p-4 border-b">
+                <SheetTitle className="text-lg font-semibold">Menú</SheetTitle>
+            </SheetHeader>
+          <nav className="flex-grow p-4 overflow-y-auto">
             {renderNavLinks(filteredMainNavItems)}
             {canSeeAdminMenus && (
               <Accordion type="multiple" className="w-full mt-4">
