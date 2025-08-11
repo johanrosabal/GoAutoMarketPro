@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Step1BasicInfo } from "./step-1-basic-info";
@@ -13,6 +13,8 @@ import { Step5Location } from "./step-5-location";
 import { Step6Upgrades } from "./step-6-upgrades";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 
 const steps = [
     { id: 1, title: "Información Básica", description: "Completa los detalles principales de tu vehículo.", component: Step1BasicInfo },
@@ -24,7 +26,7 @@ const steps = [
 ];
 
 function WizardContainerInternal() {
-    const { currentStep, setShowAutocomplete, isEditing, goToStep, isLoading } = useVehicleWizard();
+    const { currentStep, setShowAutocomplete, isEditing, goToStep, isLoading, cancelEditing } = useVehicleWizard();
     const searchParams = useSearchParams();
 
     React.useEffect(() => {
@@ -71,8 +73,18 @@ function WizardContainerInternal() {
 
     return (
         <div className="max-w-7xl mx-auto">
-            <h1 className="text-3xl font-bold font-headline mb-2">{title}</h1>
-            <p className="text-muted-foreground mb-8">Sigue los pasos para crear tu anuncio.</p>
+            <div className="flex justify-between items-start mb-2">
+                <div>
+                    <h1 className="text-3xl font-bold font-headline">{title}</h1>
+                    <p className="text-muted-foreground mt-2 mb-8">Sigue los pasos para crear tu anuncio.</p>
+                </div>
+                {isEditing && (
+                    <Button variant="outline" onClick={cancelEditing}>
+                        <ArrowLeft className="mr-2 h-4 w-4" />
+                        Cancelar y Volver a la Lista
+                    </Button>
+                )}
+            </div>
 
             {isLoading ? <WizardSkeleton/> : (
                  <div className="flex gap-8 items-start">

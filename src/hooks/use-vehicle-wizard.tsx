@@ -24,6 +24,7 @@ interface VehicleWizardContextType {
     updateListing: (data: Partial<NewVehicleListing>) => void;
     saveListing: (finalData: Partial<NewVehicleListing>) => Promise<void>;
     resetWizard: () => void;
+    cancelEditing: () => void;
 }
 
 const VehicleWizardContext = createContext<VehicleWizardContextType | undefined>(undefined);
@@ -182,8 +183,13 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
     };
 
+    const cancelEditing = () => {
+        resetWizard();
+        router.push('/dashboard/vehicles');
+    }
+
     return (
-        <VehicleWizardContext.Provider value={{ currentStep, listing, showAutocomplete, isSaving, isEditing, isLoading, setShowAutocomplete, nextStep, prevStep, goToStep, updateListing, saveListing, resetWizard }}>
+        <VehicleWizardContext.Provider value={{ currentStep, listing, showAutocomplete, isSaving, isEditing, isLoading, setShowAutocomplete, nextStep, prevStep, goToStep, updateListing, saveListing, resetWizard, cancelEditing }}>
             {children}
         </VehicleWizardContext.Provider>
     );
