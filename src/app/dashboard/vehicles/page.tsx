@@ -66,7 +66,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location, Brand, Model, VehicleType, VehicleCondition, GalleryView } from "@/lib/types";
+import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location, Brand, Model, VehicleType, VehicleCondition, GalleryView, SpecialTag } from "@/lib/types";
 import { deleteObject, ref } from "firebase/storage";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -97,6 +97,7 @@ export default function VehiclesPage() {
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [vehicleConditions, setVehicleConditions] = useState<VehicleCondition[]>([]);
   const [galleryViews, setGalleryViews] = useState<GalleryView[]>([]);
+  const [specialTags, setSpecialTags] = useState<SpecialTag[]>([]);
   
   const [loading, setLoading] = useState(true);
 
@@ -130,6 +131,7 @@ export default function VehiclesPage() {
         { name: "vehicleTypes", setter: setVehicleTypes },
         { name: "vehicleConditions", setter: setVehicleConditions },
         { name: "galleryViews", setter: setGalleryViews },
+        { name: "specialTags", setter: setSpecialTags },
     ];
 
     const unsubs = collectionsToLoad.map(({ name, setter, queryFn }) => {
@@ -169,6 +171,8 @@ export default function VehiclesPage() {
   
   const additionalFeaturesGroupsMap = useMemo(() => new Map(additionalFeatures.map(f => [f.id, f])), [additionalFeatures]);
   const featureCategoriesMap = useMemo(() => new Map(featureCategories.map(fc => [fc.id, fc.name])), [featureCategories]);
+  const specialTagsMap = useMemo(() => new Map(specialTags.map(tag => [tag.id, tag])), [specialTags]);
+
 
   const groupedAdditionalFeatures = useMemo(() => {
     if (!selectedVehicleDetails?.additionalFeatureIds) return new Map<string, string[]>();
@@ -320,6 +324,13 @@ export default function VehiclesPage() {
       maximumFractionDigits: 2,
     }).format(num);
   };
+  
+  const formatCurrency = (amount: number, currencySymbol = '$') => {
+    return `${currencySymbol}${new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount)}`;
+  };
 
 
   return (
@@ -363,7 +374,7 @@ export default function VehiclesPage() {
                 <TableHead>Título</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead className="hidden md:table-cell">Precio</TableHead>
-                <TableHead className="hidden md:table-cell">Plan</TableHead>
+                <TableHead className="hidden md:table-cell">Monto Total</TableHead>
                 <TableHead className="hidden md:table-cell">
                   Creado en
                 </TableHead>
@@ -383,7 +394,7 @@ export default function VehiclesPage() {
                          <TableCell><Skeleton className="h-5 w-48" /></TableCell>
                          <TableCell><Skeleton className="h-6 w-24 rounded-full" /></TableCell>
                          <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-24" /></TableCell>
-                         <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-20" /></TableCell>
+                         <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-24" /></TableCell>
                          <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-28" /></TableCell>
                          <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                     </TableRow>
@@ -398,7 +409,13 @@ export default function VehiclesPage() {
                 vehicles.map(vehicle => {
                   const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
                   const priceString = `${country?.currencySymbol || '$'}${parseAndFormatPrice(vehicle.price)}`;
-                  const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId)?.name : 'N/A';
+                  const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
+                  const planPrice = plan?.price || 0;
+                  const tagsPrice = vehicle.specialTagIds?.reduce((total, tagId) => {
+                      return total + (specialTagsMap.get(tagId)?.price || 0);
+                  }, 0) || 0;
+                  const totalPrice = planPrice + tagsPrice;
+
                   const isSelectable = vehicle.status === 'DRAFT';
 
                   return (
@@ -427,7 +444,7 @@ export default function VehiclesPage() {
                     <Badge variant={getStatusVariant(vehicle.status || "") as any}>{getStatusLabel(vehicle.status || "")}</Badge>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{priceString}</TableCell>
-                  <TableCell className="hidden md:table-cell">{plan}</TableCell>
+                  <TableCell className="hidden md:table-cell font-mono">{formatCurrency(totalPrice, country?.currencySymbol)}</TableCell>
                   <TableCell className="hidden md:table-cell">
                     {vehicle.createdAt?.seconds ? new Date(vehicle.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
                   </TableCell>
@@ -597,7 +614,7 @@ export default function VehiclesPage() {
                                 {selectedVehicleDetails.geolocation && selectedVehicleDetails.showGeolocation && (
                                     <div className="flex gap-2 pt-4">
                                         <Button size="sm" variant="outline" asChild><a href={`https://www.google.com/maps/search/?api=1&query=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.geolocation.longitude}`} target="_blank" rel="noopener noreferrer">Google Maps</a></Button>
-                                        <Button size="sm" variant="outline" asChild><a href={`https://waze.com/ul?ll=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.geolocation.longitude}&navigate=yes`} target="_blank" rel="noopener noreferrer">Waze</a></Button>
+                                        <Button size="sm" variant="outline" asChild><a href={`https://waze.com/ul?ll=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.longitude}&navigate=yes`} target="_blank" rel="noopener noreferrer">Waze</a></Button>
                                     </div>
                                 )}
                             </CardContent>
@@ -654,3 +671,5 @@ export default function VehiclesPage() {
     </div>
   );
 }
+
+    
