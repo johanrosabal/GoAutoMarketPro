@@ -14,7 +14,7 @@ import { Step6Upgrades } from "./step-6-upgrades";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 
 const steps = [
     { id: 1, title: "Información Básica", description: "Completa los detalles principales de tu vehículo.", component: Step1BasicInfo },
@@ -24,6 +24,39 @@ const steps = [
     { id: 5, title: "Información de Ubicación", description: "Especifica dónde se encuentra el vehículo.", component: Step5Location },
     { id: 6, title: "Plan y Mejoras", description: "Elige un plan de suscripción y etiquetas especiales.", component: Step6Upgrades },
 ];
+
+const HorizontalStepper = ({ currentStep, isEditing, goToStep }: { currentStep: number, isEditing: boolean, goToStep: (step: number) => void }) => (
+    <div className="flex items-center justify-between w-full px-4 md:hidden mb-8">
+        {steps.map((step, index) => (
+            <React.Fragment key={step.id}>
+                <div 
+                    className={cn(
+                        "flex flex-col items-center gap-2",
+                        isEditing && "cursor-pointer"
+                    )}
+                    onClick={() => goToStep(step.id)}
+                >
+                    <div
+                        className={cn(
+                            "flex items-center justify-center w-8 h-8 rounded-full font-bold transition-colors duration-300",
+                             currentStep > step.id ? 'bg-primary text-primary-foreground' : currentStep === step.id ? 'bg-primary text-primary-foreground ring-4 ring-primary/30' : 'bg-muted text-muted-foreground'
+                        )}
+                    >
+                        {currentStep > step.id ? <Check className="h-5 w-5" /> : step.id}
+                    </div>
+                    <p className="text-xs text-center">{step.title}</p>
+                </div>
+                {index < steps.length - 1 && (
+                    <div className={cn(
+                        "flex-1 h-0.5 mx-2",
+                        currentStep > step.id ? "bg-primary" : "bg-muted"
+                    )} />
+                )}
+            </React.Fragment>
+        ))}
+    </div>
+);
+
 
 function WizardContainerInternal() {
     const { currentStep, setShowAutocomplete, isEditing, goToStep, isLoading, cancelEditing } = useVehicleWizard();
@@ -44,8 +77,8 @@ function WizardContainerInternal() {
     const title = isEditing ? 'Editar Vehículo' : 'Publicar un Nuevo Vehículo';
     
     const WizardSkeleton = () => (
-        <div className="flex gap-8 items-start">
-            <div className="w-1/3 sticky top-24">
+        <div className="flex flex-col md:flex-row gap-8 items-start">
+            <div className="w-full md:w-1/3 md:sticky top-24">
                 <ol className="space-y-4">
                     {steps.map(step => (
                         <li key={step.id} className="flex items-center gap-4 p-2 rounded-md">
@@ -57,7 +90,7 @@ function WizardContainerInternal() {
                     ))}
                 </ol>
             </div>
-            <div className="w-2/3">
+            <div className="w-full md:w-2/3">
                 <Card>
                     <CardHeader>
                         <Skeleton className="h-7 w-1/2" />
@@ -87,29 +120,33 @@ function WizardContainerInternal() {
             </div>
 
             {isLoading ? <WizardSkeleton/> : (
-                 <div className="flex gap-8 items-start">
-                    <div className="w-1/3 sticky top-24">
-                    <ol className="space-y-4">
-                        {steps.map(step => (
-                            <li 
-                                key={step.id} 
-                                className={cn(
-                                    "flex items-center gap-4 p-2 rounded-md",
-                                    isEditing && "cursor-pointer hover:bg-muted"
-                                )}
-                                onClick={() => goToStep(step.id)}
-                            >
-                                <div className={`flex items-center justify-center w-8 h-8 rounded-full font-bold ${currentStep >= step.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-                                    {step.id}
-                                </div>
-                                <div>
-                                    <h3 className={`font-semibold ${currentStep >= step.id ? 'text-foreground' : 'text-muted-foreground'}`}>{step.title}</h3>
-                                </div>
-                            </li>
-                        ))}
-                    </ol>
+                 <div className="flex flex-col md:flex-row gap-8 items-start">
+                    {/* Horizontal Stepper for Mobile */}
+                    <HorizontalStepper currentStep={currentStep} isEditing={isEditing} goToStep={goToStep} />
+
+                    {/* Vertical Stepper for Desktop */}
+                    <div className="w-1/3 sticky top-24 hidden md:block">
+                        <ol className="space-y-4">
+                            {steps.map(step => (
+                                <li 
+                                    key={step.id} 
+                                    className={cn(
+                                        "flex items-center gap-4 p-2 rounded-md",
+                                        isEditing && "cursor-pointer hover:bg-muted"
+                                    )}
+                                    onClick={() => goToStep(step.id)}
+                                >
+                                    <div className={`flex items-center justify-center w-8 h-8 rounded-full font-bold ${currentStep >= step.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                                        {currentStep > step.id ? <Check/> : step.id}
+                                    </div>
+                                    <div>
+                                        <h3 className={`font-semibold ${currentStep >= step.id ? 'text-foreground' : 'text-muted-foreground'}`}>{step.title}</h3>
+                                    </div>
+                                </li>
+                            ))}
+                        </ol>
                     </div>
-                    <div className="w-2/3">
+                    <div className="w-full md:w-2/3">
                         <Card>
                             <CardHeader>
                                 <CardTitle>{activeStepConfig?.title || `Paso ${currentStep}`}</CardTitle>
