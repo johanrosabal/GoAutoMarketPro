@@ -153,13 +153,13 @@ export function VehicleCard({
                                     <DropdownMenuItem onSelect={() => onViewDetails(vehicle)}><Eye className="mr-2 h-4 w-4" />Detalles</DropdownMenuItem>
                                     <DropdownMenuItem onSelect={() => onEdit(vehicle.id)}><Pencil className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
                                     <AlertDialogTrigger asChild>
-                                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onToggleActive(vehicle); }}>
+                                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); }}>
                                             {vehicle.status === 'ACTIVE' ? <Ban className="mr-2 h-4 w-4" /> : <CheckCircle className="mr-2 h-4 w-4" />}
                                             {vehicle.status === 'ACTIVE' ? 'Desactivar' : 'Activar'}
                                         </DropdownMenuItem>
                                     </AlertDialogTrigger>
                                     <AlertDialogTrigger asChild>
-                                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onDelete(vehicle) }} className="text-destructive">
+                                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); }} className="text-destructive">
                                             <Trash2 className="mr-2 h-4 w-4" />Eliminar
                                         </DropdownMenuItem>
                                     </AlertDialogTrigger>
@@ -190,14 +190,14 @@ export function VehicleCard({
                     </div>
                 </div>
             </CardContent>
-            <div className="bg-muted/50 px-4 py-2 border-t flex justify-between items-center text-xs">
-                <div className="flex items-center gap-2">
+            <div className="bg-muted/50 px-4 py-2 border-t flex flex-col sm:flex-row sm:justify-between sm:items-center text-xs gap-2">
+                <div className="flex items-center gap-2 self-start sm:self-center">
                     <Badge variant={getStatusVariant(vehicle.status || "")}>{getStatusLabel(vehicle.status || "")}</Badge>
                     <p>ID: <span className="font-mono">{vehicle.id.substring(0, 8).toUpperCase()}</span></p>
                     <Separator orientation="vertical" className="h-4"/>
                     <p className="font-semibold text-primary">{plan?.name || "N/A"}</p>
                 </div>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 self-end sm:self-center">
                     {tags?.map(tag => (
                     <AnimatedBadge
                         key={tag.id}
