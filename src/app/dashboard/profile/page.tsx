@@ -42,6 +42,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Combobox } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import type { Country } from "@/lib/types";
 
 interface Location {
@@ -67,6 +68,7 @@ const profileFormSchema = z.object({
   phoneNumbers: z.array(phoneSchema).optional(),
   countryId: z.string().optional(),
   locationIds: z.array(z.string()).optional(),
+  locationDetails: z.string().optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -83,6 +85,7 @@ interface UserProfile {
   phoneNumbers?: PhoneNumber[];
   countryId?: string;
   locationIds?: string[];
+  locationDetails?: string;
 }
 
 export default function ProfilePage() {
@@ -110,6 +113,7 @@ export default function ProfilePage() {
       phoneNumbers: [],
       countryId: "",
       locationIds: [],
+      locationDetails: "",
     },
   });
 
@@ -144,6 +148,7 @@ export default function ProfilePage() {
             phoneNumbers: fullProfile.phoneNumbers || [],
             countryId: fullProfile.countryId || "",
             locationIds: fullProfile.locationIds || [],
+            locationDetails: fullProfile.locationDetails || "",
           });
           if(fullProfile.photoURL) {
             setImagePreviewUrl(fullProfile.photoURL);
@@ -276,6 +281,7 @@ export default function ProfilePage() {
         uid: userProfile.uid,
         countryId: data.countryId,
         locationIds: data.locationIds,
+        locationDetails: data.locationDetails,
       };
 
       await setDoc(userDocRef, updatedProfileData, { merge: true });
@@ -303,6 +309,7 @@ export default function ProfilePage() {
             phoneNumbers: userProfile.phoneNumbers || [],
             countryId: userProfile.countryId || "",
             locationIds: userProfile.locationIds || [],
+            locationDetails: userProfile.locationDetails || "",
         });
         setImagePreviewUrl(userProfile.photoURL || null);
     }
@@ -582,6 +589,19 @@ export default function ProfilePage() {
                                     )}
                                 />
                                 {loadingLocations ? <Skeleton className="h-10 w-full" /> : renderLocationSelectors()}
+                                <FormField
+                                    control={form.control}
+                                    name="locationDetails"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Más Detalles de Ubicación (Opcional)</FormLabel>
+                                            <FormControl>
+                                                <Textarea {...field} placeholder="Proporciona señas, puntos de referencia, etc." />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
                             </div>
                         </CardContent>
                       </Card>
@@ -634,18 +654,26 @@ export default function ProfilePage() {
                                     <CardDescription>Tu ubicación registrada.</CardDescription>
                                 </CardHeader>
                                 <CardContent>
-                                    {userProfile.locationIds && userProfile.locationIds.length > 0 ? (
-                                        <div className="space-y-2">
+                                    {(userProfile.locationIds && userProfile.locationIds.length > 0) || userProfile.locationDetails ? (
+                                        <div className="space-y-2 text-sm">
+                                            <div className="grid grid-cols-2 gap-x-2 gap-y-1">
                                             {(userProfile.locationIds || []).map(id => {
                                                 const location = locationsMap.get(id);
                                                 if (!location) return null;
                                                 return (
-                                                    <div key={id} className="grid grid-cols-2 gap-x-2 text-sm">
+                                                    <React.Fragment key={id}>
                                                         <p className="font-medium text-muted-foreground">{location.levelName}:</p>
                                                         <p>{location.name}</p>
-                                                    </div>
+                                                    </React.Fragment>
                                                 );
                                             })}
+                                            </div>
+                                            {userProfile.locationDetails && (
+                                                <div className="pt-2">
+                                                    <p className="font-medium text-muted-foreground">Detalles Adicionales:</p>
+                                                    <p className="text-muted-foreground">{userProfile.locationDetails}</p>
+                                                </div>
+                                            )}
                                         </div>
                                     ) : (
                                          <p className="text-sm text-muted-foreground">No has establecido una ubicación.</p>
@@ -686,3 +714,4 @@ export default function ProfilePage() {
   );
 }
 
+    
