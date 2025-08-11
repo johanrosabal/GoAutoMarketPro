@@ -440,7 +440,7 @@ export default function VehiclesPage() {
            </Tabs>
         </div>
         
-        <div className="w-full lg:w-80 lg:sticky top-24 flex-shrink-0">
+        <div className="w-full lg:w-96 lg:sticky top-24 flex-shrink-0">
             {cartItems.length > 0 && (
                 <Card className="bg-secondary">
                     <CardHeader>
@@ -646,3 +646,5 @@ export default function VehiclesPage() {
     </div>
   );
 }
+
+    
