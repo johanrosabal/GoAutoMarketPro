@@ -176,7 +176,7 @@ export default function VehiclesPage() {
 
     selectedVehicleDetails.additionalFeatureIds.forEach(id => {
         const [groupId, optionValue] = id.split('::');
-        const group = additionalFeaturesGroupsMap.get(groupId);
+        const group = additionalFeatures.find(f => f.id === groupId);
         if (group) {
             const categoryName = featureCategoriesMap.get(group.categoryId) || 'Otras Características';
             if (!grouped.has(categoryName)) {
@@ -187,7 +187,7 @@ export default function VehiclesPage() {
     });
 
     return grouped;
-}, [selectedVehicleDetails, additionalFeaturesGroupsMap, featureCategoriesMap]);
+}, [selectedVehicleDetails, additionalFeatures, featureCategoriesMap]);
 
 
   const locationsMap = useMemo(() => new Map(locations.map(l => [l.id, l.name])), [locations]);
@@ -505,7 +505,7 @@ export default function VehiclesPage() {
       </Card>
 
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="sm:max-w-4xl p-0">
+        <DialogContent className="sm:max-w-3xl p-0">
           <DialogHeader className="p-6 pb-0">
             <DialogTitle className="text-2xl font-bold font-headline">{selectedVehicleDetails?.title}</DialogTitle>
             <DialogDescription>
@@ -583,16 +583,21 @@ export default function VehiclesPage() {
                         </Card>
                          <Card>
                             <CardHeader><CardTitle className="flex items-center gap-2"><Wrench/> Características Generales</CardTitle></CardHeader>
-                            <CardContent className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                                {selectedVehicleDetails.generalFeatures && Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value]) => {
+                            <CardContent className="space-y-2">
+                                {selectedVehicleDetails.generalFeatures && Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value], index) => {
                                     const feature = vehicleFeaturesMap.get(key);
                                     if (!feature || value === false || !value) return null;
                                     return (
-                                        <div key={key} className="flex items-center gap-2 truncate">
-                                            {feature.icon && React.createElement(feature.icon as any, {className: "h-4 w-4 text-primary"})}
-                                            <span className="font-medium truncate">{feature.name}:</span>
-                                            <span className="text-muted-foreground truncate">{String(value)}</span>
-                                        </div>
+                                        <React.Fragment key={key}>
+                                            <div className="flex items-center justify-between text-sm">
+                                                <div className="flex items-center gap-2">
+                                                    {feature.icon && React.createElement(feature.icon as any, {className: "h-4 w-4 text-muted-foreground"})}
+                                                    <span className="font-medium truncate">{feature.name}</span>
+                                                </div>
+                                                <span className="text-muted-foreground truncate">{String(value)}</span>
+                                            </div>
+                                            {index < Object.keys(selectedVehicleDetails.generalFeatures || {}).length - 1 && <Separator />}
+                                        </React.Fragment>
                                     )
                                 })}
                             </CardContent>
@@ -625,4 +630,3 @@ export default function VehiclesPage() {
     </div>
   );
 }
-
