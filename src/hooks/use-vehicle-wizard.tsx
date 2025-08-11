@@ -86,6 +86,7 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
         } else {
             setIsEditing(false);
             setListing(initialState);
+            setCurrentStep(1); // Reset to first step for new vehicle
         }
     }, [searchParams, router, toast]);
 
