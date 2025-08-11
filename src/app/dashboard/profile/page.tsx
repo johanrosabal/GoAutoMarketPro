@@ -38,7 +38,7 @@ import { auth, db, storage } from "@/lib/firebase";
 import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
 import { doc, getDoc, setDoc, collection, onSnapshot, query, where } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { Camera, Edit, User, Mail, Shield, PlusCircle, Trash2, Smartphone, Star, MessageSquare, MapPin } from "lucide-react";
+import { Camera, Edit, User, Mail, Shield, PlusCircle, Trash2, Smartphone, Star, MessageSquare, MapPin, LocateFixed } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Combobox } from "@/components/ui/combobox";
@@ -70,6 +70,10 @@ const profileFormSchema = z.object({
   countryId: z.string().optional(),
   locationIds: z.array(z.string()).optional(),
   locationDetails: z.string().optional(),
+  geolocation: z.object({
+    latitude: z.number(),
+    longitude: z.number(),
+  }).optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -87,6 +91,7 @@ interface UserProfile {
   countryId?: string;
   locationIds?: string[];
   locationDetails?: string;
+  geolocation?: { latitude: number; longitude: number };
 }
 
 export default function ProfilePage() {
@@ -103,6 +108,7 @@ export default function ProfilePage() {
   const [countries, setCountries] = useState<Country[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [loadingLocations, setLoadingLocations] = useState(false);
+  const [isFetchingLocation, setIsFetchingLocation] = useState(false);
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -115,6 +121,7 @@ export default function ProfilePage() {
       countryId: "",
       locationIds: [],
       locationDetails: "",
+      geolocation: undefined,
     },
   });
 
@@ -125,6 +132,7 @@ export default function ProfilePage() {
   
   const selectedCountryId = form.watch("countryId");
   const selectedLocationIds = form.watch("locationIds");
+  const capturedGeolocation = form.watch("geolocation");
 
   // Fetch initial data
   useEffect(() => {
@@ -150,6 +158,7 @@ export default function ProfilePage() {
             countryId: fullProfile.countryId || "",
             locationIds: fullProfile.locationIds || [],
             locationDetails: fullProfile.locationDetails || "",
+            geolocation: fullProfile.geolocation,
           });
           if(fullProfile.photoURL) {
             setImagePreviewUrl(fullProfile.photoURL);
@@ -220,6 +229,27 @@ export default function ProfilePage() {
     }));
     form.setValue('phoneNumbers', updatedValues, { shouldDirty: true, shouldValidate: true });
   }
+
+  const handleGetCurrentLocation = () => {
+    if (!navigator.geolocation) {
+        toast({ variant: "destructive", title: "Navegador no compatible", description: "Tu navegador no soporta la geolocalización." });
+        return;
+    }
+    setIsFetchingLocation(true);
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            const { latitude, longitude } = position.coords;
+            form.setValue('geolocation', { latitude, longitude }, { shouldDirty: true });
+            setIsFetchingLocation(false);
+            toast({ title: "Ubicación Obtenida", description: "Se han capturado tus coordenadas actuales." });
+        },
+        (error) => {
+            setIsFetchingLocation(false);
+            toast({ variant: "destructive", title: "Error de Ubicación", description: "No se pudo obtener tu ubicación. Asegúrate de haber concedido los permisos." });
+            console.error("Error getting location:", error);
+        }
+    );
+  };
   
   const renderLocationSelectors = () => {
     const selectors = [];
@@ -283,6 +313,7 @@ export default function ProfilePage() {
         countryId: data.countryId,
         locationIds: data.locationIds,
         locationDetails: data.locationDetails,
+        geolocation: data.geolocation,
       };
 
       await setDoc(userDocRef, updatedProfileData, { merge: true });
@@ -311,6 +342,7 @@ export default function ProfilePage() {
             countryId: userProfile.countryId || "",
             locationIds: userProfile.locationIds || [],
             locationDetails: userProfile.locationDetails || "",
+            geolocation: userProfile.geolocation,
         });
         setImagePreviewUrl(userProfile.photoURL || null);
     }
@@ -603,6 +635,12 @@ export default function ProfilePage() {
                                         </FormItem>
                                     )}
                                 />
+                                <div className="pt-2">
+                                  <Button type="button" variant="outline" onClick={handleGetCurrentLocation} disabled={isFetchingLocation}>
+                                    <LocateFixed className="mr-2 h-4 w-4"/> {isFetchingLocation ? 'Obteniendo...' : 'Obtener Ubicación Actual'}
+                                  </Button>
+                                  {capturedGeolocation && <p className="text-xs text-muted-foreground mt-2">Coordenadas capturadas: {capturedGeolocation.latitude.toFixed(4)}, {capturedGeolocation.longitude.toFixed(4)}</p>}
+                                </div>
                             </div>
                         </CardContent>
                       </Card>
@@ -656,28 +694,36 @@ export default function ProfilePage() {
                                 </CardHeader>
                                 <CardContent>
                                     {(userProfile.locationIds && userProfile.locationIds.length > 0) || userProfile.locationDetails ? (
-                                        <div className="space-y-2 text-sm">
-                                            <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-                                            {(userProfile.locationIds || []).map(id => {
-                                                const location = locationsMap.get(id);
-                                                if (!location) return null;
-                                                return (
-                                                    <React.Fragment key={id}>
-                                                        <p className="font-medium text-muted-foreground">{location.levelName}:</p>
-                                                        <p>{location.name}</p>
-                                                    </React.Fragment>
-                                                );
-                                            })}
+                                        <div className="space-y-4">
+                                            <div className="space-y-2 text-sm">
+                                                <div className="grid grid-cols-[100px,1fr] gap-x-2 gap-y-1">
+                                                {(userProfile.locationIds || []).map(id => {
+                                                    const location = locationsMap.get(id);
+                                                    if (!location) return null;
+                                                    return (
+                                                        <React.Fragment key={id}>
+                                                            <p className="font-medium text-muted-foreground">{location.levelName}:</p>
+                                                            <p>{location.name}</p>
+                                                        </React.Fragment>
+                                                    );
+                                                })}
+                                                </div>
                                             </div>
                                             {userProfile.locationDetails && (
                                                 <div className="pt-2">
                                                     <p className="font-medium text-muted-foreground">Detalles Adicionales:</p>
-                                                    <p className="text-muted-foreground">{userProfile.locationDetails}</p>
+                                                    <p className="text-sm text-muted-foreground">{userProfile.locationDetails}</p>
                                                 </div>
                                             )}
                                         </div>
                                     ) : (
                                          <p className="text-sm text-muted-foreground">No has establecido una ubicación.</p>
+                                    )}
+                                    {userProfile.geolocation && (
+                                        <div className="flex gap-2 pt-4">
+                                            <Button size="sm" variant="outline" asChild><a href={`https://www.google.com/maps/search/?api=1&query=${userProfile.geolocation.latitude},${userProfile.geolocation.longitude}`} target="_blank" rel="noopener noreferrer">Google Maps</a></Button>
+                                            <Button size="sm" variant="outline" asChild><a href={`https://waze.com/ul?ll=${userProfile.geolocation.latitude},${userProfile.geolocation.longitude}&navigate=yes`} target="_blank" rel="noopener noreferrer">Waze</a></Button>
+                                        </div>
                                     )}
                                 </CardContent>
                             </Card>

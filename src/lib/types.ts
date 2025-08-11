@@ -172,6 +172,7 @@ export interface NewVehicleListing {
     // Step 5
     locationIds: string[];
     locationDetails?: string;
+    geolocation?: { latitude: number; longitude: number };
 
     // Step 6
     subscriptionPlanId: string;

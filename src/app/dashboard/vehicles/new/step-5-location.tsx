@@ -16,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Country } from "@/lib/types";
 import { Textarea } from "@/components/ui/textarea";
+import { LocateFixed } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 
 interface Location {
@@ -29,6 +31,10 @@ interface Location {
 const locationSchema = z.object({
   locationIds: z.array(z.string()).min(1, "Debes seleccionar al menos la primera ubicación."),
   locationDetails: z.string().optional(),
+  geolocation: z.object({
+    latitude: z.number(),
+    longitude: z.number(),
+  }).optional(),
 });
 
 type LocationFormValues = z.infer<typeof locationSchema>;
@@ -38,12 +44,15 @@ export function Step5Location() {
     const [locations, setLocations] = useState<Location[]>([]);
     const [countries, setCountries] = useState<Country[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isFetchingLocation, setIsFetchingLocation] = useState(false);
+    const { toast } = useToast();
 
     const form = useForm<LocationFormValues>({
         resolver: zodResolver(locationSchema),
         defaultValues: {
             locationIds: listing.locationIds || [],
             locationDetails: listing.locationDetails || "",
+            geolocation: listing.geolocation,
         },
     });
 
@@ -51,8 +60,9 @@ export function Step5Location() {
         form.reset({
             locationIds: listing.locationIds || [],
             locationDetails: listing.locationDetails || "",
+            geolocation: listing.geolocation,
         });
-    }, [listing.locationIds, listing.locationDetails, form]);
+    }, [listing.locationIds, listing.locationDetails, listing.geolocation, form]);
 
 
     useEffect(() => {
@@ -107,6 +117,28 @@ export function Step5Location() {
     }, [countries, listing.countryId]);
 
     const selectedLocationIds = form.watch("locationIds");
+    const capturedGeolocation = form.watch("geolocation");
+
+    const handleGetCurrentLocation = () => {
+        if (!navigator.geolocation) {
+            toast({ variant: "destructive", title: "Navegador no compatible", description: "Tu navegador no soporta la geolocalización." });
+            return;
+        }
+        setIsFetchingLocation(true);
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const { latitude, longitude } = position.coords;
+                form.setValue('geolocation', { latitude, longitude }, { shouldDirty: true });
+                setIsFetchingLocation(false);
+                toast({ title: "Ubicación Obtenida", description: "Se han capturado las coordenadas del vehículo." });
+            },
+            (error) => {
+                setIsFetchingLocation(false);
+                toast({ variant: "destructive", title: "Error de Ubicación", description: "No se pudo obtener la ubicación. Asegúrate de haber concedido los permisos." });
+                console.error("Error getting location:", error);
+            }
+        );
+    };
 
     const renderLocationSelectors = () => {
         const selectors = [];
@@ -192,6 +224,14 @@ export function Step5Location() {
                             </FormItem>
                         )}
                     />
+                    <div className="pt-2">
+                        <Label>Ubicación Exacta (Opcional)</Label>
+                        <p className="text-sm text-muted-foreground pb-2">Captura las coordenadas GPS para mostrar el vehículo en un mapa.</p>
+                        <Button type="button" variant="outline" onClick={handleGetCurrentLocation} disabled={isFetchingLocation}>
+                            <LocateFixed className="mr-2 h-4 w-4"/> {isFetchingLocation ? 'Obteniendo...' : 'Obtener Ubicación Actual del Vehículo'}
+                        </Button>
+                        {capturedGeolocation && <p className="text-xs text-muted-foreground mt-2">Coordenadas capturadas: {capturedGeolocation.latitude.toFixed(4)}, {capturedGeolocation.longitude.toFixed(4)}</p>}
+                    </div>
                 </div>
                 <div className="flex justify-between pt-4">
                     <Button type="button" variant="outline" onClick={prevStep}>

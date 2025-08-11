@@ -66,7 +66,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location, Brand, Model, VehicleType, VehicleCondition, GalleryView, FeatureCategory } from "@/lib/types";
+import type { NewVehicleListing, Country, SubscriptionPlan, VehicleFeature, AdditionalFeature, Location, Brand, Model, VehicleType, VehicleCondition, GalleryView } from "@/lib/types";
 import { deleteObject, ref } from "firebase/storage";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -89,7 +89,7 @@ export default function VehiclesPage() {
   const [countries, setCountries] = useState<Country[]>([]);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
   const [vehicleFeatures, setVehicleFeatures] = useState<VehicleFeature[]>([]);
-  const [featureCategories, setFeatureCategories] = useState<FeatureCategory[]>([]);
+  const [featureCategories, setFeatureCategories] = useState<any[]>([]);
   const [additionalFeatures, setAdditionalFeatures] = useState<AdditionalFeature[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -183,7 +183,7 @@ export default function VehiclesPage() {
       const group = allFeatureGroups.find(g => g.id === groupId);
       if (!group) return;
 
-      const categoryId = group.categoryId;
+      const categoryId = (group as any).categoryId; // Assuming categoryId is part of the data
       const categoryName = featureCategoriesMap.get(categoryId) || 'Otras Características';
       
       if (!grouped.has(categoryName)) {
@@ -568,20 +568,22 @@ export default function VehiclesPage() {
                                  )}
                             </CardContent>
                         </Card>
-                        <Card>
+                         <Card>
                             <CardHeader><CardTitle className="flex items-center gap-2 text-base"><MapPin/> Ubicación</CardTitle></CardHeader>
                             <CardContent className="space-y-3 text-sm">
                                 <div className="space-y-2">
-                                    {selectedVehicleDetails.locationIds?.map(id => {
-                                        const location = locationsMap.get(id);
-                                        if (!location) return null;
-                                        return (
-                                            <div key={id} className="grid grid-cols-[auto,1fr] gap-x-2">
-                                                <p className="font-medium text-muted-foreground">{location.levelName}:</p>
-                                                <p>{location.name}</p>
-                                            </div>
-                                        )
-                                    })}
+                                    <div className="grid grid-cols-[100px,1fr] gap-x-2 gap-y-1">
+                                        {selectedVehicleDetails.locationIds?.map(id => {
+                                            const location = locationsMap.get(id);
+                                            if (!location) return null;
+                                            return (
+                                                <React.Fragment key={id}>
+                                                    <p className="font-medium text-muted-foreground">{location.levelName}:</p>
+                                                    <p>{location.name}</p>
+                                                </React.Fragment>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
                                 {selectedVehicleDetails.locationDetails && (
                                     <>
@@ -592,35 +594,38 @@ export default function VehiclesPage() {
                                         </div>
                                     </>
                                 )}
+                                {selectedVehicleDetails.geolocation && (
+                                    <div className="flex gap-2 pt-4">
+                                        <Button size="sm" variant="outline" asChild><a href={`https://www.google.com/maps/search/?api=1&query=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.geolocation.longitude}`} target="_blank" rel="noopener noreferrer">Google Maps</a></Button>
+                                        <Button size="sm" variant="outline" asChild><a href={`https://waze.com/ul?ll=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.geolocation.longitude}&navigate=yes`} target="_blank" rel="noopener noreferrer">Waze</a></Button>
+                                    </div>
+                                )}
                             </CardContent>
                         </Card>
                     </div>
 
-                    <Card>
+                    <Card className="lg:col-span-2">
                         <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Wrench/> Características Generales</CardTitle></CardHeader>
-                        <CardContent className="grid grid-cols-1 text-sm">
-                            {selectedVehicleDetails.generalFeatures && Object.keys(selectedVehicleDetails.generalFeatures).length > 0 ? Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value], index) => {
+                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+                            {selectedVehicleDetails.generalFeatures && Object.keys(selectedVehicleDetails.generalFeatures).length > 0 ? Object.entries(selectedVehicleDetails.generalFeatures).map(([key, value]) => {
                                 const feature = vehicleFeaturesMap.get(key);
                                 if (!feature || value === false || !value) return null;
                                 return (
-                                    <React.Fragment key={key}>
-                                        <div className="flex items-center justify-between py-2">
-                                            <div className="flex items-center gap-2">
-                                                {feature.icon && lucideIcons[feature.icon as keyof typeof lucideIcons] && React.createElement(lucideIcons[feature.icon as keyof typeof lucideIcons], {className: "h-4 w-4 text-muted-foreground"})}
-                                                <span className="font-medium">{feature.name}:</span>
-                                            </div>
-                                            <span className="text-muted-foreground font-mono">{String(value)}</span>
+                                    <div key={key} className="flex items-center justify-between py-1 border-b">
+                                        <div className="flex items-center gap-2">
+                                            {feature.icon && lucideIcons[feature.icon as keyof typeof lucideIcons] && React.createElement(lucideIcons[feature.icon as keyof typeof lucideIcons], {className: "h-4 w-4 text-muted-foreground"})}
+                                            <span className="font-medium">{feature.name}:</span>
                                         </div>
-                                        {index < Object.keys(selectedVehicleDetails.generalFeatures || {}).length - 1 && <Separator />}
-                                    </React.Fragment>
+                                        <span className="text-muted-foreground font-mono">{String(value)}</span>
+                                    </div>
                                 )
                             }) : (
-                                <p className="text-sm text-muted-foreground">No se especificaron características generales.</p>
+                                <p className="text-sm text-muted-foreground md:col-span-2">No se especificaron características generales.</p>
                             )}
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    <Card className="lg:col-span-2">
                         <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Sparkles/> Características Adicionales</CardTitle></CardHeader>
                         <CardContent className="space-y-3">
                             {Array.from(groupedAdditionalFeatures.entries()).length > 0 ? Array.from(groupedAdditionalFeatures.entries()).map(([categoryName, features], catIndex) => (
