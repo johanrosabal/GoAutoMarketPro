@@ -61,7 +61,7 @@ const formatCurrencyInput = (value: string): string => {
 };
 
 export function Step1BasicInfo() {
-    const { listing, updateListing, nextStep, showAutocomplete } = useVehicleWizard();
+    const { listing, updateListing, nextStep, showAutocomplete, isEditing } = useVehicleWizard();
     const [countries, setCountries] = useState<Country[]>([]);
     const [allVehicleTypes, setAllVehicleTypes] = useState<VehicleType[]>([]);
     const [listingTypes, setListingTypes] = useState<ListingType[]>([]);
@@ -79,7 +79,9 @@ export function Step1BasicInfo() {
     });
     
     useEffect(() => {
-        form.reset(listing as BasicInfoFormValues);
+        if(listing) {
+            form.reset(listing as BasicInfoFormValues);
+        }
     }, [listing, form]);
 
     useEffect(() => {
@@ -139,21 +141,18 @@ export function Step1BasicInfo() {
         return allVehicleTypes.filter(type => selectedModel.vehicleTypeIds.includes(type.id));
     }, [selectedModel, allVehicleTypes]);
 
-    useEffect(() => {
+     useEffect(() => {
         const currentVehicleTypeId = form.getValues("vehicleTypeId");
         const isCurrentTypeValid = availableVehicleTypes.some(vt => vt.id === currentVehicleTypeId);
 
-        // Reset only if the current type is no longer valid
         if (currentVehicleTypeId && !isCurrentTypeValid) {
-            form.setValue("vehicleTypeId", "");
+            form.setValue("vehicleTypeId", "", { shouldValidate: true });
         }
         
-        // Auto-select if there's only one option and none is selected
-        if (!currentVehicleTypeId && availableVehicleTypes.length === 1) {
+        if (!currentVehicleTypeId && availableVehicleTypes.length === 1 && !isEditing) {
             form.setValue("vehicleTypeId", availableVehicleTypes[0].id, { shouldValidate: true });
         }
-    }, [selectedModelId, availableVehicleTypes, form]);
-
+    }, [selectedModelId, availableVehicleTypes, form, isEditing]);
 
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];

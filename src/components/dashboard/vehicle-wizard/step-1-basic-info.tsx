@@ -61,7 +61,7 @@ const formatCurrencyInput = (value: string): string => {
 };
 
 export function Step1BasicInfo() {
-    const { listing, updateListing, nextStep, showAutocomplete } = useVehicleWizard();
+    const { listing, updateListing, nextStep, showAutocomplete, isEditing } = useVehicleWizard();
     const [countries, setCountries] = useState<Country[]>([]);
     const [allVehicleTypes, setAllVehicleTypes] = useState<VehicleType[]>([]);
     const [listingTypes, setListingTypes] = useState<ListingType[]>([]);
@@ -149,10 +149,10 @@ export function Step1BasicInfo() {
             form.setValue("vehicleTypeId", "", { shouldValidate: true });
         }
         
-        if (!currentVehicleTypeId && availableVehicleTypes.length === 1) {
+        if (!currentVehicleTypeId && availableVehicleTypes.length === 1 && !isEditing) {
             form.setValue("vehicleTypeId", availableVehicleTypes[0].id, { shouldValidate: true });
         }
-    }, [selectedModelId, availableVehicleTypes, form]);
+    }, [selectedModelId, availableVehicleTypes, form, isEditing]);
 
     const yearOptions = useMemo(() => {
         if (!selectedModel) return [];
