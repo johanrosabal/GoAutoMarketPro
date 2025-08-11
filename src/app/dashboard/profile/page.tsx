@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -35,11 +35,23 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { auth, db, storage } from "@/lib/firebase";
 import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, collection, onSnapshot, query, where } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { Camera, Edit, User, Mail, Shield, KeyRound, PlusCircle, Trash2, Smartphone, Star, MessageSquare } from "lucide-react";
+import { Camera, Edit, User, Mail, Shield, PlusCircle, Trash2, Smartphone, Star, MessageSquare, MapPin } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { Combobox } from "@/components/ui/combobox";
+import { Label } from "@/components/ui/label";
+import type { Country } from "@/lib/types";
+
+interface Location {
+  id: string;
+  name: string;
+  level: number;
+  levelName: string;
+  parentId?: string | null;
+  countryId: string;
+}
 
 const phoneSchema = z.object({
   number: z.string().min(1, "El número es requerido."),
@@ -53,6 +65,8 @@ const profileFormSchema = z.object({
   useNicknamePublicly: z.boolean().default(false),
   role: z.enum(["BUYER", "SELLER", "AGENCY", "PROVIDER", "ADMIN"]),
   phoneNumbers: z.array(phoneSchema).optional(),
+  countryId: z.string().optional(),
+  locationIds: z.array(z.string()).optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -67,6 +81,8 @@ interface UserProfile {
   role: string;
   photoURL?: string | null;
   phoneNumbers?: PhoneNumber[];
+  countryId?: string;
+  locationIds?: string[];
 }
 
 export default function ProfilePage() {
@@ -79,6 +95,11 @@ export default function ProfilePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
+  // Location state
+  const [countries, setCountries] = useState<Country[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [loadingLocations, setLoadingLocations] = useState(false);
+
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
@@ -87,6 +108,8 @@ export default function ProfilePage() {
       useNicknamePublicly: false,
       role: "BUYER",
       phoneNumbers: [],
+      countryId: "",
+      locationIds: [],
     },
   });
 
@@ -94,8 +117,16 @@ export default function ProfilePage() {
     control: form.control,
     name: "phoneNumbers",
   });
+  
+  const selectedCountryId = form.watch("countryId");
+  const selectedLocationIds = form.watch("locationIds");
 
+  // Fetch initial data
   useEffect(() => {
+    const unsubCountries = onSnapshot(collection(db, "countries"), (snapshot) => {
+        setCountries(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Country)).filter(c => !c.disabled));
+    });
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
         setUser(currentUser);
@@ -111,6 +142,8 @@ export default function ProfilePage() {
             useNicknamePublicly: fullProfile.useNicknamePublicly || false,
             role: fullProfile.role as ProfileFormValues["role"],
             phoneNumbers: fullProfile.phoneNumbers || [],
+            countryId: fullProfile.countryId || "",
+            locationIds: fullProfile.locationIds || [],
           });
           if(fullProfile.photoURL) {
             setImagePreviewUrl(fullProfile.photoURL);
@@ -122,12 +155,48 @@ export default function ProfilePage() {
       }
       setLoading(false);
     });
-    return () => unsubscribe();
+
+    return () => {
+        unsubscribe();
+        unsubCountries();
+    };
   }, [form]);
   
+  // Fetch locations when country changes
+  useEffect(() => {
+    if (!selectedCountryId) {
+        setLocations([]);
+        return;
+    }
+    setLoadingLocations(true);
+    const q = query(collection(db, "locations"), where("countryId", "==", selectedCountryId));
+    const unsubLocations = onSnapshot(q, (snapshot) => {
+        const fetchedLocations = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Location));
+        setLocations(fetchedLocations);
+        setLoadingLocations(false);
+    });
+    return () => unsubLocations();
+  }, [selectedCountryId]);
+
+
+  const locationHierarchy = useMemo(() => {
+    const hierarchy = new Map<string | null, Location[]>();
+    locations.forEach(loc => {
+        const parentId = loc.parentId || null;
+        if (!hierarchy.has(parentId)) {
+            hierarchy.set(parentId, []);
+        }
+        hierarchy.get(parentId)?.push(loc);
+    });
+    hierarchy.forEach((value) => value.sort((a, b) => a.name.localeCompare(b.name)));
+    return hierarchy;
+  }, [locations]);
+  
+  const locationsMap = useMemo(() => new Map(locations.map(l => [l.id, l])), [locations]);
+
+
   const displayName = userProfile?.useNicknamePublicly ? userProfile.nickname : userProfile?.fullName;
   const initials = displayName?.split(' ').map(n => n[0]).join('') || "";
-
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -145,6 +214,43 @@ export default function ProfilePage() {
     }));
     form.setValue('phoneNumbers', updatedValues, { shouldDirty: true, shouldValidate: true });
   }
+  
+  const renderLocationSelectors = () => {
+    const selectors = [];
+    let parentId: string | null = null;
+    for (let i = 0; i < 6; i++) {
+        const levelLocations = locationHierarchy.get(parentId);
+        if (!levelLocations || levelLocations.length === 0) break;
+        const levelName = levelLocations[0].levelName || `Nivel ${levelLocations[0].level}`;
+        selectors.push(
+            <FormField
+                key={`level-${i}`}
+                control={form.control}
+                name={`locationIds.${i}`}
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>{levelName}</FormLabel>
+                            <Combobox
+                            options={levelLocations.map(l => ({ value: l.id, label: l.name }))}
+                            value={field.value}
+                            onChange={(value) => {
+                                const newLocationIds = [...(selectedLocationIds || []).slice(0, i), value];
+                                form.setValue("locationIds", newLocationIds, {shouldValidate: true, shouldDirty: true });
+                            }}
+                            placeholder={`Selecciona un(a) ${levelName.toLowerCase()}...`}
+                            searchPlaceholder="Buscar..."
+                            emptyMessage="No se encontró."
+                        />
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+        );
+        parentId = selectedLocationIds ? selectedLocationIds[i] : null;
+        if (!parentId) break;
+    }
+    return selectors;
+  };
 
   async function onSubmit(data: ProfileFormValues) {
     if (!user || !userProfile) return;
@@ -159,7 +265,7 @@ export default function ProfilePage() {
       }
 
       const userDocRef = doc(db, "users", user.uid);
-      const updatedProfileData = {
+      const updatedProfileData: UserProfile = {
         fullName: data.fullName,
         nickname: data.nickname,
         useNicknamePublicly: data.useNicknamePublicly,
@@ -168,6 +274,8 @@ export default function ProfilePage() {
         photoURL: photoURL || null,
         email: userProfile.email,
         uid: userProfile.uid,
+        countryId: data.countryId,
+        locationIds: data.locationIds,
       };
 
       await setDoc(userDocRef, updatedProfileData, { merge: true });
@@ -193,6 +301,8 @@ export default function ProfilePage() {
             useNicknamePublicly: userProfile.useNicknamePublicly || false,
             role: userProfile.role as ProfileFormValues["role"],
             phoneNumbers: userProfile.phoneNumbers || [],
+            countryId: userProfile.countryId || "",
+            locationIds: userProfile.locationIds || [],
         });
         setImagePreviewUrl(userProfile.photoURL || null);
     }
@@ -298,21 +408,6 @@ export default function ProfilePage() {
                   </div>
 
                   <div id="profile-main-content" className="md:col-span-2 space-y-6 pt-2">
-                    <Card id="account-details-card">
-                      <CardHeader>
-                        <CardTitle>Detalles de la Cuenta</CardTitle>
-                        <CardDescription>Tu información personal y de rol.</CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                          <div className="flex items-center gap-4">
-                            <Mail className="w-5 h-5 text-muted-foreground" />
-                            <div className="flex-1">
-                                <p className="text-sm text-muted-foreground">Correo Electrónico</p>
-                                <p id="account-details-email" className="font-medium">{userProfile.email}</p>
-                            </div>
-                          </div>
-                      </CardContent>
-                    </Card>
                      {isEditing ? (
                       <Card id="edit-information-card">
                         <CardHeader>
@@ -462,36 +557,98 @@ export default function ProfilePage() {
                                 </Button>
                                </div>
                             </div>
-
+                             <Separator />
+                            <div className="space-y-4">
+                                <FormLabel>Ubicación</FormLabel>
+                                <FormField
+                                    control={form.control}
+                                    name="countryId"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>País</FormLabel>
+                                            <Combobox
+                                                options={countries.map(c => ({ value: c.id, label: c.commonName }))}
+                                                value={field.value}
+                                                onChange={(value) => {
+                                                    field.onChange(value);
+                                                    form.setValue("locationIds", []);
+                                                }}
+                                                placeholder="Selecciona un país..."
+                                                searchPlaceholder="Buscar país..."
+                                                emptyMessage="No se encontró el país."
+                                            />
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                {loadingLocations ? <Skeleton className="h-10 w-full" /> : renderLocationSelectors()}
+                            </div>
                         </CardContent>
                       </Card>
                     ): (
-                         <Card id="contact-information-card">
+                        <>
+                            <Card id="account-details-card">
                             <CardHeader>
-                                <CardTitle>Información de Contacto</CardTitle>
-                                <CardDescription>Tus números de teléfono para comunicación.</CardDescription>
+                                <CardTitle>Detalles de la Cuenta</CardTitle>
+                                <CardDescription>Tu información personal y de rol.</CardDescription>
                             </CardHeader>
-                            <CardContent>
-                                {userProfile.phoneNumbers && userProfile.phoneNumbers.length > 0 ? (
-                                    <div className="space-y-4">
-                                        {userProfile.phoneNumbers.map((phone, index) => (
-                                            <div key={index} id={`phone-display-item-${index}`} className="flex items-center gap-4">
-                                                <Smartphone className="w-5 h-5 text-muted-foreground" />
-                                                <div className="flex-1">
-                                                    <p className="font-medium">{phone.number}</p>
-                                                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                        {phone.isPrimary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-primary"/> Principal</span>}
-                                                        {phone.isWhatsApp && <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3 text-green-500"/> WhatsApp</span>}
+                            <CardContent className="space-y-4">
+                                <div className="flex items-center gap-4">
+                                    <Mail className="w-5 h-5 text-muted-foreground" />
+                                    <div className="flex-1">
+                                        <p className="text-sm text-muted-foreground">Correo Electrónico</p>
+                                        <p id="account-details-email" className="font-medium">{userProfile.email}</p>
+                                    </div>
+                                </div>
+                            </CardContent>
+                            </Card>
+                            <Card id="contact-information-card">
+                                <CardHeader>
+                                    <CardTitle>Información de Contacto</CardTitle>
+                                    <CardDescription>Tus números de teléfono para comunicación.</CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    {userProfile.phoneNumbers && userProfile.phoneNumbers.length > 0 ? (
+                                        <div className="space-y-4">
+                                            {userProfile.phoneNumbers.map((phone, index) => (
+                                                <div key={index} id={`phone-display-item-${index}`} className="flex items-center gap-4">
+                                                    <Smartphone className="w-5 h-5 text-muted-foreground" />
+                                                    <div className="flex-1">
+                                                        <p className="font-medium">{phone.number}</p>
+                                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                            {phone.isPrimary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-primary"/> Principal</span>}
+                                                            {phone.isWhatsApp && <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3 text-green-500"/> WhatsApp</span>}
+                                                        </div>
                                                     </div>
                                                 </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p id="no-phone-numbers-message" className="text-sm text-muted-foreground">Aún no se han añadido números de teléfono.</p>
+                                    )}
+                                </CardContent>
+                            </Card>
+                            <Card id="location-information-card">
+                                <CardHeader>
+                                    <CardTitle>Ubicación</CardTitle>
+                                    <CardDescription>Tu ubicación registrada.</CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    {userProfile.locationIds && userProfile.locationIds.length > 0 ? (
+                                        <div className="space-y-2">
+                                            <div className="flex items-center gap-2">
+                                                 <MapPin className="w-5 h-5 text-muted-foreground" />
+                                                 <p className="font-medium">
+                                                    {(userProfile.locationIds || []).map(id => locationsMap.get(id)?.name).filter(Boolean).join(' / ')}
+                                                 </p>
                                             </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <p id="no-phone-numbers-message" className="text-sm text-muted-foreground">Aún no se han añadido números de teléfono.</p>
-                                )}
-                            </CardContent>
-                         </Card>
+                                        </div>
+                                    ) : (
+                                         <p className="text-sm text-muted-foreground">No has establecido una ubicación.</p>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </>
                     )}
                   </div>
                 </div>
