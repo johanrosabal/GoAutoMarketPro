@@ -16,6 +16,7 @@ interface VehicleWizardContextType {
     showAutocomplete: boolean;
     isSaving: boolean;
     isEditing: boolean;
+    isLoading: boolean;
     setShowAutocomplete: Dispatch<SetStateAction<boolean>>;
     nextStep: () => void;
     prevStep: () => void;
@@ -60,6 +61,7 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
     const [showAutocomplete, setShowAutocomplete] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
 
     const [user] = useAuthState(auth);
     const router = useRouter();
@@ -69,17 +71,25 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const vehicleId = searchParams.get('id');
         if (vehicleId) {
+            setIsLoading(true);
             setIsEditing(true);
             const fetchVehicle = async () => {
-                const docRef = doc(db, "vehicles", vehicleId);
-                const docSnap = await getDoc(docRef);
-                if (docSnap.exists()) {
-                    const vehicleData = docSnap.data() as NewVehicleListing;
-                    // Firestore timestamps need to be handled carefully, but for now we'll load them as is
-                    setListing({ ...vehicleData, id: docSnap.id });
-                } else {
-                    toast({ variant: 'destructive', title: 'Error', description: 'No se encontró el vehículo para editar.' });
-                    router.push('/dashboard/vehicles');
+                try {
+                    const docRef = doc(db, "vehicles", vehicleId);
+                    const docSnap = await getDoc(docRef);
+                    if (docSnap.exists()) {
+                        const vehicleData = docSnap.data() as NewVehicleListing;
+                        setListing({ ...vehicleData, id: docSnap.id });
+                    } else {
+                        toast({ variant: 'destructive', title: 'Error', description: 'No se encontró el vehículo para editar.' });
+                        router.push('/dashboard/vehicles');
+                    }
+                } catch (error) {
+                     console.error("Error fetching vehicle for edit:", error);
+                     toast({ variant: 'destructive', title: 'Error', description: 'No se pudo cargar el vehículo para editar.' });
+                     router.push('/dashboard/vehicles');
+                } finally {
+                    setIsLoading(false);
                 }
             };
             fetchVehicle();
@@ -87,12 +97,17 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
             setIsEditing(false);
             setListing(initialState);
             setCurrentStep(1); // Reset to first step for new vehicle
+            setIsLoading(false);
         }
     }, [searchParams, router, toast]);
 
     const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 6));
     const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
-    const goToStep = (step: number) => setCurrentStep(step);
+    const goToStep = (step: number) => {
+        if(isEditing) {
+            setCurrentStep(step);
+        }
+    }
     
     const updateListing = (data: Partial<NewVehicleListing>) => {
         setListing(prev => ({ ...prev, ...data }));
@@ -129,7 +144,6 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
                 updatedAt: serverTimestamp(),
             };
             
-            // Remove id and createdAt if they exist, to avoid writing them back during update
             delete (listingDataWithUrls as any).id;
             delete (listingDataWithUrls as any).createdAt;
 
@@ -140,8 +154,8 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
                  toast({ title: 'Anuncio Actualizado', description: 'Tu anuncio ha sido actualizado correctamente.' });
             } else {
                  const docData = {
-                    ...listing, // Use the state for base data
-                    ...listingDataWithUrls, // Overwrite with final data including URLs
+                    ...listing,
+                    ...listingDataWithUrls,
                     status: 'DRAFT',
                     createdAt: serverTimestamp(),
                  }
@@ -165,10 +179,11 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
         setListing(initialState);
         setShowAutocomplete(false);
         setIsEditing(false);
+        setIsLoading(false);
     };
 
     return (
-        <VehicleWizardContext.Provider value={{ currentStep, listing, showAutocomplete, isSaving, isEditing, setShowAutocomplete, nextStep, prevStep, goToStep, updateListing, saveListing, resetWizard }}>
+        <VehicleWizardContext.Provider value={{ currentStep, listing, showAutocomplete, isSaving, isEditing, isLoading, setShowAutocomplete, nextStep, prevStep, goToStep, updateListing, saveListing, resetWizard }}>
             {children}
         </VehicleWizardContext.Provider>
     );

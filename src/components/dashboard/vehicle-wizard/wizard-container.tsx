@@ -12,6 +12,7 @@ import { Step4Gallery } from "./step-4-gallery";
 import { Step5Location } from "./step-5-location";
 import { Step6Upgrades } from "./step-6-upgrades";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const steps = [
     { id: 1, title: "Información Básica", description: "Completa los detalles principales de tu vehículo.", component: Step1BasicInfo },
@@ -23,7 +24,7 @@ const steps = [
 ];
 
 function WizardContainerInternal() {
-    const { currentStep, setShowAutocomplete, isEditing, goToStep } = useVehicleWizard();
+    const { currentStep, setShowAutocomplete, isEditing, goToStep, isLoading } = useVehicleWizard();
     const searchParams = useSearchParams();
 
     React.useEffect(() => {
@@ -39,46 +40,76 @@ function WizardContainerInternal() {
     // Fallback to the first step if the current step is not found
     const ActiveStepComponent = activeStepConfig?.component || Step1BasicInfo;
     const title = isEditing ? 'Editar Vehículo' : 'Publicar un Nuevo Vehículo';
+    
+    const WizardSkeleton = () => (
+        <div className="flex gap-8 items-start">
+            <div className="w-1/3 sticky top-24">
+                <ol className="space-y-4">
+                    {steps.map(step => (
+                        <li key={step.id} className="flex items-center gap-4 p-2 rounded-md">
+                           <Skeleton className="h-8 w-8 rounded-full" />
+                           <div className="space-y-1">
+                               <Skeleton className="h-5 w-48" />
+                           </div>
+                        </li>
+                    ))}
+                </ol>
+            </div>
+            <div className="w-2/3">
+                <Card>
+                    <CardHeader>
+                        <Skeleton className="h-7 w-1/2" />
+                        <Skeleton className="h-4 w-3/4" />
+                    </CardHeader>
+                    <CardContent>
+                        <Skeleton className="h-40 w-full" />
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+    );
 
     return (
         <div className="max-w-7xl mx-auto">
             <h1 className="text-3xl font-bold font-headline mb-2">{title}</h1>
             <p className="text-muted-foreground mb-8">Sigue los pasos para crear tu anuncio.</p>
 
-            <div className="flex gap-8 items-start">
-                <div className="w-1/3 sticky top-24">
-                   <ol className="space-y-4">
-                       {steps.map(step => (
-                           <li 
+            {isLoading ? <WizardSkeleton/> : (
+                 <div className="flex gap-8 items-start">
+                    <div className="w-1/3 sticky top-24">
+                    <ol className="space-y-4">
+                        {steps.map(step => (
+                            <li 
                                 key={step.id} 
                                 className={cn(
                                     "flex items-center gap-4 p-2 rounded-md",
                                     isEditing && "cursor-pointer hover:bg-muted"
                                 )}
-                                onClick={() => isEditing && goToStep(step.id)}
+                                onClick={() => goToStep(step.id)}
                             >
-                               <div className={`flex items-center justify-center w-8 h-8 rounded-full font-bold ${currentStep >= step.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-                                   {step.id}
-                               </div>
-                               <div>
-                                   <h3 className={`font-semibold ${currentStep >= step.id ? 'text-foreground' : 'text-muted-foreground'}`}>{step.title}</h3>
-                               </div>
-                           </li>
-                       ))}
-                   </ol>
+                                <div className={`flex items-center justify-center w-8 h-8 rounded-full font-bold ${currentStep >= step.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                                    {step.id}
+                                </div>
+                                <div>
+                                    <h3 className={`font-semibold ${currentStep >= step.id ? 'text-foreground' : 'text-muted-foreground'}`}>{step.title}</h3>
+                                </div>
+                            </li>
+                        ))}
+                    </ol>
+                    </div>
+                    <div className="w-2/3">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>{activeStepConfig?.title || `Paso ${currentStep}`}</CardTitle>
+                                <CardDescription>{activeStepConfig?.description || "Completa la información para este paso."}</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <ActiveStepComponent />
+                            </CardContent>
+                        </Card>
+                    </div>
                 </div>
-                <div className="w-2/3">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{activeStepConfig?.title || `Paso ${currentStep}`}</CardTitle>
-                            <CardDescription>{activeStepConfig?.description || "Completa la información para este paso."}</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <ActiveStepComponent />
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
+            )}
         </div>
     );
 }
