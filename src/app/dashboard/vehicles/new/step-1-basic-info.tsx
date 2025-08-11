@@ -537,8 +537,8 @@ export function Step1BasicInfo() {
                     )}
                 />
                 
-                 <div className="flex justify-end pt-4">
-                    <Button type="submit">Siguiente: Características</Button>
+                 <div className="flex flex-col md:flex-row gap-2 md:justify-end pt-4">
+                    <Button type="submit" className="w-full md:w-auto">Siguiente: Características</Button>
                 </div>
             </form>
         </Form>

@@ -338,11 +338,11 @@ export function Step6Upgrades() {
                     </CardContent>
                 </Card>
 
-                <div className="flex justify-between pt-4">
-                    <Button type="button" variant="outline" onClick={prevStep} disabled={isSaving}>
+                <div className="flex flex-col md:flex-row gap-2 md:justify-between pt-4">
+                    <Button type="button" variant="outline" onClick={prevStep} disabled={isSaving} className="w-full md:w-auto">
                         Anterior: Ubicación
                     </Button>
-                    <Button type="submit" disabled={isSaving}>
+                    <Button type="submit" disabled={isSaving} className="w-full md:w-auto">
                         {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                         {isEditing ? 'Actualizar Anuncio' : 'Guardar Borrador'}
                     </Button>
