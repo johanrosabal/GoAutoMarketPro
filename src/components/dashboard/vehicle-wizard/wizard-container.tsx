@@ -112,12 +112,10 @@ function WizardContainerInternal() {
                     <h1 className="text-3xl font-bold font-headline">{title}</h1>
                     <p className="text-muted-foreground mt-2 mb-8">Sigue los pasos para crear tu anuncio.</p>
                 </div>
-                {isEditing && (
-                    <Button variant="outline" onClick={cancelEditing}>
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        Cancelar y Volver a la Lista
-                    </Button>
-                )}
+                <Button variant="outline" onClick={cancelEditing}>
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Cancelar y Volver a la Lista
+                </Button>
             </div>
 
             {isLoading ? <WizardSkeleton/> : (
