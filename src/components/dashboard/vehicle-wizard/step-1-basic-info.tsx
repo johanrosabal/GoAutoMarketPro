@@ -139,9 +139,17 @@ export function Step1BasicInfo() {
         return allVehicleTypes.filter(type => selectedModel.vehicleTypeIds.includes(type.id));
     }, [selectedModel, allVehicleTypes]);
 
-    useEffect(() => {
-        form.setValue("vehicleTypeId", "");
-        if (availableVehicleTypes.length === 1) {
+     useEffect(() => {
+        const currentVehicleTypeId = form.getValues("vehicleTypeId");
+        const isCurrentTypeValid = availableVehicleTypes.some(vt => vt.id === currentVehicleTypeId);
+
+        // Reset only if the current type is no longer valid
+        if (currentVehicleTypeId && !isCurrentTypeValid) {
+            form.setValue("vehicleTypeId", "");
+        }
+        
+        // Auto-select if there's only one option and none is selected
+        if (!currentVehicleTypeId && availableVehicleTypes.length === 1) {
             form.setValue("vehicleTypeId", availableVehicleTypes[0].id, { shouldValidate: true });
         }
     }, [selectedModelId, availableVehicleTypes, form]);
@@ -516,3 +524,4 @@ export function Step1BasicInfo() {
         </Form>
     );
 }
+
