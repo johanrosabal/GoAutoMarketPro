@@ -279,14 +279,14 @@ export default function VehiclesPage() {
     }
   };
 
-  const parseAndFormatPrice = (price: any, currencySymbol = '₡') => {
+  const parseAndFormatPrice = (price: any, currencySymbol: string) => {
     if (price === null || price === undefined) return `${currencySymbol}0.00`;
     const num = parseFloat(String(price).replace(/,/g, ''));
     if (isNaN(num)) return `${currencySymbol}0.00`;
     return formatCurrency(num, currencySymbol);
   };
   
-  const formatCurrency = (amount: number, currencySymbol = '₡') => {
+  const formatCurrency = (amount: number, currencySymbol: string) => {
     return `${currencySymbol}${new Intl.NumberFormat('es-CR', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
@@ -433,7 +433,7 @@ export default function VehiclesPage() {
                                         <p className="truncate font-medium">{vehicle.title}</p>
                                         <p className="text-xs text-muted-foreground font-mono">ID: {vehicle.id.substring(0, 8).toUpperCase()}</p>
                                     </div>
-                                    <span className="font-mono whitespace-nowrap">{formatCurrency(itemTotal, currencySymbol)}</span>
+                                    <span className="font-mono whitespace-nowrap">{formatCurrency(itemTotal, currencySymbol || '₡')}</span>
                                 </li>
                              )
                           })}
@@ -441,7 +441,7 @@ export default function VehiclesPage() {
                         <Separator/>
                         <div className="flex justify-between font-bold">
                             <span>Total</span>
-                            <span>{formatCurrency(cartTotal, countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.currencySymbol)}</span>
+                            <span>{formatCurrency(cartTotal, countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.currencySymbol || '₡')}</span>
                         </div>
                     </CardContent>
                     <CardFooter>
@@ -496,7 +496,7 @@ export default function VehiclesPage() {
                                     <p className="font-medium text-muted-foreground">Marca:</p><p>{brandsMap.get(selectedVehicleDetails.brandId || '') || 'N/A'}</p>
                                     <p className="font-medium text-muted-foreground">Modelo:</p><p>{modelsMap.get(selectedVehicleDetails.modelId || '') || 'N/A'}</p>
                                     <p className="font-medium text-muted-foreground">Tipo:</p><p>{vehicleTypesMap.get(selectedVehicleDetails.vehicleTypeId || '') || 'N/A'}</p>
-                                    <p className="font-medium text-muted-foreground">Precio:</p><p className="font-semibold text-base text-primary">{parseAndFormatPrice(selectedVehicleDetails.price, countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol)} {selectedVehicleDetails.negotiable ? <span className="text-xs font-normal text-muted-foreground">(Negociable)</span> : ''}</p>
+                                    <p className="font-medium text-muted-foreground">Precio:</p><p className="font-semibold text-base text-primary">{parseAndFormatPrice(selectedVehicleDetails.price, countriesMap.get(selectedVehicleDetails.countryId || '')?.currencySymbol || '₡')} {selectedVehicleDetails.negotiable ? <span className="text-xs font-normal text-muted-foreground">(Negociable)</span> : ''}</p>
                                     <p className="font-medium text-muted-foreground">Año:</p><p>{selectedVehicleDetails.year}</p>
                                     <p className="font-medium text-muted-foreground">Condición:</p><p>{vehicleConditionsMap.get(selectedVehicleDetails.condition || '') || selectedVehicleDetails.condition}</p>
                                     <p className="font-medium text-muted-foreground">Plan:</p><p>{plansMap.get(selectedVehicleDetails.subscriptionPlanId || '')?.name || 'N/A'}</p>

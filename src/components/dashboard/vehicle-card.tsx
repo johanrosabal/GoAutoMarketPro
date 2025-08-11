@@ -38,14 +38,14 @@ interface VehicleCardProps {
     onViewDetails: (vehicle: Partial<NewVehicleListing> & { id: string }) => void;
 }
 
-const formatCurrency = (amount: number, currencySymbol = '$') => {
-    return `${currencySymbol}${new Intl.NumberFormat('es-CR', { // Use a locale that uses comma for thousands, like es-CR
+const formatCurrency = (amount: number, currencySymbol: string) => {
+    return `${currencySymbol}${new Intl.NumberFormat('es-CR', { 
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount)}`;
 };
 
-const parseAndFormatPrice = (price: any, currencySymbol = '₡') => {
+const parseAndFormatPrice = (price: any, currencySymbol: string) => {
     if (price === null || price === undefined) return `${currencySymbol}0.00`;
     const num = parseFloat(String(price).replace(/,/g, ''));
     if (isNaN(num)) return `${currencySymbol}0.00`;
