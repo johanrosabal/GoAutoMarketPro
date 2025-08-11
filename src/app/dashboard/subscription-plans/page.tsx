@@ -660,6 +660,13 @@ export default function SubscriptionPlansPage() {
                 </div>
                 <Separator />
                 <div>
+                    <h4 className="font-medium mb-2">Puntos Informativos</h4>
+                     <ul className="list-disc pl-4 space-y-1 text-sm">
+                        {selectedPlan.informationalItems?.map((item, idx) => <li key={idx}>{item}</li>)}
+                    </ul>
+                </div>
+                <Separator />
+                <div>
                     <h4 className="font-medium mb-2">Características Incluidas</h4>
                     <ul className="space-y-2 text-sm">
                         {selectedPlan.features?.map((feature, index) => (
