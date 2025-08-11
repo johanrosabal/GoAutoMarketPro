@@ -121,15 +121,18 @@ export function Step6Upgrades() {
 
     const { subtotal, taxAmount, total } = useMemo(() => {
         const selectedPlan = plans.find(p => p.id === watchedPlanId);
-        const planPrice = selectedPlan ? Number(String(selectedPlan.price).replace(/,/g, '')) : 0;
         
+        const planBasePrice = selectedPlan ? Number(String(selectedPlan.price).replace(/,/g, '')) : 0;
+        const planFeaturesPrice = selectedPlan?.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
+        const totalPlanPrice = planBasePrice + planFeaturesPrice;
+
         const tagsPrice = watchedTagIds?.reduce((acc, tagId) => {
             const tag = tags.find(t => t.id === tagId);
             const price = tag ? Number(String(tag.price).replace(/,/g, '')) : 0;
             return acc + price;
         }, 0) || 0;
 
-        const subtotal = planPrice + tagsPrice;
+        const subtotal = totalPlanPrice + tagsPrice;
         const taxRate = (country?.vatRate || 0) / 100;
         const taxAmount = subtotal * taxRate;
         const total = subtotal + taxAmount;
