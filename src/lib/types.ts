@@ -173,6 +173,7 @@ export interface NewVehicleListing {
     locationIds: string[];
     locationDetails?: string;
     geolocation?: { latitude: number; longitude: number };
+    showGeolocation?: boolean;
 
     // Step 6
     subscriptionPlanId: string;
@@ -185,5 +186,3 @@ export interface NewVehicleListing {
     createdAt: any; // Using 'any' for Firestore Timestamp compatibility
     updatedAt: any;
 }
-
-    

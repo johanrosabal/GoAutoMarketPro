@@ -594,7 +594,7 @@ export default function VehiclesPage() {
                                         </div>
                                     </>
                                 )}
-                                {selectedVehicleDetails.geolocation && (
+                                {selectedVehicleDetails.geolocation && selectedVehicleDetails.showGeolocation && (
                                     <div className="flex gap-2 pt-4">
                                         <Button size="sm" variant="outline" asChild><a href={`https://www.google.com/maps/search/?api=1&query=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.geolocation.longitude}`} target="_blank" rel="noopener noreferrer">Google Maps</a></Button>
                                         <Button size="sm" variant="outline" asChild><a href={`https://waze.com/ul?ll=${selectedVehicleDetails.geolocation.latitude},${selectedVehicleDetails.geolocation.longitude}&navigate=yes`} target="_blank" rel="noopener noreferrer">Waze</a></Button>

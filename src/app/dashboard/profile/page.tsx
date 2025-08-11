@@ -27,6 +27,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -74,6 +75,7 @@ const profileFormSchema = z.object({
     latitude: z.coerce.number({invalid_type_error: "Latitud inválida."}),
     longitude: z.coerce.number({invalid_type_error: "Longitud inválida."}),
   }).optional(),
+  showGeolocation: z.boolean().default(false).optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -92,6 +94,7 @@ interface UserProfile {
   locationIds?: string[];
   locationDetails?: string;
   geolocation?: { latitude: number; longitude: number };
+  showGeolocation?: boolean;
 }
 
 export default function ProfilePage() {
@@ -122,6 +125,7 @@ export default function ProfilePage() {
       locationIds: [],
       locationDetails: "",
       geolocation: undefined,
+      showGeolocation: false,
     },
   });
 
@@ -159,6 +163,7 @@ export default function ProfilePage() {
             locationIds: fullProfile.locationIds || [],
             locationDetails: fullProfile.locationDetails || "",
             geolocation: fullProfile.geolocation,
+            showGeolocation: fullProfile.showGeolocation || false,
           });
           if(fullProfile.photoURL) {
             setImagePreviewUrl(fullProfile.photoURL);
@@ -314,6 +319,7 @@ export default function ProfilePage() {
         locationIds: data.locationIds,
         locationDetails: data.locationDetails,
         geolocation: data.geolocation,
+        showGeolocation: data.showGeolocation,
       };
 
       await setDoc(userDocRef, updatedProfileData, { merge: true });
@@ -343,6 +349,7 @@ export default function ProfilePage() {
             locationIds: userProfile.locationIds || [],
             locationDetails: userProfile.locationDetails || "",
             geolocation: userProfile.geolocation,
+            showGeolocation: userProfile.showGeolocation || false,
         });
         setImagePreviewUrl(userProfile.photoURL || null);
     }
@@ -636,6 +643,26 @@ export default function ProfilePage() {
                                     )}
                                 />
                                 <div className="pt-2 space-y-4">
+                                  <FormField
+                                    control={form.control}
+                                    name="showGeolocation"
+                                    render={({ field }) => (
+                                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                        <div className="space-y-0.5">
+                                          <FormLabel>Mostrar ubicación exacta en el mapa</FormLabel>
+                                          <FormDescription>
+                                            Permite que otros vean tu ubicación precisa en un mapa.
+                                          </FormDescription>
+                                        </div>
+                                        <FormControl>
+                                          <Switch
+                                            checked={field.value}
+                                            onCheckedChange={field.onChange}
+                                          />
+                                        </FormControl>
+                                      </FormItem>
+                                    )}
+                                  />
                                   <Button type="button" variant="outline" onClick={handleGetCurrentLocation} disabled={isFetchingLocation}>
                                     <LocateFixed className="mr-2 h-4 w-4"/> {isFetchingLocation ? 'Obteniendo...' : 'Obtener Ubicación Actual'}
                                   </Button>
@@ -742,7 +769,7 @@ export default function ProfilePage() {
                                     ) : (
                                          <p className="text-sm text-muted-foreground">No has establecido una ubicación.</p>
                                     )}
-                                    {userProfile.geolocation && (
+                                    {userProfile.geolocation && userProfile.showGeolocation && (
                                         <div className="flex gap-2 pt-4">
                                             <Button size="sm" variant="outline" asChild><a href={`https://www.google.com/maps/search/?api=1&query=${userProfile.geolocation.latitude},${userProfile.geolocation.longitude}`} target="_blank" rel="noopener noreferrer">Google Maps</a></Button>
                                             <Button size="sm" variant="outline" asChild><a href={`https://waze.com/ul?ll=${userProfile.geolocation.latitude},${userProfile.geolocation.longitude}&navigate=yes`} target="_blank" rel="noopener noreferrer">Waze</a></Button>

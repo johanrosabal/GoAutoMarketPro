@@ -9,7 +9,7 @@ import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import type { Country } from "@/lib/types";
 import { Textarea } from "@/components/ui/textarea";
 import { LocateFixed } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Switch } from "@/components/ui/switch";
 
 
 interface Location {
@@ -35,6 +36,7 @@ const locationSchema = z.object({
     latitude: z.coerce.number({invalid_type_error: "Latitud inválida."}),
     longitude: z.coerce.number({invalid_type_error: "Longitud inválida."}),
   }).optional(),
+  showGeolocation: z.boolean().default(false).optional(),
 });
 
 type LocationFormValues = z.infer<typeof locationSchema>;
@@ -53,6 +55,7 @@ export function Step5Location() {
             locationIds: listing.locationIds || [],
             locationDetails: listing.locationDetails || "",
             geolocation: listing.geolocation,
+            showGeolocation: listing.showGeolocation || false,
         },
     });
 
@@ -61,8 +64,9 @@ export function Step5Location() {
             locationIds: listing.locationIds || [],
             locationDetails: listing.locationDetails || "",
             geolocation: listing.geolocation,
+            showGeolocation: listing.showGeolocation || false,
         });
-    }, [listing.locationIds, listing.locationDetails, listing.geolocation, form]);
+    }, [listing.locationIds, listing.locationDetails, listing.geolocation, listing.showGeolocation, form]);
 
 
     useEffect(() => {
@@ -228,6 +232,26 @@ export function Step5Location() {
                         <div>
                             <Label>Ubicación Exacta (Opcional)</Label>
                             <p className="text-sm text-muted-foreground pb-2">Captura las coordenadas GPS para mostrar el vehículo en un mapa.</p>
+                             <FormField
+                                control={form.control}
+                                name="showGeolocation"
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm mb-4">
+                                    <div className="space-y-0.5">
+                                        <FormLabel>Mostrar ubicación exacta en el mapa</FormLabel>
+                                        <FormDescription>
+                                        Permite que otros vean la ubicación precisa de este vehículo.
+                                        </FormDescription>
+                                    </div>
+                                    <FormControl>
+                                        <Switch
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                        />
+                                    </FormControl>
+                                    </FormItem>
+                                )}
+                                />
                             <Button type="button" variant="outline" onClick={handleGetCurrentLocation} disabled={isFetchingLocation}>
                                 <LocateFixed className="mr-2 h-4 w-4"/> {isFetchingLocation ? 'Obteniendo...' : 'Obtener Ubicación Actual del Vehículo'}
                             </Button>
