@@ -71,8 +71,8 @@ const profileFormSchema = z.object({
   locationIds: z.array(z.string()).optional(),
   locationDetails: z.string().optional(),
   geolocation: z.object({
-    latitude: z.number(),
-    longitude: z.number(),
+    latitude: z.coerce.number({invalid_type_error: "Latitud inválida."}),
+    longitude: z.coerce.number({invalid_type_error: "Longitud inválida."}),
   }).optional(),
 });
 
@@ -635,11 +635,34 @@ export default function ProfilePage() {
                                         </FormItem>
                                     )}
                                 />
-                                <div className="pt-2">
+                                <div className="pt-2 space-y-4">
                                   <Button type="button" variant="outline" onClick={handleGetCurrentLocation} disabled={isFetchingLocation}>
                                     <LocateFixed className="mr-2 h-4 w-4"/> {isFetchingLocation ? 'Obteniendo...' : 'Obtener Ubicación Actual'}
                                   </Button>
-                                  {capturedGeolocation && <p className="text-xs text-muted-foreground mt-2">Coordenadas capturadas: {capturedGeolocation.latitude.toFixed(4)}, {capturedGeolocation.longitude.toFixed(4)}</p>}
+                                  <div className="grid grid-cols-2 gap-4">
+                                     <FormField
+                                        control={form.control}
+                                        name="geolocation.latitude"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Latitud</FormLabel>
+                                                <FormControl><Input type="number" step="any" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                     />
+                                     <FormField
+                                        control={form.control}
+                                        name="geolocation.longitude"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Longitud</FormLabel>
+                                                <FormControl><Input type="number" step="any" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                     />
+                                  </div>
                                 </div>
                             </div>
                         </CardContent>

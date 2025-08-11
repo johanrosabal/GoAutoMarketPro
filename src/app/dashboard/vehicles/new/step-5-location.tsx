@@ -32,8 +32,8 @@ const locationSchema = z.object({
   locationIds: z.array(z.string()).min(1, "Debes seleccionar al menos la primera ubicación."),
   locationDetails: z.string().optional(),
   geolocation: z.object({
-    latitude: z.number(),
-    longitude: z.number(),
+    latitude: z.coerce.number({invalid_type_error: "Latitud inválida."}),
+    longitude: z.coerce.number({invalid_type_error: "Longitud inválida."}),
   }).optional(),
 });
 
@@ -224,13 +224,38 @@ export function Step5Location() {
                             </FormItem>
                         )}
                     />
-                    <div className="pt-2">
-                        <Label>Ubicación Exacta (Opcional)</Label>
-                        <p className="text-sm text-muted-foreground pb-2">Captura las coordenadas GPS para mostrar el vehículo en un mapa.</p>
-                        <Button type="button" variant="outline" onClick={handleGetCurrentLocation} disabled={isFetchingLocation}>
-                            <LocateFixed className="mr-2 h-4 w-4"/> {isFetchingLocation ? 'Obteniendo...' : 'Obtener Ubicación Actual del Vehículo'}
-                        </Button>
-                        {capturedGeolocation && <p className="text-xs text-muted-foreground mt-2">Coordenadas capturadas: {capturedGeolocation.latitude.toFixed(4)}, {capturedGeolocation.longitude.toFixed(4)}</p>}
+                    <div className="pt-2 space-y-4">
+                        <div>
+                            <Label>Ubicación Exacta (Opcional)</Label>
+                            <p className="text-sm text-muted-foreground pb-2">Captura las coordenadas GPS para mostrar el vehículo en un mapa.</p>
+                            <Button type="button" variant="outline" onClick={handleGetCurrentLocation} disabled={isFetchingLocation}>
+                                <LocateFixed className="mr-2 h-4 w-4"/> {isFetchingLocation ? 'Obteniendo...' : 'Obtener Ubicación Actual del Vehículo'}
+                            </Button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                                control={form.control}
+                                name="geolocation.latitude"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Latitud</FormLabel>
+                                        <FormControl><Input type="number" step="any" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="geolocation.longitude"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Longitud</FormLabel>
+                                        <FormControl><Input type="number" step="any" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
                     </div>
                 </div>
                 <div className="flex justify-between pt-4">
