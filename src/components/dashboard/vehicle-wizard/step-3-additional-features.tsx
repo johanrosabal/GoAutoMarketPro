@@ -185,11 +185,11 @@ export function Step3AdditionalFeatures() {
                       </Accordion>
                 </div>
 
-                <div className="flex justify-between pt-4">
-                    <Button type="button" variant="outline" onClick={prevStep}>
+                <div className="flex flex-col md:flex-row gap-2 md:justify-between pt-4">
+                    <Button type="button" variant="outline" onClick={prevStep} className="w-full md:w-auto">
                         Anterior: Características Generales
                     </Button>
-                    <Button type="submit">
+                    <Button type="submit" className="w-full md:w-auto">
                         Siguiente: Galería
                     </Button>
                 </div>
@@ -197,3 +197,5 @@ export function Step3AdditionalFeatures() {
         </Form>
     );
 }
+
+    

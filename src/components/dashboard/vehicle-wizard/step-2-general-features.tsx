@@ -234,11 +234,11 @@ export function Step2GeneralFeatures() {
                     </div>
                 </div>
                 
-                <div className="flex justify-between pt-4">
-                    <Button type="button" variant="outline" onClick={prevStep}>
+                <div className="flex flex-col md:flex-row gap-2 md:justify-between pt-4">
+                    <Button type="button" variant="outline" onClick={prevStep} className="w-full md:w-auto">
                         Anterior: Información Básica
                     </Button>
-                    <Button type="submit">
+                    <Button type="submit" className="w-full md:w-auto">
                         Siguiente: Características Adicionales
                     </Button>
                 </div>
@@ -246,3 +246,5 @@ export function Step2GeneralFeatures() {
         </Form>
     );
 }
+
+    

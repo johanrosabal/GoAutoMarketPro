@@ -239,11 +239,11 @@ export function Step4Gallery() {
                     </div>
                 )}
                 
-                <div className="flex justify-between pt-4">
-                    <Button type="button" variant="outline" onClick={prevStep}>
+                <div className="flex flex-col md:flex-row gap-2 md:justify-between pt-4">
+                    <Button type="button" variant="outline" onClick={prevStep} className="w-full md:w-auto">
                         Anterior: Características Adicionales
                     </Button>
-                    <Button type="submit" disabled={requiredViews.length === 0}>
+                    <Button type="submit" disabled={requiredViews.length === 0} className="w-full md:w-auto">
                         Siguiente: Ubicación
                     </Button>
                 </div>
@@ -251,3 +251,5 @@ export function Step4Gallery() {
         </Form>
     );
 }
+
+    
