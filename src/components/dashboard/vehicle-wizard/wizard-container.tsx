@@ -107,12 +107,12 @@ function WizardContainerInternal() {
 
     return (
         <div className="max-w-7xl mx-auto">
-            <div className="flex justify-between items-start mb-2">
+            <div className="flex flex-col sm:flex-row justify-between sm:items-start mb-4 gap-4">
                 <div>
                     <h1 className="text-3xl font-bold font-headline">{title}</h1>
                     <p className="text-muted-foreground mt-2 mb-8">Sigue los pasos para crear tu anuncio.</p>
                 </div>
-                <Button variant="outline" onClick={cancelEditing}>
+                <Button variant="outline" onClick={cancelEditing} className="w-full sm:w-auto">
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Cancelar y Volver a la Lista
                 </Button>
