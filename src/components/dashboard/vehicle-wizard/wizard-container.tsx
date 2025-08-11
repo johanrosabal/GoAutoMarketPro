@@ -26,15 +26,16 @@ const steps = [
 ];
 
 const HorizontalStepper = ({ currentStep, isEditing, goToStep }: { currentStep: number, isEditing: boolean, goToStep: (step: number) => void }) => (
-    <div className="flex items-center justify-between w-full px-4 md:hidden mb-8">
+    <div className="flex items-start justify-between w-full px-4 md:hidden mb-8">
         {steps.map((step, index) => (
             <React.Fragment key={step.id}>
-                <div 
+                <div
                     className={cn(
-                        "flex flex-col items-center gap-2",
+                        "flex flex-col items-center gap-2 text-center",
                         isEditing && "cursor-pointer"
                     )}
                     onClick={() => goToStep(step.id)}
+                    style={{ flexBasis: `${100 / steps.length}%` }} // Distribute space evenly
                 >
                     <div
                         className={cn(
@@ -44,11 +45,11 @@ const HorizontalStepper = ({ currentStep, isEditing, goToStep }: { currentStep: 
                     >
                         {currentStep > step.id ? <Check className="h-5 w-5" /> : step.id}
                     </div>
-                    <p className="text-xs text-center">{step.title}</p>
+                    <p className="sr-only">{step.title}</p>
                 </div>
                 {index < steps.length - 1 && (
                     <div className={cn(
-                        "flex-1 h-0.5 mx-2",
+                        "flex-1 h-0.5 mt-4", // Align with middle of circle
                         currentStep > step.id ? "bg-primary" : "bg-muted"
                     )} />
                 )}
@@ -120,42 +121,44 @@ function WizardContainerInternal() {
             </div>
 
             {isLoading ? <WizardSkeleton/> : (
-                 <div className="flex flex-col md:flex-row gap-8 items-start">
+                 <div className="flex flex-col items-start w-full">
                     {/* Horizontal Stepper for Mobile */}
                     <HorizontalStepper currentStep={currentStep} isEditing={isEditing} goToStep={goToStep} />
 
-                    {/* Vertical Stepper for Desktop */}
-                    <div className="w-1/3 sticky top-24 hidden md:block">
-                        <ol className="space-y-4">
-                            {steps.map(step => (
-                                <li 
-                                    key={step.id} 
-                                    className={cn(
-                                        "flex items-center gap-4 p-2 rounded-md",
-                                        isEditing && "cursor-pointer hover:bg-muted"
-                                    )}
-                                    onClick={() => goToStep(step.id)}
-                                >
-                                    <div className={`flex items-center justify-center w-8 h-8 rounded-full font-bold ${currentStep >= step.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-                                        {currentStep > step.id ? <Check/> : step.id}
-                                    </div>
-                                    <div>
-                                        <h3 className={`font-semibold ${currentStep >= step.id ? 'text-foreground' : 'text-muted-foreground'}`}>{step.title}</h3>
-                                    </div>
-                                </li>
-                            ))}
-                        </ol>
-                    </div>
-                    <div className="w-full md:w-2/3">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>{activeStepConfig?.title || `Paso ${currentStep}`}</CardTitle>
-                                <CardDescription>{activeStepConfig?.description || "Completa la información para este paso."}</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <ActiveStepComponent />
-                            </CardContent>
-                        </Card>
+                    <div className="flex w-full flex-row gap-8 items-start">
+                         {/* Vertical Stepper for Desktop */}
+                        <div className="w-1/3 sticky top-24 hidden md:block">
+                            <ol className="space-y-4">
+                                {steps.map(step => (
+                                    <li 
+                                        key={step.id} 
+                                        className={cn(
+                                            "flex items-center gap-4 p-2 rounded-md",
+                                            isEditing && "cursor-pointer hover:bg-muted"
+                                        )}
+                                        onClick={() => goToStep(step.id)}
+                                    >
+                                        <div className={`flex items-center justify-center w-8 h-8 rounded-full font-bold ${currentStep >= step.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                                            {currentStep > step.id ? <Check/> : step.id}
+                                        </div>
+                                        <div>
+                                            <h3 className={`font-semibold ${currentStep >= step.id ? 'text-foreground' : 'text-muted-foreground'}`}>{step.title}</h3>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
+                        <div className="w-full md:w-2/3">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>{activeStepConfig?.title || `Paso ${currentStep}`}</CardTitle>
+                                    <CardDescription>{activeStepConfig?.description || "Completa la información para este paso."}</CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <ActiveStepComponent />
+                                </CardContent>
+                            </Card>
+                        </div>
                     </div>
                 </div>
             )}
