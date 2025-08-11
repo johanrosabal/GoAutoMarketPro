@@ -373,8 +373,8 @@ export default function VehiclesPage() {
         </div>
       </div>
 
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2">
+    <div className="flex flex-col lg:flex-row items-start gap-8">
+        <div className="w-full flex-grow max-w-4xl mx-auto">
            <Tabs defaultValue="drafts" className="w-full">
                 <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="drafts">Borradores ({drafts.length})</TabsTrigger>
@@ -435,7 +435,7 @@ export default function VehiclesPage() {
            </Tabs>
         </div>
         
-        <div className="lg:col-span-1 lg:sticky top-24">
+        <div className="w-full lg:w-80 lg:sticky top-24 flex-shrink-0">
             {cartItems.length > 0 && (
                 <Card className="bg-secondary">
                     <CardHeader>
