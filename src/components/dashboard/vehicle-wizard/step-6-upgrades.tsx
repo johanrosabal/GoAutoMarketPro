@@ -77,10 +77,12 @@ export function Step6Upgrades() {
             }
         });
         
-        const exchangeQuery = query(collection(db, "exchangeRates"), where("disabled", "!=", true), orderBy("date", "desc"), limit(1));
+        const exchangeQuery = query(collection(db, "exchangeRates"), where("countryId", "==", listing.countryId), where("disabled", "!=", true), orderBy("date", "desc"), limit(1));
         const unsubExchange = onSnapshot(exchangeQuery, (snap) => {
             if(!snap.empty) {
                 setExchangeRate(snap.docs[0].data() as ExchangeRate);
+            } else {
+                setExchangeRate(null); // No rate found for this country
             }
         });
 
@@ -200,9 +202,9 @@ export function Step6Upgrades() {
                                 >
                                 {plans.length > 0 ? plans.map(plan => {
                                     const conversionRate = exchangeRate?.usdToLocalRate || 1;
-                                    const featuresPrice = plan.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
-                                    const totalPrice = (Number(plan.price) || 0) + featuresPrice;
-                                    const localTotalPrice = totalPrice * conversionRate;
+                                    const basePriceLocal = (Number(String(plan.price).replace(/,/g, '')) || 0) * conversionRate;
+                                    const featuresPriceLocal = plan.features?.reduce((acc, feature) => acc + ((Number(String(feature.price).replace(/,/g, '')) || 0) * conversionRate), 0) || 0;
+                                    const totalPlanPriceLocal = basePriceLocal + featuresPriceLocal;
                                     
                                     return (
                                      <FormItem key={plan.id}>
@@ -221,11 +223,11 @@ export function Step6Upgrades() {
                                                             <AccordionTrigger className="text-sm py-2 hover:no-underline">Ver Detalles</AccordionTrigger>
                                                             <AccordionContent className="text-xs space-y-2">
                                                                 <ul className="space-y-1">
-                                                                    <li className="flex justify-between"><span>Precio Base:</span><span>{formatCurrency(plan.price * conversionRate, currencyCode)}</span></li>
+                                                                    <li className="flex justify-between"><span>Precio Base:</span><span>{formatCurrency(basePriceLocal, currencyCode)}</span></li>
                                                                     {plan.features?.map((feature, idx) => (
                                                                         <li key={idx} className="flex justify-between">
                                                                             <span>{feature.name}:</span>
-                                                                            <span>{formatCurrency(feature.price * conversionRate, currencyCode)}</span>
+                                                                            <span>{formatCurrency((Number(String(feature.price).replace(/,/g, '')) || 0) * conversionRate, currencyCode)}</span>
                                                                         </li>
                                                                     ))}
                                                                 </ul>
@@ -244,7 +246,7 @@ export function Step6Upgrades() {
                                                  <Separator />
                                                  <CardFooter className="p-4 flex justify-between items-center">
                                                     <span className="font-semibold">Precio Total</span>
-                                                    <span className="text-lg font-bold text-primary">{formatCurrency(localTotalPrice, currencyCode)}</span>
+                                                    <span className="text-lg font-bold text-primary">{formatCurrency(totalPlanPriceLocal, currencyCode)}</span>
                                                  </CardFooter>
                                             </Card>
                                          </FormLabel>
@@ -294,7 +296,7 @@ export function Step6Upgrades() {
                                             />
                                         </div>
                                         <div className="text-right">
-                                            <p className="font-semibold">{formatCurrency(tag.price * (exchangeRate?.usdToLocalRate || 1), currencyCode)}</p>
+                                            <p className="font-semibold">{formatCurrency((Number(String(tag.price).replace(/,/g, '')) || 0) * (exchangeRate?.usdToLocalRate || 1), currencyCode)}</p>
                                         </div>
                                     </FormItem>
                                 )
@@ -338,3 +340,4 @@ export function Step6Upgrades() {
         </Form>
     );
 }
+
