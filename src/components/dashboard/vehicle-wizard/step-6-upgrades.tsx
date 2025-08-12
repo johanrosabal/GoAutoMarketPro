@@ -129,24 +129,54 @@ export function Step6Upgrades() {
     const watchedTagIds = form.watch("specialTagIds");
 
     const { subtotal, taxAmount, total } = useMemo(() => {
-        const conversionRate = exchangeRate?.usdToLocalRate || 1;
+        console.log("--- INICIANDO CÁLCULO DE COSTOS (PASO 6) ---");
+        console.log("1. Datos recibidos: ", { country, exchangeRate });
+        
+        if (!country || !exchangeRate) {
+            console.log("Cálculo detenido: Faltan datos de país o tasa de cambio.");
+            return { subtotal: 0, taxAmount: 0, total: 0 };
+        }
+        
+        const conversionRate = exchangeRate.usdToLocalRate;
+        console.log(`2. Tasa de Conversión (usdToLocalRate): ${conversionRate}`);
 
         const selectedPlan = plans.find(p => p.id === watchedPlanId);
+        console.log("3. Plan de Suscripción Seleccionado: ", selectedPlan?.name);
         
-        const planBasePrice = selectedPlan ? Number(String(selectedPlan.price).replace(/,/g, '')) * conversionRate : 0;
-        const planFeaturesPrice = selectedPlan?.features?.reduce((acc, feature) => acc + (Number(String(feature.price).replace(/,/g, '')) || 0) * conversionRate, 0) || 0;
-        const totalPlanPrice = planBasePrice + planFeaturesPrice;
+        const planBasePriceUSD = selectedPlan ? Number(String(selectedPlan.price).replace(/,/g, '')) : 0;
+        console.log(`   - Precio Base Plan (USD): $${planBasePriceUSD}`);
+        const planBasePriceLocal = planBasePriceUSD * conversionRate;
+        console.log(`   - Precio Base Plan (Convertido): ${planBasePriceLocal}`);
+
+        const planFeaturesPriceUSD = selectedPlan?.features?.reduce((acc, feature) => acc + (Number(String(feature.price).replace(/,/g, '')) || 0), 0) || 0;
+        console.log(`   - Precio Features Plan (USD): $${planFeaturesPriceUSD}`);
+        const planFeaturesPriceLocal = planFeaturesPriceUSD * conversionRate;
+        console.log(`   - Precio Features Plan (Convertido): ${planFeaturesPriceLocal}`);
+
+        const totalPlanPrice = planBasePriceLocal + planFeaturesPriceLocal;
+        console.log(`   - PRECIO TOTAL PLAN (Local): ${totalPlanPrice}`);
 
         const tagsPrice = watchedTagIds?.reduce((acc, tagId) => {
             const tag = tags.find(t => t.id === tagId);
-            const price = tag ? ((Number(String(tag.price).replace(/,/g, '')) || 0) * conversionRate) : 0;
-            return acc + price;
+            const priceUSD = tag ? (Number(String(tag.price).replace(/,/g, '')) || 0) : 0;
+            const priceLocal = priceUSD * conversionRate;
+            console.log(`4. Etiqueta Especial: ${tag?.name}, Precio USD: $${priceUSD}, Precio Convertido: ${priceLocal}`);
+            return acc + priceLocal;
         }, 0) || 0;
+        console.log(`   - PRECIO TOTAL ETIQUETAS (Local): ${tagsPrice}`);
 
         const subtotal = totalPlanPrice + tagsPrice;
+        console.log(`5. SUBTOTAL (Local): ${subtotal}`);
+        
         const taxRate = (country?.vatRate || 0) / 100;
+        console.log(`6. Tasa de Impuesto: ${taxRate * 100}%`);
+        
         const taxAmount = subtotal * taxRate;
+        console.log(`   - Monto del Impuesto (Local): ${taxAmount}`);
+        
         const total = subtotal + taxAmount;
+        console.log(`7. TOTAL A PAGAR (Local): ${total}`);
+        console.log("--- FIN CÁLCULO DE COSTOS (PASO 6) ---");
 
         return { subtotal, taxAmount, total };
     }, [watchedPlanId, watchedTagIds, plans, tags, country, exchangeRate]);
