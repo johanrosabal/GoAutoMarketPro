@@ -126,7 +126,7 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
             setCurrentStep(1); // Reset to first step for new vehicle
             setIsLoading(false);
         }
-    }, [searchParams, router, fetchExchangeRate, toast]);
+    }, [searchParams, router, fetchExchangeRate]);
     
     useEffect(() => {
         if(listing.countryId) {
@@ -169,10 +169,18 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
             
             const numericPrice = Number(String(finalData.price).replace(/,/g, ''));
 
+            const cleanedGeneralFeatures = { ...finalData.generalFeatures };
+            for (const key in cleanedGeneralFeatures) {
+                if (cleanedGeneralFeatures[key] === undefined) {
+                    cleanedGeneralFeatures[key] = null;
+                }
+            }
+
             const listingDataWithUrls = {
                 ...finalData,
                 price: numericPrice,
                 gallery: galleryUrls,
+                generalFeatures: cleanedGeneralFeatures,
                 sellerId: user.uid,
                 updatedAt: serverTimestamp(),
             };
