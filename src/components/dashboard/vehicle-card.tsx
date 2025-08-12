@@ -37,18 +37,18 @@ interface VehicleCardProps {
     onViewDetails: (vehicle: Partial<NewVehicleListing> & { id: string }) => void;
 }
 
-const formatCurrency = (amount: number, currencySymbol: string, currencyCode: string) => {
-    return `${currencySymbol}${new Intl.NumberFormat('es', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount)}`;
+const formatCurrency = (amount: number, currencySymbol: string) => {
+    const fixedAmount = amount.toFixed(2);
+    const [integerPart, decimalPart] = fixedAmount.split('.');
+    const formattedIntegerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return `${currencySymbol}${formattedIntegerPart}.${decimalPart}`;
 };
   
-const parseAndFormatPrice = (price: any, currencySymbol: string, currencyCode: string) => {
-    if (price === null || price === undefined) return formatCurrency(0, currencySymbol, currencyCode);
+const parseAndFormatPrice = (price: any, currencySymbol: string) => {
+    if (price === null || price === undefined) return formatCurrency(0, currencySymbol);
     const num = parseFloat(String(price).replace(/,/g, ''));
-    if (isNaN(num)) return formatCurrency(0, currencySymbol, currencyCode);
-    return formatCurrency(num, currencySymbol, currencyCode);
+    if (isNaN(num)) return formatCurrency(0, currencySymbol);
+    return formatCurrency(num, currencySymbol);
 };
 
 
@@ -92,7 +92,6 @@ export function VehicleCard({
 }: VehicleCardProps) {
     
     const isSelectable = vehicle.status === 'DRAFT' || vehicle.status === 'PENDING_PAYMENT';
-    const currencyCode = country?.currencyCode || 'USD';
     const currencySymbol = country?.currencySymbol || '$';
 
 
@@ -153,7 +152,7 @@ export function VehicleCard({
                          </AlertDialog>
                     </div>
 
-                    <p className="text-xl font-bold text-primary mt-1">{parseAndFormatPrice(vehicle.price, currencySymbol, currencyCode)}</p>
+                    <p className="text-xl font-bold text-primary mt-1">{parseAndFormatPrice(vehicle.price, currencySymbol)}</p>
                     
                     <Separator className="my-3"/>
                     
@@ -161,16 +160,16 @@ export function VehicleCard({
                         <div>
                              <p className="font-semibold">Detalle del Anuncio</p>
                              <div className="text-muted-foreground space-y-1 mt-1">
-                                 <p className="flex justify-between"><span>Precio de Plan:</span> <span className="font-mono">{formatCurrency(costs?.totalPlanPrice || 0, currencySymbol, currencyCode)}</span></p>
+                                 <p className="flex justify-between"><span>Precio de Plan:</span> <span className="font-mono">{formatCurrency(costs?.totalPlanPrice || 0, currencySymbol)}</span></p>
                                  {costs?.tagsWithLocalPrice.map(tag => (
-                                     <p key={tag.id} className="flex justify-between"><span>({tag.name}):</span> <span className="font-mono">{formatCurrency(tag.price, currencySymbol, currencyCode)}</span></p>
+                                     <p key={tag.id} className="flex justify-between"><span>({tag.name}):</span> <span className="font-mono">{formatCurrency(tag.price, currencySymbol)}</span></p>
                                  ))}
-                                 <p className="flex justify-between"><span>Impuesto ({(country?.vatRate || 0)}%):</span> <span className="font-mono">{formatCurrency(costs?.taxAmount || 0, currencySymbol, currencyCode)}</span></p>
+                                 <p className="flex justify-between"><span>Impuesto ({(country?.vatRate || 0)}%):</span> <span className="font-mono">{formatCurrency(costs?.taxAmount || 0, currencySymbol)}</span></p>
                              </div>
                         </div>
                          <div className="flex flex-col items-center justify-center bg-muted/30 p-2 rounded-md">
                              <p className="text-sm font-semibold text-muted-foreground">Total a Pagar</p>
-                             <p className="font-headline text-3xl font-bold text-primary">{formatCurrency(costs?.total || 0, currencySymbol, currencyCode)}</p>
+                             <p className="font-headline text-3xl font-bold text-primary">{formatCurrency(costs?.total || 0, currencySymbol)}</p>
                          </div>
                     </div>
                 </div>

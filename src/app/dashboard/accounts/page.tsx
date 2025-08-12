@@ -358,14 +358,10 @@ export default function AccountsPage() {
   }, [toast]);
   
   const formatCurrency = (amount: number, currencySymbol: string) => {
-    const options: Intl.NumberFormatOptions = {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    };
-    
-    const formattedAmount = new Intl.NumberFormat("es-CR", options).format(amount);
-    
-    return `${currencySymbol || ''} ${formattedAmount}`;
+    const fixedAmount = amount.toFixed(2);
+    const [integerPart, decimalPart] = fixedAmount.split('.');
+    const formattedIntegerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return `${currencySymbol || ''}${formattedIntegerPart}.${decimalPart}`;
   };
   
   // Reset form when opening/closing dialogs or on form submission
