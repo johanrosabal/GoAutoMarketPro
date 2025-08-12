@@ -282,22 +282,19 @@ export default function VehiclesPage() {
     }
   };
 
-    const formatCurrency = (amount: number, currencyCode: string) => {
-        return new Intl.NumberFormat('es-CR', {
-            style: 'currency',
-            currency: currencyCode,
-            currencyDisplay: 'symbol',
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-        }).format(amount);
-    };
+  const formatCurrency = (amount: number, currencySymbol: string, currencyCode: string) => {
+      return `${currencySymbol}${new Intl.NumberFormat('es', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+      }).format(amount)}`;
+  };
 
-    const parseAndFormatPrice = (price: any, currencyCode: string) => {
-        if (price === null || price === undefined) return formatCurrency(0, currencyCode);
-        const num = parseFloat(String(price).replace(/,/g, ''));
-        if (isNaN(num)) return formatCurrency(0, currencyCode);
-        return formatCurrency(num, currencyCode);
-    };
+  const parseAndFormatPrice = (price: any, currencySymbol: string, currencyCode: string) => {
+      if (price === null || price === undefined) return formatCurrency(0, currencySymbol, currencyCode);
+      const num = parseFloat(String(price).replace(/,/g, ''));
+      if (isNaN(num)) return formatCurrency(0, currencySymbol, currencyCode);
+      return formatCurrency(num, currencySymbol, currencyCode);
+  };
 
 
     const calculateItemCosts = useCallback((vehicle: Vehicle | undefined): ProcessedVehicleCosts => {
@@ -458,13 +455,14 @@ export default function VehiclesPage() {
                              const itemCost = vehicleCostsMap.get(itemId);
                              const country = countriesMap.get(vehicle.countryId || '');
                              const currencyCode = country?.currencyCode || 'USD';
+                             const currencySymbol = country?.currencySymbol || '$';
                              return (
                                 <li key={itemId} className="flex justify-between items-start">
                                     <div className="flex-grow pr-2">
                                         <p className="truncate font-medium">{vehicle.title}</p>
                                         <p className="text-xs text-muted-foreground font-mono">ID: {vehicle.id.substring(0, 8).toUpperCase()}</p>
                                     </div>
-                                    <span className="font-mono whitespace-nowrap">{parseAndFormatPrice(itemCost?.total || 0, currencyCode)}</span>
+                                    <span className="font-mono whitespace-nowrap">{parseAndFormatPrice(itemCost?.total || 0, currencySymbol, currencyCode)}</span>
                                 </li>
                              )
                           })}
@@ -472,7 +470,7 @@ export default function VehiclesPage() {
                         <Separator/>
                         <div className="flex justify-between font-bold">
                             <span>Total</span>
-                            <span>{parseAndFormatPrice(cartTotal, countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.currencyCode || 'USD')}</span>
+                            <span>{parseAndFormatPrice(cartTotal, countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.currencySymbol || '$', countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.currencyCode || 'USD')}</span>
                         </div>
                     </CardContent>
                     <CardFooter>

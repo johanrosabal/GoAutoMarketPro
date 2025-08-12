@@ -126,7 +126,7 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
             setCurrentStep(1); // Reset to first step for new vehicle
             setIsLoading(false);
         }
-    }, [searchParams, router, toast, fetchExchangeRate]);
+    }, [searchParams, router, fetchExchangeRate]);
     
     useEffect(() => {
         if(listing.countryId) {
