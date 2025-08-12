@@ -411,17 +411,15 @@ export default function ModelsPage() {
 
   const handleExport = () => {
     try {
-      const headers = ["Nombre", "Marca", "Tipo de Vehículo", "Año de Inicio", "Año de Finalización"];
+      const headers = ["name", "brandId", "vehicleTypeIds", "startYear", "endYear"];
       
       const rows = filteredModels.map(model => {
-        const brandName = brandsMap.get(model.brandId) || 'Desconocida';
-        const typeNames = model.vehicleTypeIds.map(id => typesMap.get(id) || 'Desconocido').join(' | ');
-        const endYear = model.hasEndYear && model.endYear ? model.endYear : 'Presente';
+        const endYear = model.hasEndYear && model.endYear ? model.endYear : '';
         
         return [
           `"${model.name.replace(/"/g, '""')}"`,
-          `"${brandName.replace(/"/g, '""')}"`,
-          `"${typeNames.replace(/"/g, '""')}"`,
+          model.brandId,
+          `"${model.vehicleTypeIds.join('|')}"`,
           model.startYear,
           endYear
         ].join(',');
