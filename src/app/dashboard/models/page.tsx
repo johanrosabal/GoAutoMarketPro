@@ -461,16 +461,23 @@ export default function ModelsPage() {
     reader.onload = async (e) => {
         try {
             const text = e.target?.result as string;
-            const lines = text.split('\n').filter(line => line.trim() !== '').slice(1); // Skip header row
+            const lines = text.split('\n').filter(line => line.trim() !== '');
             
-            if (lines.length === 0) {
+            if (lines.length < 2) {
                  toast({ variant: "destructive", title: "Importación Fallida", description: "El archivo CSV no tiene filas de datos." });
                  return;
             }
             
+            const header = lines[0];
+            const dataLines = lines.slice(1);
+
+            const commaCount = (header.match(/,/g) || []).length;
+            const semicolonCount = (header.match(/;/g) || []).length;
+            const delimiter = commaCount > semicolonCount ? ',' : ';';
+            
             const batch = writeBatch(db);
-            const importedData = lines.map((line) => {
-                const [name, brandId, vehicleTypeIds, startYear, endYear] = line.split(';').map(v => v.trim().replace(/"/g, ''));
+            const importedData = dataLines.map((line) => {
+                const [name, brandId, vehicleTypeIds, startYear, endYear] = line.split(delimiter).map(v => v.trim().replace(/"/g, ''));
                 const modelData = {
                   name,
                   brandId,
