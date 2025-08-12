@@ -228,7 +228,7 @@ const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submit
                                             type="number" 
                                             {...field}
                                             value={field.value ?? ""}
-                                            onChange={e => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
+                                            onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.value)}
                                             placeholder="Ej: 2024" 
                                         />
                                     </FormControl>
@@ -360,7 +360,7 @@ export default function ModelsPage() {
     try {
       if (isEditing) {
         const modelDocRef = doc(db, "models", selectedModel.id);
-        await updateDoc(modelDocRef, modelData);
+        await updateDoc(modelDocRef, modelData as any);
         toast({ title: "Modelo Actualizado", description: `${data.name} ha sido actualizado.` });
       } else {
         await addDoc(collection(db, "models"), modelData);

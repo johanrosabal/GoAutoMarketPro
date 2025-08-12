@@ -87,7 +87,7 @@ const featureFormSchema = z.object({
   name: z.string().min(1, "El nombre de la característica es requerido."),
   description: z.string().optional(),
   isRequired: z.boolean().default(false),
-  order: z.coerce.number().int().min(0, "El orden debe ser un número positivo."),
+  order: z.coerce.number().int().min(0, "El orden debe ser un número positivo.").optional(),
   group: z.string().optional(),
   fieldType: z.enum(['TEXT', 'SELECT_SIMPLE', 'SELECT_GROUPED', 'CHECKBOX', 'RADIO']),
   icon: z.string().optional(),
@@ -286,7 +286,7 @@ const FeatureForm = ({ form, onSubmit, onCancel, vehicleTypes, submitButtonText 
                                     min="0"
                                     {...field}
                                     value={field.value ?? ''}
-                                    onChange={(e) => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
+                                    onChange={(e) => field.onChange(e.target.value === '' ? undefined : e.target.value)}
                                 />
                             </FormControl>
                             <FormMessage />

@@ -99,7 +99,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                                 type="number"
                                 {...field}
                                 value={field.value ?? ''}
-                                onChange={e => field.onChange(e.target.value === '' ? undefined : parseFloat(e.target.value))}
+                                onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.value)}
                             />
                         </FormControl>
                         <FormMessage />
