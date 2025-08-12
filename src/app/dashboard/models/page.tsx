@@ -470,7 +470,7 @@ export default function ModelsPage() {
             
             const batch = writeBatch(db);
             const importedData = lines.map((line) => {
-                const [name, brandId, vehicleTypeIds, startYear, endYear] = line.split(',').map(v => v.trim().replace(/"/g, ''));
+                const [name, brandId, vehicleTypeIds, startYear, endYear] = line.split(';').map(v => v.trim().replace(/"/g, ''));
                 const modelData = {
                   name,
                   brandId,
