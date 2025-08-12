@@ -384,6 +384,38 @@ export default function ModelsPage() {
     }
   }
 
+  async function handleDeleteFilteredModels() {
+    if (filteredModels.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "No hay datos que eliminar",
+        description: "Los filtros actuales no muestran ningún modelo para eliminar.",
+      });
+      return;
+    }
+
+    try {
+      const batch = writeBatch(db);
+      filteredModels.forEach((model) => {
+        batch.delete(doc(db, "models", model.id));
+      });
+      await batch.commit();
+
+      toast({
+        title: "Modelos Eliminados",
+        description: `${filteredModels.length} modelos han sido eliminados correctamente.`,
+      });
+    } catch (error) {
+      console.error("Error al eliminar modelos filtrados:", error);
+      toast({
+        variant: "destructive",
+        title: "Error en la Eliminación Masiva",
+        description: "No se pudieron eliminar los modelos seleccionados.",
+      });
+    }
+  }
+
+
   async function handleToggleActive(model: Model) {
     const modelDocRef = doc(db, "models", model.id);
     const newDisabledState = !model.disabled;
@@ -539,6 +571,30 @@ export default function ModelsPage() {
           <p className="text-muted-foreground">Añade, edita y gestiona los modelos de vehículos.</p>
         </div>
         <div className="flex items-center gap-2">
+            <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <Button variant="destructive" disabled={filteredModels.length === 0}>
+                        <Trash2 className="mr-2 h-4 w-4" /> Eliminar Datos Visibles
+                    </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Esta acción eliminará permanentemente los <strong>{filteredModels.length}</strong> modelos visibles. No se puede deshacer.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                        className="bg-destructive hover:bg-destructive/90"
+                        onClick={handleDeleteFilteredModels}
+                    >
+                        Eliminar
+                    </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             <Input id="import-models-input" type="file" ref={fileInputRef} className="hidden" accept=".csv" onChange={handleFileChange} />
             <Button id="import-models-button" variant="outline" onClick={handleImportClick}>
                 <Upload className="mr-2 h-4 w-4" /> Importar
