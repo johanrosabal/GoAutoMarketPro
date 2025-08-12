@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useEffect, useMemo, useState, memo } from "react";
+import { useEffect, useMemo, useState, memo, useRef } from "react";
 import { useForm, type UseFormReturn, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,7 +63,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye, Download } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye, Download, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 // Types and Schemas
@@ -279,6 +279,7 @@ export default function ModelsPage() {
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedModel, setSelectedModel] = useState<Model | null>(null);
   const [nameFilter, setNameFilter] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const form = useForm<ModelFormValues>({
@@ -444,6 +445,66 @@ export default function ModelsPage() {
        toast({ variant: "destructive", title: "Exportación Fallida", description: "No se pudieron exportar los datos de los modelos." });
     }
   };
+  
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      toast({ variant: "destructive", title: "Importación Fallida", description: "No se seleccionó ningún archivo." });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+        try {
+            const text = e.target?.result as string;
+            const lines = text.split('\n').filter(line => line.trim() !== '').slice(1); // Skip header row
+            
+            if (lines.length === 0) {
+                 toast({ variant: "destructive", title: "Importación Fallida", description: "El archivo CSV no tiene filas de datos." });
+                 return;
+            }
+            
+            const batch = writeBatch(db);
+            const importedData = lines.map((line) => {
+                const [name, brandId, vehicleTypeIds, startYear, endYear] = line.split(',').map(v => v.trim().replace(/"/g, ''));
+                const modelData = {
+                  name,
+                  brandId,
+                  vehicleTypeIds: vehicleTypeIds.split('|'),
+                  startYear: parseInt(startYear, 10),
+                  hasEndYear: !!endYear,
+                  endYear: endYear ? parseInt(endYear, 10) : undefined,
+                  disabled: false,
+                }
+                const validation = modelFormSchema.safeParse(modelData);
+                if(validation.success){
+                  const docRef = doc(collection(db, "models"));
+                  batch.set(docRef, validation.data);
+                } else {
+                  console.warn("Omitiendo fila inválida:", modelData, validation.error.flatten().fieldErrors);
+                }
+                return modelData;
+            });
+            
+            await batch.commit();
+            
+            toast({ title: "Importación Exitosa", description: `${importedData.length} modelos procesados.` });
+
+        } catch (error) {
+             console.error("Fallo al analizar o importar CSV:", error);
+             toast({ variant: "destructive", title: "Importación Fallida", description: "No se pudo importar el archivo CSV." });
+        } finally {
+            if(fileInputRef.current) {
+                fileInputRef.current.value = "";
+            }
+        }
+    };
+    reader.readAsText(file);
+  };
 
   return (
     <div id="models-page" className="space-y-8">
@@ -453,6 +514,10 @@ export default function ModelsPage() {
           <p className="text-muted-foreground">Añade, edita y gestiona los modelos de vehículos.</p>
         </div>
         <div className="flex items-center gap-2">
+            <Input id="import-models-input" type="file" ref={fileInputRef} className="hidden" accept=".csv" onChange={handleFileChange} />
+            <Button id="import-models-button" variant="outline" onClick={handleImportClick}>
+                <Upload className="mr-2 h-4 w-4" /> Importar
+            </Button>
             <Button id="export-models-button" variant="outline" onClick={handleExport}>
                 <Download className="mr-2 h-4 w-4" /> Exportar
             </Button>
