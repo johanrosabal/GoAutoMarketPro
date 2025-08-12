@@ -30,13 +30,16 @@ const upgradesSchema = z.object({
 
 type UpgradesFormValues = z.infer<typeof upgradesSchema>;
 
-const formatCurrency = (amount: number, currencyCode: string, locale: string) => {
-    return new Intl.NumberFormat(locale, { 
-        style: "currency", 
-        currency: currencyCode,
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(amount);
+const formatCurrency = (amount: number, currencySymbol: string, locale: string) => {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: currencySymbol,
+      currencyDisplay: 'symbol',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount)
+    .replace(/\s/g, '') // Remove non-breaking spaces sometimes inserted by Intl
+    .replace(currencySymbol, `${currencySymbol} `); // Ensure space after symbol
 };
 
 
@@ -213,7 +216,7 @@ export function Step6Upgrades() {
         )
     }
 
-    const currencyCode = country?.currencyCode || 'USD';
+    const currencySymbol = country?.currencySymbol || '$';
     const locale = country?.internationalFormat || 'es-CR';
 
     return (
@@ -264,11 +267,11 @@ export function Step6Upgrades() {
                                                             <AccordionTrigger className="text-sm py-2 hover:no-underline">Ver Detalles</AccordionTrigger>
                                                             <AccordionContent className="text-xs space-y-2">
                                                                 <ul className="space-y-1">
-                                                                    <li className="flex justify-between"><span>Precio Base:</span><span>{formatCurrency(basePriceLocal, currencyCode, locale)}</span></li>
+                                                                    <li className="flex justify-between"><span>Precio Base:</span><span>{formatCurrency(basePriceLocal, currencySymbol, locale)}</span></li>
                                                                     {plan.features?.map((feature, idx) => (
                                                                         <li key={idx} className="flex justify-between">
                                                                             <span>{feature.name}:</span>
-                                                                            <span>{formatCurrency((Number(String(feature.price).replace(/,/g, '')) || 0) * conversionRate, currencyCode, locale)}</span>
+                                                                            <span>{formatCurrency((Number(String(feature.price).replace(/,/g, '')) || 0) * conversionRate, currencySymbol, locale)}</span>
                                                                         </li>
                                                                     ))}
                                                                 </ul>
@@ -287,7 +290,7 @@ export function Step6Upgrades() {
                                                  <Separator />
                                                  <CardFooter className="p-4 flex justify-between items-center">
                                                     <span className="font-semibold">Precio Total</span>
-                                                    <span className="text-lg font-bold text-primary">{formatCurrency(totalPlanPriceLocal, currencyCode, locale)}</span>
+                                                    <span className="text-lg font-bold text-primary">{formatCurrency(totalPlanPriceLocal, currencySymbol, locale)}</span>
                                                  </CardFooter>
                                             </Card>
                                          </FormLabel>
@@ -337,7 +340,7 @@ export function Step6Upgrades() {
                                             />
                                         </div>
                                         <div className="text-right">
-                                            <p className="font-semibold">{formatCurrency((Number(String(tag.price).replace(/,/g, '')) || 0) * (exchangeRate?.usdToLocalRate || 1), currencyCode, locale)}</p>
+                                            <p className="font-semibold">{formatCurrency((Number(String(tag.price).replace(/,/g, '')) || 0) * (exchangeRate?.usdToLocalRate || 1), currencySymbol, locale)}</p>
                                         </div>
                                     </FormItem>
                                 )
@@ -354,16 +357,16 @@ export function Step6Upgrades() {
                     <CardContent className="space-y-2 text-sm">
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Subtotal (Plan + Mejoras)</span>
-                            <span>{formatCurrency(subtotal, currencyCode, locale)}</span>
+                            <span>{formatCurrency(subtotal, currencySymbol, locale)}</span>
                         </div>
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Impuesto ({country?.vatRate || 0}%)</span>
-                            <span>{formatCurrency(taxAmount, currencyCode, locale)}</span>
+                            <span>{formatCurrency(taxAmount, currencySymbol, locale)}</span>
                         </div>
                         <Separator className="my-2 bg-muted-foreground/20" />
                         <div className="flex justify-between font-bold text-lg">
                             <span>Total de Publicación</span>
-                            <span>{formatCurrency(total, currencyCode, locale)}</span>
+                            <span>{formatCurrency(total, currencySymbol, locale)}</span>
                         </div>
                     </CardContent>
                 </Card>

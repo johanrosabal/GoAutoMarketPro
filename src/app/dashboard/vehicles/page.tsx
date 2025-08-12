@@ -282,14 +282,26 @@ export default function VehiclesPage() {
     }
   };
 
-  const formatCurrency = (amount: number, currencyCode: string, locale: string) => {
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: currencyCode,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
-  };
+    const formatCurrency = (amount: number, currencySymbol: string, locale: string) => {
+        return new Intl.NumberFormat(locale, {
+            style: 'currency',
+            currency: currencySymbol,
+            currencyDisplay: 'symbol',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }).format(amount)
+        .replace(/\s/g, '') // Remove non-breaking spaces sometimes inserted by Intl
+        .replace(currencySymbol, `${currencySymbol} `); // Ensure space after symbol
+    };
+
+    const cartTotal = useMemo(() => {
+        return cartItems.reduce((total, itemId) => {
+            const vehicle = vehicles.find(v => v.id === itemId);
+            if (!vehicle) return total;
+            const itemCost = vehicleCostsMap.get(itemId);
+            return total + (itemCost?.total || 0);
+        }, 0);
+    }, [cartItems, vehicleCostsMap, vehicles]);
   
   const { drafts, published } = useMemo(() => {
     const drafts = vehicles.filter(v => v.status === 'DRAFT' || v.status === 'PENDING_PAYMENT');
@@ -339,13 +351,6 @@ export default function VehiclesPage() {
     });
     return map;
   }, [vehicles, calculateItemCosts]);
-  
-  const cartTotal = useMemo(() => {
-    return cartItems.reduce((total, itemId) => {
-        const itemCost = vehicleCostsMap.get(itemId);
-        return total + (itemCost?.total || 0);
-    }, 0);
-  }, [cartItems, vehicleCostsMap]);
   
   const handleGoToCheckout = () => {
       if(cartItems.length === 0) return;
@@ -445,13 +450,15 @@ export default function VehiclesPage() {
                              if(!vehicle) return null;
                              const itemCost = vehicleCostsMap.get(itemId);
                              const country = countriesMap.get(vehicle.countryId || '');
+                             const currencySymbol = country?.currencySymbol || '$';
+                             const locale = country?.internationalFormat || 'es-CR';
                              return (
                                 <li key={itemId} className="flex justify-between items-start">
                                     <div className="flex-grow pr-2">
                                         <p className="truncate font-medium">{vehicle.title}</p>
                                         <p className="text-xs text-muted-foreground font-mono">ID: {vehicle.id.substring(0, 8).toUpperCase()}</p>
                                     </div>
-                                    <span className="font-mono whitespace-nowrap">{formatCurrency(itemCost?.total || 0, country?.currencyCode || 'USD', country?.internationalFormat || 'es-CR')}</span>
+                                    <span className="font-mono whitespace-nowrap">{formatCurrency(itemCost?.total || 0, currencySymbol, locale)}</span>
                                 </li>
                              )
                           })}
@@ -459,7 +466,7 @@ export default function VehiclesPage() {
                         <Separator/>
                         <div className="flex justify-between font-bold">
                             <span>Total</span>
-                            <span>{formatCurrency(cartTotal, countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.currencyCode || 'USD', countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.internationalFormat || 'es-CR')}</span>
+                            <span>{formatCurrency(cartTotal, countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.currencySymbol || '$', countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.internationalFormat || 'es-CR')}</span>
                         </div>
                     </CardContent>
                     <CardFooter>
