@@ -46,7 +46,7 @@ const countryFormSchema = z.object({
   isoCodeAlpha2: z.string().length(2, "El código ISO Alpha-2 debe tener 2 caracteres."),
   currencyName: z.string().min(1, "El nombre de la moneda es requerido."),
   currencySymbol: z.string().min(1, "El símbolo de la moneda es requerido."),
-  currencyCode: z.string().max(3, "El código de moneda no puede tener más de 3 caracteres.").min(1, "El código de moneda es requerido."),
+  currencyCode: z.string().max(3, "El código de moneda no puede tener más de 3 caracteres.").optional(),
   mainLanguage: z.string().min(1, "El idioma principal es requerido."),
   vatRate: z.coerce.number({invalid_type_error: "Debe ser un número."}).nonnegative("El impuesto no puede ser negativo.").optional(),
   internationalFormat: z.string().optional(),
@@ -114,7 +114,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                 {/* Regional & Currency Details */}
                 <div className="space-y-4">
                     <h4 className="text-sm font-medium">Detalles Regionales y Monetarios</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         <FormField control={form.control} name="region" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Región</FormLabel>
@@ -130,7 +130,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                             </FormItem>
                         )} />
                         <FormField control={form.control} name="currencyName" render={({ field }) => (
-                            <FormItem className="lg:col-span-2">
+                            <FormItem>
                                 <FormLabel>Nombre de la Moneda</FormLabel>
                                 <FormControl><Input {...field} /></FormControl>
                                 <FormMessage />
@@ -158,7 +158,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                             </FormItem>
                         )} />
                         <FormField control={form.control} name="vatRate" render={({ field }) => (
-                            <FormItem className="lg:col-span-2">
+                            <FormItem>
                                 <FormLabel>Impuesto al Valor Agregado (%)</FormLabel>
                                 <FormControl>
                                     <Input
@@ -179,7 +179,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                 {/* Standard Codes */}
                 <div className="space-y-4">
                     <h4 className="text-sm font-medium">Códigos Estándar</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <FormField control={form.control} name="isoCodeAlpha2" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>ISO Alpha-2</FormLabel>
@@ -195,7 +195,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                             </FormItem>
                         )} />
                         <FormField control={form.control} name="internationalFormat" render={({ field }) => (
-                            <FormItem className="md:col-span-2">
+                            <FormItem>
                                 <FormLabel>Formato Moneda Internacional</FormLabel>
                                 <FormControl><Input {...field} readOnly className="font-mono bg-muted"/></FormControl>
                                 <FormMessage />
@@ -293,7 +293,7 @@ export default function CountriesPage() {
             currencySymbol: selectedCountry.currencySymbol || "",
             currencyCode: selectedCountry.currencyCode || "",
             mainLanguage: selectedCountry.mainLanguage || "",
-            vatRate: selectedCountry.vatRate ?? 0,
+            vatRate: selectedCountry.vatRate ?? undefined,
             internationalFormat: selectedCountry.internationalFormat || "",
             disabled: selectedCountry.disabled ?? false,
         });
@@ -308,7 +308,7 @@ export default function CountriesPage() {
             currencySymbol: "",
             currencyCode: "",
             mainLanguage: "",
-            vatRate: 0,
+            vatRate: undefined,
             internationalFormat: "",
             disabled: false,
         });
