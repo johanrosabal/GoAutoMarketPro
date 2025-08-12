@@ -311,6 +311,7 @@ export default function VehiclesPage() {
 
     const exchangeRate = exchangeRatesMap.get(vehicle.countryId);
     console.log("2. Tasa de Cambio Encontrada:", exchangeRate ? exchangeRate : "No encontrada para este país.");
+    console.log("   - Objeto de tasa de cambio completo:", exchangeRate);
     
     const conversionRate = exchangeRate?.usdToLocalRate || 1;
     if (!exchangeRate) console.warn(`ADVERTENCIA: No se encontró tasa de cambio para ${country?.commonName}. Usando tasa de 1.`);
@@ -412,7 +413,7 @@ export default function VehiclesPage() {
                            key={vehicle.id}
                            vehicle={vehicle}
                            costs={vehicleCostsMap.get(vehicle.id)}
-                           country={vehicle.countryId ? countriesMap.get(vehicle.id) : undefined}
+                           country={vehicle.countryId ? countriesMap.get(vehicle.countryId) : undefined}
                            brandName={vehicle.brandId ? brandsMap.get(vehicle.brandId) : undefined}
                            modelName={vehicle.modelId ? modelsMap.get(vehicle.modelId) : undefined}
                            vehicleTypeName={vehicle.vehicleTypeId ? vehicleTypesMap.get(vehicle.vehicleTypeId) : undefined}
