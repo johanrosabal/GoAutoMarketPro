@@ -5,13 +5,13 @@ import { useEffect, useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, query, where, doc, orderBy, limit } from "firebase/firestore";
+import { collection, onSnapshot, query, where, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { SubscriptionPlan, SpecialTag, Country } from "@/lib/types";
+import type { SubscriptionPlan, SpecialTag, Country, ExchangeRate } from "@/lib/types";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -133,7 +133,7 @@ export function Step6Upgrades() {
         const selectedPlan = plans.find(p => p.id === watchedPlanId);
         
         const planBasePrice = selectedPlan ? Number(String(selectedPlan.price).replace(/,/g, '')) * conversionRate : 0;
-        const planFeaturesPrice = selectedPlan?.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0) * conversionRate, 0) || 0;
+        const planFeaturesPrice = selectedPlan?.features?.reduce((acc, feature) => acc + (Number(String(feature.price).replace(/,/g, '')) || 0) * conversionRate, 0) || 0;
         const totalPlanPrice = planBasePrice + planFeaturesPrice;
 
         const tagsPrice = watchedTagIds?.reduce((acc, tagId) => {
@@ -169,7 +169,7 @@ export function Step6Upgrades() {
         )
     }
 
-    const currencyCode = country?.currencyCode || 'CRC';
+    const currencyCode = country?.currencyCode || 'USD';
 
     return (
         <Form {...form}>

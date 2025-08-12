@@ -169,8 +169,8 @@ export default function VehiclesPage() {
   const specialTagsMap = useMemo(() => new Map(specialTags.map(tag => [tag.id, tag])), [specialTags]);
   const exchangeRatesMap = useMemo(() => {
     const map = new Map<string, ExchangeRate>();
-    exchangeRates.sort((a, b) => b.date.toMillis() - a.date.toMillis());
-    exchangeRates.forEach(rate => {
+    const sortedRates = [...exchangeRates].sort((a, b) => b.date.toMillis() - a.date.toMillis());
+    sortedRates.forEach(rate => {
         if (!map.has(rate.countryId)) {
             map.set(rate.countryId, rate);
         }
@@ -305,12 +305,11 @@ export default function VehiclesPage() {
     if (!vehicle || !vehicle.countryId) return defaultCosts;
 
     const exchangeRate = exchangeRatesMap.get(vehicle.countryId);
-    if (!exchangeRate) return defaultCosts;
+    // If no specific rate, default to 1 to avoid breaking calculations
+    const conversionRate = exchangeRate?.usdToLocalRate || 1;
   
     const country = countriesMap.get(vehicle.countryId);
     const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
-  
-    const conversionRate = exchangeRate.usdToLocalRate || 1;
   
     const planBasePrice = plan ? Number(String(plan.price).replace(/,/g, '')) * conversionRate : 0;
     const planFeaturesPrice = plan?.features?.reduce((acc, feature) => acc + ((Number(feature.price) || 0) * conversionRate), 0) || 0;

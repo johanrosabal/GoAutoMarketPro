@@ -93,7 +93,7 @@ export function VehicleCard({
 }: VehicleCardProps) {
     
     const isSelectable = vehicle.status === 'DRAFT' || vehicle.status === 'PENDING_PAYMENT';
-    const currencyCode = country?.currencyCode || 'CRC';
+    const currencyCode = country?.currencyCode || 'USD';
 
     return (
         <Card className="overflow-hidden">
