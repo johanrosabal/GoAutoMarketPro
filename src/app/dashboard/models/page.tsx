@@ -420,7 +420,7 @@ export default function ModelsPage() {
         return [
           `"${model.name.replace(/"/g, '""')}"`,
           model.brandId,
-          `"${model.vehicleTypeIds.join('|')}"`,
+          `"${(model.vehicleTypeIds || []).join('|')}"`,
           model.startYear,
           endYear
         ].join(',');
@@ -474,7 +474,7 @@ export default function ModelsPage() {
                 const modelData = {
                   name,
                   brandId,
-                  vehicleTypeIds: vehicleTypeIds.split('|'),
+                  vehicleTypeIds: (vehicleTypeIds || "").split('|').filter(Boolean),
                   startYear: parseInt(startYear, 10),
                   hasEndYear: !!endYear,
                   endYear: endYear ? parseInt(endYear, 10) : undefined,
