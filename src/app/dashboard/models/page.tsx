@@ -468,21 +468,21 @@ export default function ModelsPage() {
                  return;
             }
             
-            const header = lines[0];
+            const header = lines[0].trim();
             const dataLines = lines.slice(1);
 
             const commaCount = (header.match(/,/g) || []).length;
             const semicolonCount = (header.match(/;/g) || []).length;
-            const delimiter = commaCount > semicolonCount ? ',' : ';';
+            const delimiter = semicolonCount > commaCount ? ';' : ',';
             
-            // Create a more lenient schema for import
+            // Create a more lenient schema for import that allows empty vehicleTypeIds
             const importSchema = z.object({
                 name: z.string().min(1),
                 brandId: z.string().min(1),
                 vehicleTypeIds: z.array(z.string()).optional(),
                 startYear: z.coerce.number().int(),
                 hasEndYear: z.boolean(),
-                endYear: z.coerce.number().int().optional(),
+                endYear: z.coerce.number().int().optional().nullable(),
                 disabled: z.boolean()
             }).refine(data => {
                 if (data.hasEndYear) {
@@ -494,7 +494,7 @@ export default function ModelsPage() {
             const batch = writeBatch(db);
             const importedData = dataLines.map((line) => {
                 const values = line.split(delimiter);
-                const [name, brandId, vehicleTypeIdsStr, startYear, endYear] = values.map(v => v.trim().replace(/"/g, ''));
+                const [name, brandId, vehicleTypeIdsStr, startYear, endYear] = values.map(v => v ? v.trim().replace(/"/g, '') : '');
                 
                 const modelData = {
                   name,
@@ -502,7 +502,7 @@ export default function ModelsPage() {
                   vehicleTypeIds: (vehicleTypeIdsStr || "").split('|').filter(Boolean),
                   startYear: parseInt(startYear, 10),
                   hasEndYear: !!endYear,
-                  endYear: endYear ? parseInt(endYear, 10) : undefined,
+                  endYear: endYear ? parseInt(endYear, 10) : null,
                   disabled: false,
                 }
                 
