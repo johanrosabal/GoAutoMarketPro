@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import type { Country, NewVehicleListing, SubscriptionPlan, SpecialTag, ExchangeRate } from "@/lib/types";
+import type { Country, NewVehicleListing, SubscriptionPlan, SpecialTag } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,18 +18,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AnimatedBadge } from "@/components/ui/animated-badge";
-import { useMemo } from "react";
-
+import type { ProcessedVehicleCosts } from "@/app/dashboard/vehicles/page";
 
 interface VehicleCardProps {
     vehicle: Partial<NewVehicleListing> & { id: string };
+    costs?: ProcessedVehicleCosts;
     country?: Country;
     brandName?: string;
     modelName?: string;
     vehicleTypeName?: string;
     plan?: SubscriptionPlan;
     tags?: SpecialTag[];
-    exchangeRate?: ExchangeRate | null;
     isSelected: boolean;
     onToggleSelection: (id: string) => void;
     onEdit: (id: string) => void;
@@ -78,13 +77,13 @@ const getStatusLabel = (status: string) => {
 
 export function VehicleCard({
     vehicle,
+    costs,
     country,
     brandName,
     modelName,
     vehicleTypeName,
     plan,
     tags,
-    exchangeRate,
     isSelected,
     onToggleSelection,
     onEdit,
@@ -95,29 +94,6 @@ export function VehicleCard({
     
     const isSelectable = vehicle.status === 'DRAFT' || vehicle.status === 'PENDING_PAYMENT';
     const currencyCode = country?.currencyCode || 'CRC';
-
-    const { subtotal, taxAmount, total, totalPlanPrice, tagsWithLocalPrice } = useMemo(() => {
-        const conversionRate = exchangeRate?.usdToLocalRate || 1;
-
-        const planBasePrice = plan ? Number(String(plan.price).replace(/,/g, '')) * conversionRate : 0;
-        const planFeaturesPrice = plan?.features?.reduce((acc, feature) => acc + ((Number(feature.price) || 0) * conversionRate), 0) || 0;
-        const totalPlanPrice = planBasePrice + planFeaturesPrice;
-
-        const tagsWithLocalPrice: {name: string, price: number, id: string}[] = (tags || []).map(tag => ({
-             ...tag,
-             price: (Number(String(tag.price).replace(/,/g, '')) || 0) * conversionRate
-        }));
-
-        const tagsPrice = tagsWithLocalPrice.reduce((acc, tag) => acc + tag.price, 0);
-
-        const subtotal = totalPlanPrice + tagsPrice;
-        const taxRate = (country?.vatRate || 0) / 100;
-        const taxAmount = subtotal * taxRate;
-        const total = subtotal + taxAmount;
-
-        return { subtotal, taxAmount, total, totalPlanPrice, tagsWithLocalPrice };
-    }, [plan, tags, country, exchangeRate]);
-
 
     return (
         <Card className="overflow-hidden">
@@ -184,16 +160,16 @@ export function VehicleCard({
                         <div>
                              <p className="font-semibold">Detalle del Anuncio</p>
                              <div className="text-muted-foreground space-y-1 mt-1">
-                                 <p className="flex justify-between"><span>Precio de Plan:</span> <span className="font-mono">{formatCurrency(totalPlanPrice, currencyCode)}</span></p>
-                                 {tagsWithLocalPrice.map(tag => (
+                                 <p className="flex justify-between"><span>Precio de Plan:</span> <span className="font-mono">{formatCurrency(costs?.totalPlanPrice || 0, currencyCode)}</span></p>
+                                 {costs?.tagsWithLocalPrice.map(tag => (
                                      <p key={tag.id} className="flex justify-between"><span>({tag.name}):</span> <span className="font-mono">{formatCurrency(tag.price, currencyCode)}</span></p>
                                  ))}
-                                 <p className="flex justify-between"><span>Impuesto ({(country?.vatRate || 0)}%):</span> <span className="font-mono">{formatCurrency(taxAmount, currencyCode)}</span></p>
+                                 <p className="flex justify-between"><span>Impuesto ({(country?.vatRate || 0)}%):</span> <span className="font-mono">{formatCurrency(costs?.taxAmount || 0, currencyCode)}</span></p>
                              </div>
                         </div>
                          <div className="flex flex-col items-center justify-center bg-muted/30 p-2 rounded-md">
                              <p className="text-sm font-semibold text-muted-foreground">Total a Pagar</p>
-                             <p className="font-headline text-3xl font-bold text-primary">{formatCurrency(total, currencyCode)}</p>
+                             <p className="font-headline text-3xl font-bold text-primary">{formatCurrency(costs?.total || 0, currencyCode)}</p>
                          </div>
                     </div>
                 </div>
@@ -221,3 +197,4 @@ export function VehicleCard({
     )
 }
 
+    
