@@ -114,7 +114,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                 {/* Regional & Currency Details */}
                 <div className="space-y-4">
                     <h4 className="text-sm font-medium">Detalles Regionales y Monetarios</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <FormField control={form.control} name="region" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Región</FormLabel>
@@ -126,6 +126,20 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                             <FormItem>
                                 <FormLabel>Idioma Principal</FormLabel>
                                 <FormControl><Input {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                         <FormField control={form.control} name="vatRate" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Imp. V/A</FormLabel>
+                                <FormControl>
+                                    <Input
+                                        type="number"
+                                        {...field}
+                                        value={field.value ?? ''}
+                                        onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+                                    />
+                                </FormControl>
                                 <FormMessage />
                             </FormItem>
                         )} />
@@ -152,20 +166,6 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                                         placeholder="ej. USD, CRC" 
                                         maxLength={3}
                                         onChange={(e) => field.onChange(e.target.value.toUpperCase())}
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
-                        <FormField control={form.control} name="vatRate" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Impuesto al Valor Agregado (%)</FormLabel>
-                                <FormControl>
-                                    <Input
-                                        type="number"
-                                        {...field}
-                                        value={field.value ?? ''}
-                                        onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
                                     />
                                 </FormControl>
                                 <FormMessage />
@@ -813,7 +813,7 @@ export default function CountriesPage() {
                 <p className="font-medium text-muted-foreground">Código de Moneda</p>
                 <p>{selectedCountry.currencyCode}</p>
 
-                 <p className="font-medium text-muted-foreground">IVA</p>
+                 <p className="font-medium text-muted-foreground">Imp. V/A</p>
                 <p>{selectedCountry.vatRate || 0}%</p>
 
                 <p className="font-medium text-muted-foreground">ISO Alpha-2</p>
