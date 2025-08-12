@@ -44,7 +44,7 @@ const countryFormSchema = z.object({
   isoCodeAlpha2: z.string().length(2, "El código ISO Alpha-2 debe tener 2 caracteres."),
   currencyName: z.string().min(1, "El nombre de la moneda es requerido."),
   currencySymbol: z.string().min(1, "El símbolo de la moneda es requerido."),
-  currencyCode: z.string().length(3, "El código de moneda debe tener 3 caracteres.").toUpperCase(),
+  currencyCode: z.string().max(3, "El código de moneda no puede tener más de 3 caracteres.").min(1, "El código de moneda es requerido."),
   mainLanguage: z.string().min(1, "El idioma principal es requerido."),
   vatRate: z.coerce.number({invalid_type_error: "Debe ser un número."}).nonnegative("El impuesto no puede ser negativo.").optional().default(0),
   disabled: z.boolean().optional().default(false),
@@ -108,7 +108,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                 <FormField control={form.control} name="isoCodeAlpha2" render={({ field }) => (
                     <FormItem>
                         <FormLabel>ISO Alpha-2</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
+                        <FormControl><Input {...field} maxLength={2} /></FormControl>
                         <FormMessage />
                     </FormItem>
                 )} />
@@ -140,6 +140,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                             <Input 
                                 {...field} 
                                 placeholder="ej. USD, CRC" 
+                                maxLength={3}
                                 onChange={(e) => field.onChange(e.target.value.toUpperCase())}
                             />
                         </FormControl>
