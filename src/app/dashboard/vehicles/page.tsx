@@ -157,7 +157,7 @@ export default function VehiclesPage() {
 
     return () => unsubs.forEach(unsub => unsub());
 
-  }, [user, authLoading, router, toast]);
+  }, [user, authLoading, router]);
 
 
   const countriesMap = useMemo(() => new Map(countries.map(country => [country.id, country])), [countries]);
