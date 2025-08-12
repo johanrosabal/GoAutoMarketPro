@@ -126,7 +126,7 @@ export default function VehiclesPage() {
         { name: "vehicleConditions", setter: setVehicleConditions },
         { name: "galleryViews", setter: setGalleryViews },
         { name: "specialTags", setter: setSpecialTags },
-        { name: "exchangeRates", setter: setExchangeRates, queryFn: () => query(collection(db, "exchangeRates"), where("disabled", "!=", true)) },
+        { name: "exchangeRates", setter: setExchangeRates, queryFn: () => query(collection(db, "exchangeRates")) },
     ];
 
     const unsubs = collectionsToLoad.map(({ name, setter, queryFn }) => {
@@ -167,14 +167,20 @@ export default function VehiclesPage() {
   const additionalFeaturesGroupsMap = useMemo(() => new Map(additionalFeatures.map(f => [f.id, f])), [additionalFeatures]);
   const featureCategoriesMap = useMemo(() => new Map(featureCategories.map(fc => [fc.id, fc.name])), [featureCategories]);
   const specialTagsMap = useMemo(() => new Map(specialTags.map(tag => [tag.id, tag])), [specialTags]);
+  
   const exchangeRatesMap = useMemo(() => {
     const map = new Map<string, ExchangeRate>();
-    const sortedRates = [...exchangeRates].sort((a, b) => b.date.toMillis() - a.date.toMillis());
+    console.log("Paso 1: Lista Cruda de Tasas de Cambio Recibidas de Firebase", exchangeRates);
+    const sortedRates = [...exchangeRates]
+      .filter(rate => !rate.disabled)
+      .sort((a, b) => b.date.toMillis() - a.date.toMillis());
+      
     sortedRates.forEach(rate => {
         if (!map.has(rate.countryId)) {
             map.set(rate.countryId, rate);
         }
     });
+    console.log("Paso 2: Mapa de Tasas de Cambio Construido (countryId -> Tasa más reciente)", map);
     return map;
   }, [exchangeRates]);
 
@@ -310,15 +316,14 @@ export default function VehiclesPage() {
     console.log("1. País Encontrado:", country ? `${country.commonName} (ID: ${country.id})` : "No encontrado");
 
     const exchangeRate = exchangeRatesMap.get(vehicle.countryId);
-    console.log("2. Tasa de Cambio Encontrada:", exchangeRate ? exchangeRate : "No encontrada para este país.");
-    console.log("   - Objeto de tasa de cambio completo:", exchangeRate);
+    console.log("Paso 3: Búsqueda en Mapa. Tasa de Cambio Encontrada para Country ID", vehicle.countryId, ":", exchangeRate);
     
     const conversionRate = exchangeRate?.usdToLocalRate || 1;
     if (!exchangeRate) console.warn(`ADVERTENCIA: No se encontró tasa de cambio para ${country?.commonName}. Usando tasa de 1.`);
     console.log(`   - Tasa de Conversión (usdToLocalRate): ${conversionRate}`);
 
     const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
-    console.log("3. Plan de Suscripción:", plan ? `${plan.name} (ID: ${plan.id})` : "No encontrado");
+    console.log("4. Plan de Suscripción:", plan ? `${plan.name} (ID: ${plan.id})` : "No encontrado");
   
     const planBasePriceUSD = plan ? Number(String(plan.price).replace(/,/g, '')) : 0;
     console.log(`   - Precio Base del Plan (USD): $${planBasePriceUSD}`);
@@ -332,7 +337,7 @@ export default function VehiclesPage() {
     const tagsWithLocalPrice: {name: string, price: number, id: string}[] = (vehicle.specialTagIds || []).map(tagId => {
       const tag = specialTagsMap.get(tagId);
       const priceUSD = tag ? (Number(String(tag.price).replace(/,/g, '')) || 0) : 0;
-      console.log(`4. Etiqueta Especial: ${tag?.name || 'Tag Desconocido'}, Precio (USD): $${priceUSD}`);
+      console.log(`5. Etiqueta Especial: ${tag?.name || 'Tag Desconocido'}, Precio (USD): $${priceUSD}`);
       return {
         id: tagId,
         name: tag?.name || 'Tag Desconocido',
@@ -344,16 +349,16 @@ export default function VehiclesPage() {
     console.log(`   - PRECIO TOTAL DE ETIQUETAS (Local): ${tagsPriceLocal}`);
   
     const subtotal = totalPlanPriceLocal + tagsPriceLocal;
-    console.log(`5. SUBTOTAL (Local): ${subtotal}`);
+    console.log(`6. SUBTOTAL (Local): ${subtotal}`);
 
     const taxRate = (country?.vatRate || 0) / 100;
-    console.log(`6. Tasa de Impuesto: ${taxRate * 100}%`);
+    console.log(`7. Tasa de Impuesto: ${taxRate * 100}%`);
 
     const taxAmount = subtotal * taxRate;
     console.log(`   - Monto del Impuesto (Local): ${taxAmount}`);
 
     const total = subtotal + taxAmount;
-    console.log(`7. TOTAL A PAGAR (Local): ${total}`);
+    console.log(`8. TOTAL A PAGAR (Local): ${total}`);
     console.log(`-----------------------------------------------------------------`);
   
     return { totalPlanPrice: totalPlanPriceLocal, tagsWithLocalPrice, taxAmount, total };
