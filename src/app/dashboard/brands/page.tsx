@@ -64,7 +64,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace, Ban, CheckCircle, Copy } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, UploadCloud, Replace, Ban, CheckCircle, Copy, Eye } from "lucide-react";
 import { Combobox } from "@/components/ui/combobox";
 
 // Types and Schemas
@@ -204,6 +204,7 @@ export default function BrandsPage() {
   const [countries, setCountries] = useState<Country[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedBrand, setSelectedBrand] = useState<Brand | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
@@ -247,7 +248,7 @@ export default function BrandsPage() {
   // Reset form and states when dialog closes or selection changes
   useEffect(() => {
     if (!isFormDialogOpen) {
-      setSelectedBrand(null);
+      if(!isDetailsDialogOpen) setSelectedBrand(null);
       form.reset({ name: "", countryId: "" });
       setLogoFile(null);
       setLogoPreview(null);
@@ -261,7 +262,7 @@ export default function BrandsPage() {
       form.reset({ name: "", countryId: "" });
       setLogoPreview(null);
     }
-  }, [isFormDialogOpen, selectedBrand, form]);
+  }, [isFormDialogOpen, isDetailsDialogOpen, selectedBrand, form]);
 
   const countriesMap = useMemo(() => new Map(countries.map(c => [c.id, c.commonName])), [countries]);
   
@@ -584,6 +585,9 @@ export default function BrandsPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                             <DropdownMenuItem onClick={() => { setSelectedBrand(brand); setIsDetailsDialogOpen(true); }}>
+                                <Eye className="mr-2 h-4 w-4" /> Ver Detalles
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => { setSelectedBrand(brand); setIsFormDialogOpen(true); }}>
                               <Pencil className="mr-2 h-4 w-4" /> Editar
                             </DropdownMenuItem>
@@ -619,6 +623,49 @@ export default function BrandsPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Detalles de {selectedBrand?.name}</DialogTitle>
+                <DialogDescription>Viendo los detalles completos para {selectedBrand?.name}.</DialogDescription>
+            </DialogHeader>
+            {selectedBrand && (
+                <div className="space-y-4 text-sm">
+                    <div className="flex items-center justify-center">
+                        <Image
+                            src={selectedBrand.logoUrl || 'https://placehold.co/128x128.png'}
+                            alt={`${selectedBrand.name} logo`}
+                            width={128}
+                            height={128}
+                            className="h-32 w-32 rounded-lg object-contain border"
+                        />
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                        <p className="font-medium text-muted-foreground col-span-1">Nombre</p>
+                        <p className="col-span-2">{selectedBrand.name}</p>
+
+                        <p className="font-medium text-muted-foreground col-span-1">País</p>
+                        <p className="col-span-2">{countriesMap.get(selectedBrand.countryId) || 'N/A'}</p>
+
+                        <p className="font-medium text-muted-foreground col-span-1">Estado</p>
+                        <p className="col-span-2">{selectedBrand.disabled ? 'Inactiva' : 'Activa'}</p>
+
+                        <p className="font-medium text-muted-foreground col-span-1">ID</p>
+                        <div className="col-span-2 flex items-center gap-2">
+                            <p className="font-mono text-xs break-all">{selectedBrand.id}</p>
+                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => copyToClipboard(selectedBrand.id)}>
+                                <Copy className="h-4 w-4"/>
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+             <DialogFooter>
+                <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>Cerrar</Button>
+            </DialogFooter>
+          </DialogContent>
+      </Dialog>
     </div>
   );
 }
