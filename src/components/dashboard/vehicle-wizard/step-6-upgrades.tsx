@@ -11,7 +11,7 @@ import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { SubscriptionPlan, SpecialTag, Country, ExchangeRate } from "@/lib/types";
+import type { SubscriptionPlan, SpecialTag, Country } from "@/lib/types";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -45,7 +45,7 @@ export function Step6Upgrades() {
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [tags, setTags] = useState<SpecialTag[]>([]);
     const [country, setCountry] = useState<Country | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [loadingData, setLoadingData] = useState(true);
     const [isAutocompleting, setIsAutocompleting] = useState(false);
     const { toast } = useToast();
 
@@ -66,7 +66,7 @@ export function Step6Upgrades() {
     
     useEffect(() => {
         if (!listing.countryId) {
-             setLoading(false);
+             setLoadingData(false);
              return;
         }
         const countryDocRef = doc(db, "countries", listing.countryId);
@@ -83,10 +83,10 @@ export function Step6Upgrades() {
 
     useEffect(() => {
         if (!listing.vehicleTypeId) {
-            setLoading(false);
+            setLoadingData(false);
             return;
         }
-        setLoading(true);
+        setLoadingData(true);
 
         const plansQuery = query(
             collection(db, "subscriptionPlans"),
@@ -115,7 +115,7 @@ export function Step6Upgrades() {
             new Promise(resolve => onSnapshot(plansQuery, () => resolve(true), () => resolve(true))),
             new Promise(resolve => onSnapshot(tagsQuery, () => resolve(true), () => resolve(true))),
         ]).then(() => {
-            setLoading(false);
+            setLoadingData(false);
         });
 
 
@@ -148,7 +148,7 @@ export function Step6Upgrades() {
         const planBasePriceLocal = planBasePriceUSD * conversionRate;
         console.log(`   - Precio Base Plan (Convertido): ${planBasePriceLocal}`);
 
-        const planFeaturesPriceUSD = selectedPlan?.features?.reduce((acc, feature) => acc + (Number(String(feature.price).replace(/,/g, '')) || 0), 0) || 0;
+        const planFeaturesPriceUSD = selectedPlan?.features?.reduce((acc, feature) => acc + ((Number(String(feature.price).replace(/,/g, '')) || 0)), 0) || 0;
         console.log(`   - Precio Features Plan (USD): $${planFeaturesPriceUSD}`);
         const planFeaturesPriceLocal = planFeaturesPriceUSD * conversionRate;
         console.log(`   - Precio Features Plan (Convertido): ${planFeaturesPriceLocal}`);
@@ -213,9 +213,12 @@ export function Step6Upgrades() {
         await saveListing({ ...listing, ...data });
     };
 
-    if (loading) {
+    const isLoading = loadingData || !exchangeRate || !country;
+
+    if (isLoading) {
         return (
             <div className="space-y-6">
+                <p className="text-center text-muted-foreground">Cargando datos de precios y conversión...</p>
                 <Skeleton className="h-10 w-1/3" />
                 <Skeleton className="h-24 w-full" />
                 <Skeleton className="h-10 w-1/3" />

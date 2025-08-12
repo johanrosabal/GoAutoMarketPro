@@ -77,11 +77,12 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
             return;
         }
         try {
-            const exchangeQuery = query(collection(db, "exchangeRates"), where("countryId", "==", countryId), where("disabled", "!=", true), orderBy("date", "desc"), limit(1));
+            const exchangeQuery = query(collection(db, "exchangeRates"), where("countryId", "==", countryId), orderBy("date", "desc"), limit(1));
             const snap = await getDocs(exchangeQuery);
             if (!snap.empty) {
                 const rateData = snap.docs[0].data() as ExchangeRate;
-                setExchangeRate({ ...rateData, id: snap.docs[0].id });
+                const activeRate = rateData.disabled ? null : { ...rateData, id: snap.docs[0].id };
+                setExchangeRate(activeRate);
             } else {
                 setExchangeRate(null);
             }
