@@ -1,18 +1,19 @@
 
 "use client";
 
-import { createContext, useContext, useState, ReactNode, Dispatch, SetStateAction, useEffect } from 'react';
+import { createContext, useContext, useState, ReactNode, Dispatch, SetStateAction, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthState } from 'react-firebase-hooks/auth';
-import { addDoc, collection, doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, serverTimestamp, updateDoc, query, where, orderBy, limit } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { auth, db, storage } from '@/lib/firebase';
-import type { NewVehicleListing } from '@/lib/types';
+import type { NewVehicleListing, ExchangeRate } from '@/lib/types';
 import { useToast } from './use-toast';
 
 interface VehicleWizardContextType {
     currentStep: number;
     listing: Partial<NewVehicleListing>;
+    exchangeRate: ExchangeRate | null;
     showAutocomplete: boolean;
     isSaving: boolean;
     isEditing: boolean;
@@ -59,6 +60,7 @@ const initialState: Partial<NewVehicleListing> = {
 export function VehicleWizardProvider({ children }: { children: ReactNode }) {
     const [currentStep, setCurrentStep] = useState(1);
     const [listing, setListing] = useState<Partial<NewVehicleListing>>(initialState);
+    const [exchangeRate, setExchangeRate] = useState<ExchangeRate | null>(null);
     const [showAutocomplete, setShowAutocomplete] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -68,6 +70,32 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
+
+    const fetchExchangeRate = useCallback(async (countryId: string) => {
+        if (!countryId) {
+            setExchangeRate(null);
+            return;
+        }
+        try {
+            const exchangeQuery = query(collection(db, "exchangeRates"), where("countryId", "==", countryId), where("disabled", "!=", true), orderBy("date", "desc"), limit(1));
+            const snap = await getDoc(exchangeQuery as any); // Workaround for issue with getDocs in some environments
+            if (!snap.empty) {
+                const rateData = snap.docs[0].data() as ExchangeRate;
+                setExchangeRate({ ...rateData, id: snap.docs[0].id });
+            } else {
+                setExchangeRate(null);
+            }
+        } catch(e) {
+            // Fallback for environments where getDoc on query fails
+            const snap = await getDocs(query(collection(db, "exchangeRates"), where("countryId", "==", countryId), where("disabled", "!=", true), orderBy("date", "desc"), limit(1)));
+            if (!snap.empty) {
+                 const rateData = snap.docs[0].data() as ExchangeRate;
+                 setExchangeRate({ ...rateData, id: snap.docs[0].id });
+            } else {
+                 setExchangeRate(null);
+            }
+        }
+    }, []);
     
     useEffect(() => {
         const vehicleId = searchParams.get('id');
@@ -81,6 +109,9 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
                     if (docSnap.exists()) {
                         const vehicleData = docSnap.data() as NewVehicleListing;
                         setListing({ ...vehicleData, id: docSnap.id });
+                        if (vehicleData.countryId) {
+                           await fetchExchangeRate(vehicleData.countryId);
+                        }
                     } else {
                         toast({ variant: 'destructive', title: 'Error', description: 'No se encontró el vehículo para editar.' });
                         router.push('/dashboard/vehicles');
@@ -100,7 +131,13 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
             setCurrentStep(1); // Reset to first step for new vehicle
             setIsLoading(false);
         }
-    }, [searchParams, router, toast]);
+    }, [searchParams, router, toast, fetchExchangeRate]);
+    
+    useEffect(() => {
+        if(listing.countryId) {
+            fetchExchangeRate(listing.countryId);
+        }
+    }, [listing.countryId, fetchExchangeRate]);
 
     const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 6));
     const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
@@ -181,6 +218,7 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
         setShowAutocomplete(false);
         setIsEditing(false);
         setIsLoading(false);
+        setExchangeRate(null);
     };
 
     const cancelEditing = () => {
@@ -189,7 +227,7 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
     }
 
     return (
-        <VehicleWizardContext.Provider value={{ currentStep, listing, showAutocomplete, isSaving, isEditing, isLoading, setShowAutocomplete, nextStep, prevStep, goToStep, updateListing, saveListing, resetWizard, cancelEditing }}>
+        <VehicleWizardContext.Provider value={{ currentStep, listing, exchangeRate, showAutocomplete, isSaving, isEditing, isLoading, setShowAutocomplete, nextStep, prevStep, goToStep, updateListing, saveListing, resetWizard, cancelEditing }}>
             {children}
         </VehicleWizardContext.Provider>
     );

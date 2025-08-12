@@ -5,13 +5,13 @@ import { useEffect, useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, onSnapshot, query, where, doc, getDoc, orderBy, limit } from "firebase/firestore";
+import { collection, onSnapshot, query, where, doc, orderBy, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { SubscriptionPlan, SpecialTag, Country, ExchangeRate } from "@/lib/types";
+import type { SubscriptionPlan, SpecialTag, Country } from "@/lib/types";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -41,13 +41,11 @@ const formatCurrency = (amount: number, currencyCode: string) => {
 
 
 export function Step6Upgrades() {
-    const { listing, prevStep, saveListing, isSaving, isEditing } = useVehicleWizard();
+    const { listing, prevStep, saveListing, isSaving, isEditing, exchangeRate } = useVehicleWizard();
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [tags, setTags] = useState<SpecialTag[]>([]);
     const [country, setCountry] = useState<Country | null>(null);
-    const [exchangeRate, setExchangeRate] = useState<ExchangeRate | null>(null);
     const [loading, setLoading] = useState(true);
-    const [isAutocompleting, setIsAutocompleting] = useState(false);
     const { toast } = useToast();
 
     const form = useForm<UpgradesFormValues>({
@@ -77,18 +75,8 @@ export function Step6Upgrades() {
             }
         });
         
-        const exchangeQuery = query(collection(db, "exchangeRates"), where("countryId", "==", listing.countryId), where("disabled", "!=", true), orderBy("date", "desc"), limit(1));
-        const unsubExchange = onSnapshot(exchangeQuery, (snap) => {
-            if(!snap.empty) {
-                setExchangeRate(snap.docs[0].data() as ExchangeRate);
-            } else {
-                setExchangeRate(null); // No rate found for this country
-            }
-        });
-
         return () => {
             unsubCountry();
-            unsubExchange();
         };
     }, [listing.countryId]);
 
@@ -150,7 +138,7 @@ export function Step6Upgrades() {
 
         const tagsPrice = watchedTagIds?.reduce((acc, tagId) => {
             const tag = tags.find(t => t.id === tagId);
-            const price = tag ? (Number(String(tag.price).replace(/,/g, '')) * conversionRate) : 0;
+            const price = tag ? ((Number(String(tag.price).replace(/,/g, '')) || 0) * conversionRate) : 0;
             return acc + price;
         }, 0) || 0;
 
@@ -340,4 +328,3 @@ export function Step6Upgrades() {
         </Form>
     );
 }
-
