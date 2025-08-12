@@ -4,7 +4,7 @@
 import { createContext, useContext, useState, ReactNode, Dispatch, SetStateAction, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthState } from 'react-firebase-hooks/auth';
-import { addDoc, collection, doc, getDoc, serverTimestamp, updateDoc, query, where, orderBy, limit } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, getDocs, serverTimestamp, updateDoc, query, where, orderBy, limit } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { auth, db, storage } from '@/lib/firebase';
 import type { NewVehicleListing, ExchangeRate } from '@/lib/types';
@@ -78,7 +78,7 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
         }
         try {
             const exchangeQuery = query(collection(db, "exchangeRates"), where("countryId", "==", countryId), where("disabled", "!=", true), orderBy("date", "desc"), limit(1));
-            const snap = await getDoc(exchangeQuery as any); // Workaround for issue with getDocs in some environments
+            const snap = await getDocs(exchangeQuery);
             if (!snap.empty) {
                 const rateData = snap.docs[0].data() as ExchangeRate;
                 setExchangeRate({ ...rateData, id: snap.docs[0].id });
@@ -86,14 +86,8 @@ export function VehicleWizardProvider({ children }: { children: ReactNode }) {
                 setExchangeRate(null);
             }
         } catch(e) {
-            // Fallback for environments where getDoc on query fails
-            const snap = await getDocs(query(collection(db, "exchangeRates"), where("countryId", "==", countryId), where("disabled", "!=", true), orderBy("date", "desc"), limit(1)));
-            if (!snap.empty) {
-                 const rateData = snap.docs[0].data() as ExchangeRate;
-                 setExchangeRate({ ...rateData, id: snap.docs[0].id });
-            } else {
-                 setExchangeRate(null);
-            }
+            console.error("Error fetching exchange rate:", e);
+            setExchangeRate(null);
         }
     }, []);
     
