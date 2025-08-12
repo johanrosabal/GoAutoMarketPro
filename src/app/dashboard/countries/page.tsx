@@ -114,8 +114,8 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                 {/* Regional & Currency Details */}
                 <div className="space-y-4">
                     <h4 className="text-sm font-medium">Detalles Regionales y Monetarios</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <FormField control={form.control} name="region" render={({ field }) => (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                         <FormField control={form.control} name="region" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Región</FormLabel>
                                 <FormControl><Input {...field} /></FormControl>
@@ -126,20 +126,6 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                             <FormItem>
                                 <FormLabel>Idioma Principal</FormLabel>
                                 <FormControl><Input {...field} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
-                         <FormField control={form.control} name="vatRate" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Imp. V/A</FormLabel>
-                                <FormControl>
-                                    <Input
-                                        type="number"
-                                        {...field}
-                                        value={field.value ?? ''}
-                                        onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
-                                    />
-                                </FormControl>
                                 <FormMessage />
                             </FormItem>
                         )} />
@@ -167,6 +153,20 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                                         placeholder="ej. USD, CRC" 
                                         maxLength={3}
                                         onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                         <FormField control={form.control} name="vatRate" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Imp. V/A</FormLabel>
+                                <FormControl>
+                                    <Input
+                                        type="number"
+                                        {...field}
+                                        value={field.value ?? ''}
+                                        onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
                                     />
                                 </FormControl>
                                 <FormMessage />
@@ -324,7 +324,11 @@ export default function CountriesPage() {
         "currencySymbol", "currencyCode", "mainLanguage", "vatRate"
       ];
       
-      const safeString = (val: string | undefined | null) => val ? `"${val.replace(/"/g, '""')}"` : '""';
+      const safeString = (val: string | undefined | null) => {
+        if (val === null || val === undefined) return '""';
+        return `"${String(val).replace(/"/g, '""')}"`;
+      };
+
 
       const rows = countries.map(country => 
         [
@@ -665,6 +669,7 @@ export default function CountriesPage() {
                 <TableHead className="w-[50px]">#</TableHead>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Región</TableHead>
+                <TableHead>Formato Intl.</TableHead>
                 <TableHead>Nº de Marcas</TableHead>
                 <TableHead>Moneda</TableHead>
                 <TableHead>IVA (%)</TableHead>
@@ -681,6 +686,7 @@ export default function CountriesPage() {
                       <TableCell><Skeleton className="h-4 w-[30px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[80px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                       <TableCell><Skeleton className="h-4 w-[80px]" /></TableCell>
@@ -690,7 +696,7 @@ export default function CountriesPage() {
                   ))
                 ) : filteredCountries.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="h-24 text-center">
+                    <TableCell colSpan={9} className="h-24 text-center">
                       No se encontraron países. Añade un nuevo país para empezar.
                     </TableCell>
                   </TableRow>
@@ -702,6 +708,7 @@ export default function CountriesPage() {
                         <p className="text-sm text-muted-foreground">{country.officialName}</p>
                     </TableCell>
                     <TableCell>{country.region}</TableCell>
+                    <TableCell className="font-mono">{country.internationalFormat || 'N/A'}</TableCell>
                     <TableCell className="text-center">{brandCountByCountry.get(country.id) || 0}</TableCell>
                     <TableCell>
                          <div className="flex items-center gap-2">
