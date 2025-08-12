@@ -37,8 +37,8 @@ interface VehicleCardProps {
     onViewDetails: (vehicle: Partial<NewVehicleListing> & { id: string }) => void;
 }
 
-const formatCurrency = (amount: number, currencyCode: string) => {
-    return new Intl.NumberFormat('es-CR', {
+const formatCurrency = (amount: number, currencyCode: string, locale: string) => {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: currencyCode,
       minimumFractionDigits: 2,
@@ -46,11 +46,11 @@ const formatCurrency = (amount: number, currencyCode: string) => {
     }).format(amount);
 };
   
-const parseAndFormatPrice = (price: any, currencyCode: string) => {
-    if (price === null || price === undefined) return formatCurrency(0, currencyCode);
+const parseAndFormatPrice = (price: any, currencyCode: string, locale: string) => {
+    if (price === null || price === undefined) return formatCurrency(0, currencyCode, locale);
     const num = parseFloat(String(price).replace(/,/g, ''));
-    if (isNaN(num)) return formatCurrency(0, currencyCode);
-    return formatCurrency(num, currencyCode);
+    if (isNaN(num)) return formatCurrency(0, currencyCode, locale);
+    return formatCurrency(num, currencyCode, locale);
 };
 
 const getStatusVariant = (status: string) => {
@@ -94,6 +94,8 @@ export function VehicleCard({
     
     const isSelectable = vehicle.status === 'DRAFT' || vehicle.status === 'PENDING_PAYMENT';
     const currencyCode = country?.currencyCode || 'USD';
+    const locale = country?.internationalFormat || 'es-CR';
+
 
     return (
         <Card className="overflow-hidden">
@@ -152,7 +154,7 @@ export function VehicleCard({
                          </AlertDialog>
                     </div>
 
-                    <p className="text-xl font-bold text-primary mt-1">{parseAndFormatPrice(vehicle.price, currencyCode)}</p>
+                    <p className="text-xl font-bold text-primary mt-1">{parseAndFormatPrice(vehicle.price, currencyCode, locale)}</p>
                     
                     <Separator className="my-3"/>
                     
@@ -160,16 +162,16 @@ export function VehicleCard({
                         <div>
                              <p className="font-semibold">Detalle del Anuncio</p>
                              <div className="text-muted-foreground space-y-1 mt-1">
-                                 <p className="flex justify-between"><span>Precio de Plan:</span> <span className="font-mono">{formatCurrency(costs?.totalPlanPrice || 0, currencyCode)}</span></p>
+                                 <p className="flex justify-between"><span>Precio de Plan:</span> <span className="font-mono">{formatCurrency(costs?.totalPlanPrice || 0, currencyCode, locale)}</span></p>
                                  {costs?.tagsWithLocalPrice.map(tag => (
-                                     <p key={tag.id} className="flex justify-between"><span>({tag.name}):</span> <span className="font-mono">{formatCurrency(tag.price, currencyCode)}</span></p>
+                                     <p key={tag.id} className="flex justify-between"><span>({tag.name}):</span> <span className="font-mono">{formatCurrency(tag.price, currencyCode, locale)}</span></p>
                                  ))}
-                                 <p className="flex justify-between"><span>Impuesto ({(country?.vatRate || 0)}%):</span> <span className="font-mono">{formatCurrency(costs?.taxAmount || 0, currencyCode)}</span></p>
+                                 <p className="flex justify-between"><span>Impuesto ({(country?.vatRate || 0)}%):</span> <span className="font-mono">{formatCurrency(costs?.taxAmount || 0, currencyCode, locale)}</span></p>
                              </div>
                         </div>
                          <div className="flex flex-col items-center justify-center bg-muted/30 p-2 rounded-md">
                              <p className="text-sm font-semibold text-muted-foreground">Total a Pagar</p>
-                             <p className="font-headline text-3xl font-bold text-primary">{formatCurrency(costs?.total || 0, currencyCode)}</p>
+                             <p className="font-headline text-3xl font-bold text-primary">{formatCurrency(costs?.total || 0, currencyCode, locale)}</p>
                          </div>
                     </div>
                 </div>

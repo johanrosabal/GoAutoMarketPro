@@ -282,20 +282,13 @@ export default function VehiclesPage() {
     }
   };
 
-  const formatCurrency = (amount: number, currencyCode: string) => {
-    return new Intl.NumberFormat('es-CR', {
+  const formatCurrency = (amount: number, currencyCode: string, locale: string) => {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: currencyCode,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);
-  };
-  
-  const parseAndFormatPrice = (price: any, currencyCode: string) => {
-    if (price === null || price === undefined) return formatCurrency(0, currencyCode);
-    const num = parseFloat(String(price).replace(/,/g, ''));
-    if (isNaN(num)) return formatCurrency(0, currencyCode);
-    return formatCurrency(num, currencyCode);
   };
   
   const { drafts, published } = useMemo(() => {
@@ -458,7 +451,7 @@ export default function VehiclesPage() {
                                         <p className="truncate font-medium">{vehicle.title}</p>
                                         <p className="text-xs text-muted-foreground font-mono">ID: {vehicle.id.substring(0, 8).toUpperCase()}</p>
                                     </div>
-                                    <span className="font-mono whitespace-nowrap">{formatCurrency(itemCost?.total || 0, country?.currencyCode || 'USD')}</span>
+                                    <span className="font-mono whitespace-nowrap">{formatCurrency(itemCost?.total || 0, country?.currencyCode || 'USD', country?.internationalFormat || 'es-CR')}</span>
                                 </li>
                              )
                           })}
@@ -466,7 +459,7 @@ export default function VehiclesPage() {
                         <Separator/>
                         <div className="flex justify-between font-bold">
                             <span>Total</span>
-                            <span>{formatCurrency(cartTotal, countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.currencyCode || 'USD')}</span>
+                            <span>{formatCurrency(cartTotal, countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.currencyCode || 'USD', countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.internationalFormat || 'es-CR')}</span>
                         </div>
                     </CardContent>
                     <CardFooter>
