@@ -11,7 +11,7 @@ import { useVehicleWizard } from "@/hooks/use-vehicle-wizard";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { SubscriptionPlan, SpecialTag, Country } from "@/lib/types";
+import type { SubscriptionPlan, SpecialTag, Country, ExchangeRate } from "@/lib/types";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -30,10 +30,10 @@ const upgradesSchema = z.object({
 
 type UpgradesFormValues = z.infer<typeof upgradesSchema>;
 
-const formatCurrency = (amount: number, currencySymbol: string) => {
+const formatCurrency = (amount: number, currencyCode: string) => {
     return new Intl.NumberFormat("es-CR", { 
         style: "currency", 
-        currency: currencySymbol, // Use the correct currency symbol
+        currency: currencyCode,
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     }).format(amount);
@@ -41,10 +41,11 @@ const formatCurrency = (amount: number, currencySymbol: string) => {
 
 
 export function Step6Upgrades() {
-    const { listing, prevStep, updateListing, showAutocomplete, saveListing, isSaving, isEditing } = useVehicleWizard();
+    const { listing, prevStep, saveListing, isSaving, isEditing } = useVehicleWizard();
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [tags, setTags] = useState<SpecialTag[]>([]);
     const [country, setCountry] = useState<Country | null>(null);
+    const [exchangeRate, setExchangeRate] = useState<ExchangeRate | null>(null);
     const [loading, setLoading] = useState(true);
     const [isAutocompleting, setIsAutocompleting] = useState(false);
     const { toast } = useToast();
@@ -75,7 +76,18 @@ export function Step6Upgrades() {
                 setCountry(docSnap.data() as Country);
             }
         });
-        return () => unsubCountry();
+        
+        const exchangeQuery = query(collection(db, "exchangeRates"), where("disabled", "!=", true), orderBy("date", "desc"), limit(1));
+        const unsubExchange = onSnapshot(exchangeQuery, (snap) => {
+            if(!snap.empty) {
+                setExchangeRate(snap.docs[0].data() as ExchangeRate);
+            }
+        });
+
+        return () => {
+            unsubCountry();
+            unsubExchange();
+        };
     }, [listing.countryId]);
 
     useEffect(() => {
@@ -126,15 +138,17 @@ export function Step6Upgrades() {
     const watchedTagIds = form.watch("specialTagIds");
 
     const { subtotal, taxAmount, total } = useMemo(() => {
+        const conversionRate = exchangeRate?.usdToLocalRate || 1;
+
         const selectedPlan = plans.find(p => p.id === watchedPlanId);
         
-        const planBasePrice = selectedPlan ? Number(String(selectedPlan.price).replace(/,/g, '')) : 0;
-        const planFeaturesPrice = selectedPlan?.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
+        const planBasePrice = selectedPlan ? Number(String(selectedPlan.price).replace(/,/g, '')) * conversionRate : 0;
+        const planFeaturesPrice = selectedPlan?.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0) * conversionRate, 0) || 0;
         const totalPlanPrice = planBasePrice + planFeaturesPrice;
 
         const tagsPrice = watchedTagIds?.reduce((acc, tagId) => {
             const tag = tags.find(t => t.id === tagId);
-            const price = tag ? Number(String(tag.price).replace(/,/g, '')) : 0;
+            const price = tag ? (Number(String(tag.price).replace(/,/g, '')) * conversionRate) : 0;
             return acc + price;
         }, 0) || 0;
 
@@ -144,36 +158,7 @@ export function Step6Upgrades() {
         const total = subtotal + taxAmount;
 
         return { subtotal, taxAmount, total };
-    }, [watchedPlanId, watchedTagIds, plans, tags, country]);
-
-
-    const handleAutocomplete = async () => {
-        setIsAutocompleting(true);
-        try {
-            const currentData = { ...listing, ...form.getValues() };
-            const result = await autocompleteVehicleStep({ step: 5, listing: currentData });
-
-            if (result) {
-                if (result.subscriptionPlanId) form.setValue('subscriptionPlanId', result.subscriptionPlanId, { shouldDirty: true });
-                if (result.specialTagIds) form.setValue('specialTagIds', result.specialTagIds, { shouldDirty: true });
-                
-                toast({
-                    title: "Campos Autocompletados",
-                    description: "Se han seleccionado el plan y las mejoras sugeridas.",
-                });
-            }
-
-        } catch (error) {
-            console.error("Error autocompleting fields:", error);
-            toast({
-                variant: "destructive",
-                title: "Error al Autocompletar",
-                description: "No se pudieron obtener sugerencias. Inténtalo de nuevo.",
-            });
-        } finally {
-            setIsAutocompleting(false);
-        }
-    };
+    }, [watchedPlanId, watchedTagIds, plans, tags, country, exchangeRate]);
 
     const onSubmit = async (data: UpgradesFormValues) => {
         await saveListing({ ...listing, ...data });
@@ -194,17 +179,11 @@ export function Step6Upgrades() {
         )
     }
 
+    const currencyCode = country?.currencyCode || 'CRC';
+
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-                 {showAutocomplete && (
-                    <div className="flex justify-end">
-                        <Button type="button" variant="outline" onClick={handleAutocomplete} disabled={isAutocompleting}>
-                            {isAutocompleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bot className="mr-2 h-4 w-4" />}
-                            Autocompletar
-                        </Button>
-                    </div>
-                )}
                 <div>
                     <h3 className="text-xl font-semibold mb-4">Plan de Suscripción</h3>
                      <FormField
@@ -220,8 +199,10 @@ export function Step6Upgrades() {
                                     className="grid grid-cols-1 md:grid-cols-2 gap-4"
                                 >
                                 {plans.length > 0 ? plans.map(plan => {
+                                    const conversionRate = exchangeRate?.usdToLocalRate || 1;
                                     const featuresPrice = plan.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
                                     const totalPrice = (Number(plan.price) || 0) + featuresPrice;
+                                    const localTotalPrice = totalPrice * conversionRate;
                                     
                                     return (
                                      <FormItem key={plan.id}>
@@ -240,11 +221,11 @@ export function Step6Upgrades() {
                                                             <AccordionTrigger className="text-sm py-2 hover:no-underline">Ver Detalles</AccordionTrigger>
                                                             <AccordionContent className="text-xs space-y-2">
                                                                 <ul className="space-y-1">
-                                                                    <li className="flex justify-between"><span>Precio Base:</span><span>{formatCurrency(plan.price, country?.currencySymbol || '$')}</span></li>
+                                                                    <li className="flex justify-between"><span>Precio Base:</span><span>{formatCurrency(plan.price * conversionRate, currencyCode)}</span></li>
                                                                     {plan.features?.map((feature, idx) => (
                                                                         <li key={idx} className="flex justify-between">
                                                                             <span>{feature.name}:</span>
-                                                                            <span>{formatCurrency(feature.price, country?.currencySymbol || '$')}</span>
+                                                                            <span>{formatCurrency(feature.price * conversionRate, currencyCode)}</span>
                                                                         </li>
                                                                     ))}
                                                                 </ul>
@@ -263,7 +244,7 @@ export function Step6Upgrades() {
                                                  <Separator />
                                                  <CardFooter className="p-4 flex justify-between items-center">
                                                     <span className="font-semibold">Precio Total</span>
-                                                    <span className="text-lg font-bold text-primary">{formatCurrency(totalPrice, country?.currencySymbol || '$')}</span>
+                                                    <span className="text-lg font-bold text-primary">{formatCurrency(localTotalPrice, currencyCode)}</span>
                                                  </CardFooter>
                                             </Card>
                                          </FormLabel>
@@ -313,7 +294,7 @@ export function Step6Upgrades() {
                                             />
                                         </div>
                                         <div className="text-right">
-                                            <p className="font-semibold">{formatCurrency(tag.price, country?.currencySymbol || '$')}</p>
+                                            <p className="font-semibold">{formatCurrency(tag.price * (exchangeRate?.usdToLocalRate || 1), currencyCode)}</p>
                                         </div>
                                     </FormItem>
                                 )
@@ -330,16 +311,16 @@ export function Step6Upgrades() {
                     <CardContent className="space-y-2 text-sm">
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Subtotal (Plan + Mejoras)</span>
-                            <span>{formatCurrency(subtotal, country?.currencySymbol || '$')}</span>
+                            <span>{formatCurrency(subtotal, currencyCode)}</span>
                         </div>
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Impuesto ({country?.vatRate || 0}%)</span>
-                            <span>{formatCurrency(taxAmount, country?.currencySymbol || '$')}</span>
+                            <span>{formatCurrency(taxAmount, currencyCode)}</span>
                         </div>
                         <Separator className="my-2 bg-muted-foreground/20" />
                         <div className="flex justify-between font-bold text-lg">
                             <span>Total de Publicación</span>
-                            <span>{formatCurrency(total, country?.currencySymbol || '$')}</span>
+                            <span>{formatCurrency(total, currencyCode)}</span>
                         </div>
                     </CardContent>
                 </Card>
