@@ -91,7 +91,7 @@ export default function VehiclesPage() {
   const [vehicleConditions, setVehicleConditions] = useState<VehicleCondition[]>([]);
   const [galleryViews, setGalleryViews] = useState<GalleryView[]>([]);
   const [specialTags, setSpecialTags] = useState<SpecialTag[]>([]);
-  const [exchangeRate, setExchangeRate] = useState<ExchangeRate | null>(null);
+  const [exchangeRates, setExchangeRates] = useState<ExchangeRate[]>([]);
   
   const [loading, setLoading] = useState(true);
 
@@ -126,7 +126,7 @@ export default function VehiclesPage() {
         { name: "vehicleConditions", setter: setVehicleConditions },
         { name: "galleryViews", setter: setGalleryViews },
         { name: "specialTags", setter: setSpecialTags },
-        { name: "exchangeRates", setter: (data) => setExchangeRate(data[0] || null), queryFn: () => query(collection(db, "exchangeRates"), where("disabled", "!=", true), orderBy("date", "desc"), limit(1)) },
+        { name: "exchangeRates", setter: setExchangeRates, queryFn: () => query(collection(db, "exchangeRates"), where("disabled", "!=", true)) },
     ];
 
     const unsubs = collectionsToLoad.map(({ name, setter, queryFn }) => {
@@ -167,6 +167,16 @@ export default function VehiclesPage() {
   const additionalFeaturesGroupsMap = useMemo(() => new Map(additionalFeatures.map(f => [f.id, f])), [additionalFeatures]);
   const featureCategoriesMap = useMemo(() => new Map(featureCategories.map(fc => [fc.id, fc.name])), [featureCategories]);
   const specialTagsMap = useMemo(() => new Map(specialTags.map(tag => [tag.id, tag])), [specialTags]);
+  const exchangeRatesMap = useMemo(() => {
+    const map = new Map<string, ExchangeRate>();
+    exchangeRates.sort((a, b) => b.date.toMillis() - a.date.toMillis());
+    exchangeRates.forEach(rate => {
+        if (!map.has(rate.countryId)) {
+            map.set(rate.countryId, rate);
+        }
+    });
+    return map;
+  }, [exchangeRates]);
 
 
   const groupedAdditionalFeatures = useMemo(() => {
@@ -292,9 +302,12 @@ export default function VehiclesPage() {
 
   const calculateItemCosts = useCallback((vehicle: Vehicle | undefined): ProcessedVehicleCosts => {
     const defaultCosts: ProcessedVehicleCosts = { totalPlanPrice: 0, tagsWithLocalPrice: [], taxAmount: 0, total: 0 };
-    if (!vehicle || !exchangeRate) return defaultCosts;
+    if (!vehicle || !vehicle.countryId) return defaultCosts;
+
+    const exchangeRate = exchangeRatesMap.get(vehicle.countryId);
+    if (!exchangeRate) return defaultCosts;
   
-    const country = vehicle.countryId ? countriesMap.get(vehicle.countryId) : null;
+    const country = countriesMap.get(vehicle.countryId);
     const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
   
     const conversionRate = exchangeRate.usdToLocalRate || 1;
@@ -320,7 +333,7 @@ export default function VehiclesPage() {
     const total = subtotal + taxAmount;
   
     return { totalPlanPrice, tagsWithLocalPrice, taxAmount, total };
-  }, [countriesMap, plansMap, specialTagsMap, exchangeRate]);
+  }, [countriesMap, plansMap, specialTagsMap, exchangeRatesMap]);
 
   const vehicleCostsMap = useMemo(() => {
     const map = new Map<string, ProcessedVehicleCosts>();
@@ -534,5 +547,3 @@ export default function VehiclesPage() {
     </div>
   );
 }
-
-    
