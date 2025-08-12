@@ -304,34 +304,58 @@ export default function VehiclesPage() {
     const defaultCosts: ProcessedVehicleCosts = { totalPlanPrice: 0, tagsWithLocalPrice: [], taxAmount: 0, total: 0 };
     if (!vehicle || !vehicle.countryId) return defaultCosts;
 
-    const exchangeRate = exchangeRatesMap.get(vehicle.countryId);
-    // If no specific rate, default to 1 to avoid breaking calculations
-    const conversionRate = exchangeRate?.usdToLocalRate || 1;
-  
+    console.log(`--- Calculando costos para Vehículo: ${vehicle.title} (ID: ${vehicle.id}) ---`);
+    
     const country = countriesMap.get(vehicle.countryId);
+    console.log("1. País Encontrado:", country ? `${country.commonName} (ID: ${country.id})` : "No encontrado");
+
+    const exchangeRate = exchangeRatesMap.get(vehicle.countryId);
+    console.log("2. Tasa de Cambio Encontrada:", exchangeRate ? exchangeRate : "No encontrada para este país.");
+    
+    const conversionRate = exchangeRate?.usdToLocalRate || 1;
+    if (!exchangeRate) console.warn(`ADVERTENCIA: No se encontró tasa de cambio para ${country?.commonName}. Usando tasa de 1.`);
+    console.log(`   - Tasa de Conversión (usdToLocalRate): ${conversionRate}`);
+
     const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
+    console.log("3. Plan de Suscripción:", plan ? `${plan.name} (ID: ${plan.id})` : "No encontrado");
   
-    const planBasePrice = plan ? Number(String(plan.price).replace(/,/g, '')) * conversionRate : 0;
-    const planFeaturesPrice = plan?.features?.reduce((acc, feature) => acc + ((Number(feature.price) || 0) * conversionRate), 0) || 0;
-    const totalPlanPrice = planBasePrice + planFeaturesPrice;
-  
+    const planBasePriceUSD = plan ? Number(String(plan.price).replace(/,/g, '')) : 0;
+    console.log(`   - Precio Base del Plan (USD): $${planBasePriceUSD}`);
+
+    const planFeaturesPriceUSD = plan?.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
+    console.log(`   - Precio Features Adicionales (USD): $${planFeaturesPriceUSD}`);
+
+    const totalPlanPriceLocal = (planBasePriceUSD + planFeaturesPriceUSD) * conversionRate;
+    console.log(`   - PRECIO TOTAL DEL PLAN (Local): ${totalPlanPriceLocal}`);
+
     const tagsWithLocalPrice: {name: string, price: number, id: string}[] = (vehicle.specialTagIds || []).map(tagId => {
       const tag = specialTagsMap.get(tagId);
+      const priceUSD = tag ? (Number(String(tag.price).replace(/,/g, '')) || 0) : 0;
+      console.log(`4. Etiqueta Especial: ${tag?.name || 'Tag Desconocido'}, Precio (USD): $${priceUSD}`);
       return {
         id: tagId,
         name: tag?.name || 'Tag Desconocido',
-        price: tag ? (Number(String(tag.price).replace(/,/g, '')) || 0) * conversionRate : 0,
+        price: priceUSD * conversionRate,
       }
     });
     
-    const tagsPrice = tagsWithLocalPrice.reduce((acc, tag) => acc + tag.price, 0);
+    const tagsPriceLocal = tagsWithLocalPrice.reduce((acc, tag) => acc + tag.price, 0);
+    console.log(`   - PRECIO TOTAL DE ETIQUETAS (Local): ${tagsPriceLocal}`);
   
-    const subtotal = totalPlanPrice + tagsPrice;
+    const subtotal = totalPlanPriceLocal + tagsPriceLocal;
+    console.log(`5. SUBTOTAL (Local): ${subtotal}`);
+
     const taxRate = (country?.vatRate || 0) / 100;
+    console.log(`6. Tasa de Impuesto: ${taxRate * 100}%`);
+
     const taxAmount = subtotal * taxRate;
+    console.log(`   - Monto del Impuesto (Local): ${taxAmount}`);
+
     const total = subtotal + taxAmount;
+    console.log(`7. TOTAL A PAGAR (Local): ${total}`);
+    console.log(`-----------------------------------------------------------------`);
   
-    return { totalPlanPrice, tagsWithLocalPrice, taxAmount, total };
+    return { totalPlanPrice: totalPlanPriceLocal, tagsWithLocalPrice, taxAmount, total };
   }, [countriesMap, plansMap, specialTagsMap, exchangeRatesMap]);
 
   const vehicleCostsMap = useMemo(() => {
@@ -388,7 +412,7 @@ export default function VehiclesPage() {
                            key={vehicle.id}
                            vehicle={vehicle}
                            costs={vehicleCostsMap.get(vehicle.id)}
-                           country={vehicle.countryId ? countriesMap.get(vehicle.countryId) : undefined}
+                           country={vehicle.countryId ? countriesMap.get(vehicle.id) : undefined}
                            brandName={vehicle.brandId ? brandsMap.get(vehicle.brandId) : undefined}
                            modelName={vehicle.modelId ? modelsMap.get(vehicle.modelId) : undefined}
                            vehicleTypeName={vehicle.vehicleTypeId ? vehicleTypesMap.get(vehicle.vehicleTypeId) : undefined}
