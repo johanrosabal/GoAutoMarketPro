@@ -63,7 +63,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye, Download, Upload } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye, Download, Upload, Copy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 // Types and Schemas
@@ -476,13 +476,26 @@ export default function ModelsPage() {
             const delimiter = commaCount > semicolonCount ? ',' : ';';
             
             // Create a more lenient schema for import
-            const importSchema = modelFormSchema.extend({
+            const importSchema = z.object({
+                name: z.string().min(1),
+                brandId: z.string().min(1),
                 vehicleTypeIds: z.array(z.string()).optional(),
+                startYear: z.coerce.number().int(),
+                hasEndYear: z.boolean(),
+                endYear: z.coerce.number().int().optional(),
+                disabled: z.boolean()
+            }).refine(data => {
+                if (data.hasEndYear) {
+                    return !!data.endYear && data.endYear >= data.startYear;
+                }
+                return true;
             });
             
             const batch = writeBatch(db);
             const importedData = dataLines.map((line) => {
-                const [name, brandId, vehicleTypeIdsStr, startYear, endYear] = line.split(delimiter).map(v => v.trim().replace(/"/g, ''));
+                const values = line.split(delimiter);
+                const [name, brandId, vehicleTypeIdsStr, startYear, endYear] = values.map(v => v.trim().replace(/"/g, ''));
+                
                 const modelData = {
                   name,
                   brandId,
