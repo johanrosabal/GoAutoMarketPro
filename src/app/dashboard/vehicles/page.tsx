@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { collection, onSnapshot, query, where, deleteDoc, doc, updateDoc, writeBatch, orderBy, limit } from "firebase/firestore";
