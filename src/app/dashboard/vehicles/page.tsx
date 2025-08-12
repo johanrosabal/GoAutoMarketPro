@@ -283,17 +283,66 @@ export default function VehiclesPage() {
   };
 
     const formatCurrency = (amount: number, currencySymbol: string, locale: string) => {
-        return new Intl.NumberFormat(locale, {
-            style: 'currency',
-            currency: currencySymbol,
-            currencyDisplay: 'symbol',
+        const options = {
+            style: 'decimal',
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
-        }).format(amount)
-        .replace(/\s/g, '') // Remove non-breaking spaces sometimes inserted by Intl
-        .replace(currencySymbol, `${currencySymbol} `); // Ensure space after symbol
+            useGrouping: true
+        };
+        const formattedAmount = new Intl.NumberFormat(locale, options).format(amount);
+        return `${currencySymbol}${formattedAmount}`;
     };
 
+    const parseAndFormatPrice = (price: any, currencySymbol: string, locale: string) => {
+        if (price === null || price === undefined) return formatCurrency(0, currencySymbol, locale);
+        const num = parseFloat(String(price).replace(/,/g, ''));
+        if (isNaN(num)) return formatCurrency(0, currencySymbol, locale);
+        return formatCurrency(num, currencySymbol, locale);
+    };
+
+    const calculateItemCosts = useCallback((vehicle: Vehicle | undefined): ProcessedVehicleCosts => {
+        const defaultCosts: ProcessedVehicleCosts = { totalPlanPrice: 0, tagsWithLocalPrice: [], taxAmount: 0, total: 0 };
+        if (!vehicle || !vehicle.countryId) return defaultCosts;
+
+        const country = countriesMap.get(vehicle.countryId);
+        const exchangeRate = exchangeRatesMap.get(vehicle.countryId);
+        
+        const conversionRate = exchangeRate?.usdToLocalRate || 1;
+        
+        const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
+    
+        const planBasePriceUSD = plan ? Number(String(plan.price).replace(/,/g, '')) : 0;
+        const planFeaturesPriceUSD = plan?.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
+        const totalPlanPriceLocal = (planBasePriceUSD + planFeaturesPriceUSD) * conversionRate;
+
+        const tagsWithLocalPrice: {name: string, price: number, id: string}[] = (vehicle.specialTagIds || []).map(tagId => {
+        const tag = specialTagsMap.get(tagId);
+        const priceUSD = tag ? (Number(String(tag.price).replace(/,/g, '')) || 0) : 0;
+        return {
+            id: tagId,
+            name: tag?.name || 'Tag Desconocido',
+            price: priceUSD * conversionRate,
+        }
+        });
+        
+        const tagsPriceLocal = tagsWithLocalPrice.reduce((acc, tag) => acc + tag.price, 0);
+    
+        const subtotal = totalPlanPriceLocal + tagsPriceLocal;
+        const taxRate = (country?.vatRate || 0) / 100;
+        const taxAmount = subtotal * taxRate;
+        const total = subtotal + taxAmount;
+    
+        return { totalPlanPrice: totalPlanPriceLocal, tagsWithLocalPrice, taxAmount, total };
+    }, [countriesMap, plansMap, specialTagsMap, exchangeRatesMap]);
+
+    const vehicleCostsMap = useMemo(() => {
+        const map = new Map<string, ProcessedVehicleCosts>();
+        vehicles.forEach(vehicle => {
+        map.set(vehicle.id, calculateItemCosts(vehicle));
+        });
+        return map;
+    }, [vehicles, calculateItemCosts]);
+    
     const cartTotal = useMemo(() => {
         return cartItems.reduce((total, itemId) => {
             const vehicle = vehicles.find(v => v.id === itemId);
@@ -309,48 +358,6 @@ export default function VehiclesPage() {
     return { drafts, published };
   }, [vehicles]);
 
-  const calculateItemCosts = useCallback((vehicle: Vehicle | undefined): ProcessedVehicleCosts => {
-    const defaultCosts: ProcessedVehicleCosts = { totalPlanPrice: 0, tagsWithLocalPrice: [], taxAmount: 0, total: 0 };
-    if (!vehicle || !vehicle.countryId) return defaultCosts;
-
-    const country = countriesMap.get(vehicle.countryId);
-    const exchangeRate = exchangeRatesMap.get(vehicle.countryId);
-    
-    const conversionRate = exchangeRate?.usdToLocalRate || 1;
-    
-    const plan = vehicle.subscriptionPlanId ? plansMap.get(vehicle.subscriptionPlanId) : null;
-  
-    const planBasePriceUSD = plan ? Number(String(plan.price).replace(/,/g, '')) : 0;
-    const planFeaturesPriceUSD = plan?.features?.reduce((acc, feature) => acc + (Number(feature.price) || 0), 0) || 0;
-    const totalPlanPriceLocal = (planBasePriceUSD + planFeaturesPriceUSD) * conversionRate;
-
-    const tagsWithLocalPrice: {name: string, price: number, id: string}[] = (vehicle.specialTagIds || []).map(tagId => {
-      const tag = specialTagsMap.get(tagId);
-      const priceUSD = tag ? (Number(String(tag.price).replace(/,/g, '')) || 0) : 0;
-      return {
-        id: tagId,
-        name: tag?.name || 'Tag Desconocido',
-        price: priceUSD * conversionRate,
-      }
-    });
-    
-    const tagsPriceLocal = tagsWithLocalPrice.reduce((acc, tag) => acc + tag.price, 0);
-  
-    const subtotal = totalPlanPriceLocal + tagsPriceLocal;
-    const taxRate = (country?.vatRate || 0) / 100;
-    const taxAmount = subtotal * taxRate;
-    const total = subtotal + taxAmount;
-  
-    return { totalPlanPrice: totalPlanPriceLocal, tagsWithLocalPrice, taxAmount, total };
-  }, [countriesMap, plansMap, specialTagsMap, exchangeRatesMap]);
-
-  const vehicleCostsMap = useMemo(() => {
-    const map = new Map<string, ProcessedVehicleCosts>();
-    vehicles.forEach(vehicle => {
-      map.set(vehicle.id, calculateItemCosts(vehicle));
-    });
-    return map;
-  }, [vehicles, calculateItemCosts]);
   
   const handleGoToCheckout = () => {
       if(cartItems.length === 0) return;
@@ -458,7 +465,7 @@ export default function VehiclesPage() {
                                         <p className="truncate font-medium">{vehicle.title}</p>
                                         <p className="text-xs text-muted-foreground font-mono">ID: {vehicle.id.substring(0, 8).toUpperCase()}</p>
                                     </div>
-                                    <span className="font-mono whitespace-nowrap">{formatCurrency(itemCost?.total || 0, currencySymbol, locale)}</span>
+                                    <span className="font-mono whitespace-nowrap">{parseAndFormatPrice(itemCost?.total || 0, currencySymbol, locale)}</span>
                                 </li>
                              )
                           })}
@@ -466,7 +473,7 @@ export default function VehiclesPage() {
                         <Separator/>
                         <div className="flex justify-between font-bold">
                             <span>Total</span>
-                            <span>{formatCurrency(cartTotal, countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.currencySymbol || '$', countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.internationalFormat || 'es-CR')}</span>
+                            <span>{parseAndFormatPrice(cartTotal, countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.currencySymbol || '$', countriesMap.get(vehicles.find(v => v.id === cartItems[0])?.countryId || '')?.internationalFormat || 'es-CR')}</span>
                         </div>
                     </CardContent>
                     <CardFooter>
