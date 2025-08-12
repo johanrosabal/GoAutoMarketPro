@@ -41,11 +41,12 @@ const formatCurrency = (amount: number, currencyCode: string) => {
 
 
 export function Step6Upgrades() {
-    const { listing, prevStep, saveListing, isSaving, isEditing, exchangeRate } = useVehicleWizard();
+    const { listing, prevStep, saveListing, isSaving, isEditing, exchangeRate, showAutocomplete } = useVehicleWizard();
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [tags, setTags] = useState<SpecialTag[]>([]);
     const [country, setCountry] = useState<Country | null>(null);
     const [loading, setLoading] = useState(true);
+    const [isAutocompleting, setIsAutocompleting] = useState(false);
     const { toast } = useToast();
 
     const form = useForm<UpgradesFormValues>({
@@ -150,6 +151,34 @@ export function Step6Upgrades() {
         return { subtotal, taxAmount, total };
     }, [watchedPlanId, watchedTagIds, plans, tags, country, exchangeRate]);
 
+    const handleAutocomplete = async () => {
+        setIsAutocompleting(true);
+        try {
+            const currentData = { ...listing, ...form.getValues() };
+            const result = await autocompleteVehicleStep({ step: 5, listing: currentData });
+
+            if (result) {
+                if (result.subscriptionPlanId) form.setValue('subscriptionPlanId', result.subscriptionPlanId, { shouldDirty: true });
+                if (result.specialTagIds) form.setValue('specialTagIds', result.specialTagIds, { shouldDirty: true });
+                
+                toast({
+                    title: "Campos Autocompletados",
+                    description: "Se han seleccionado el plan y las mejoras sugeridas.",
+                });
+            }
+
+        } catch (error) {
+            console.error("Error autocompleting fields:", error);
+            toast({
+                variant: "destructive",
+                title: "Error al Autocompletar",
+                description: "No se pudieron obtener sugerencias. Inténtalo de nuevo.",
+            });
+        } finally {
+            setIsAutocompleting(false);
+        }
+    };
+
     const onSubmit = async (data: UpgradesFormValues) => {
         await saveListing({ ...listing, ...data });
     };
@@ -174,6 +203,14 @@ export function Step6Upgrades() {
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                 {showAutocomplete && (
+                    <div className="flex justify-end">
+                        <Button type="button" variant="outline" onClick={handleAutocomplete} disabled={isAutocompleting}>
+                            {isAutocompleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bot className="mr-2 h-4 w-4" />}
+                            Autocompletar
+                        </Button>
+                    </div>
+                )}
                 <div>
                     <h3 className="text-xl font-semibold mb-4">Plan de Suscripción</h3>
                      <FormField
