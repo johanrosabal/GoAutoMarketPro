@@ -163,6 +163,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                                 <FormControl>
                                     <Input 
                                         {...field} 
+                                        value={field.value ?? ''}
                                         placeholder="ej. USD, CRC" 
                                         maxLength={3}
                                         onChange={(e) => field.onChange(e.target.value.toUpperCase())}
@@ -323,17 +324,19 @@ export default function CountriesPage() {
         "currencySymbol", "currencyCode", "mainLanguage", "vatRate"
       ];
       
+      const safeString = (val: string | undefined | null) => val ? `"${val.replace(/"/g, '""')}"` : '""';
+
       const rows = countries.map(country => 
         [
-          `"${country.commonName.replace(/"/g, '""')}"`,
-          `"${country.officialName.replace(/"/g, '""')}"`,
-          `"${country.region.replace(/"/g, '""')}"`,
+          safeString(country.commonName),
+          safeString(country.officialName),
+          safeString(country.region),
           country.isoCodeNumeric,
           country.isoCodeAlpha2,
-          `"${country.currencyName.replace(/"/g, '""')}"`,
-          `"${country.currencySymbol.replace(/"/g, '""')}"`,
-          `"${country.currencyCode.replace(/"/g, '""')}"`,
-          `"${country.mainLanguage.replace(/"/g, '""')}"`,
+          safeString(country.currencyName),
+          safeString(country.currencySymbol),
+          safeString(country.currencyCode),
+          safeString(country.mainLanguage),
           country.vatRate || 0
         ].join(',')
       );
