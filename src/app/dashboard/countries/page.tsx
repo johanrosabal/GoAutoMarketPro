@@ -136,7 +136,13 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                 <FormField control={form.control} name="currencyCode" render={({ field }) => (
                     <FormItem>
                         <FormLabel>Código de Moneda (ISO)</FormLabel>
-                        <FormControl><Input {...field} placeholder="ej. USD, CRC" /></FormControl>
+                        <FormControl>
+                            <Input 
+                                {...field} 
+                                placeholder="ej. USD, CRC" 
+                                onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                            />
+                        </FormControl>
                         <FormMessage />
                     </FormItem>
                 )} />
@@ -217,28 +223,35 @@ export default function CountriesPage() {
   }, [brands]);
 
   useEffect(() => {
-      if (isEditDialogOpen && selectedCountry) {
-          form.reset({
-            ...form.getValues(), // Keep default values
-            ...selectedCountry, // Override with selected country data
+    if (isEditDialogOpen && selectedCountry) {
+        form.reset({
+            commonName: selectedCountry.commonName || "",
+            officialName: selectedCountry.officialName || "",
+            region: selectedCountry.region || "",
+            isoCodeNumeric: selectedCountry.isoCodeNumeric || "",
+            isoCodeAlpha2: selectedCountry.isoCodeAlpha2 || "",
+            currencyName: selectedCountry.currencyName || "",
+            currencySymbol: selectedCountry.currencySymbol || "",
+            currencyCode: selectedCountry.currencyCode || "",
+            mainLanguage: selectedCountry.mainLanguage || "",
             vatRate: selectedCountry.vatRate ?? 0,
-            currencyCode: selectedCountry.currencyCode ?? "",
-          });
-      } else {
-          form.reset({
-              commonName: "",
-              officialName: "",
-              region: "",
-              isoCodeNumeric: "",
-              isoCodeAlpha2: "",
-              currencyName: "",
-              currencySymbol: "",
-              currencyCode: "",
-              mainLanguage: "",
-              vatRate: 0,
-              disabled: false,
-          });
-      }
+            disabled: selectedCountry.disabled ?? false,
+        });
+    } else {
+        form.reset({
+            commonName: "",
+            officialName: "",
+            region: "",
+            isoCodeNumeric: "",
+            isoCodeAlpha2: "",
+            currencyName: "",
+            currencySymbol: "",
+            currencyCode: "",
+            mainLanguage: "",
+            vatRate: 0,
+            disabled: false,
+        });
+    }
   }, [isEditDialogOpen, selectedCountry, form]);
 
   const handleExport = () => {
