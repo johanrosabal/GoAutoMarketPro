@@ -240,7 +240,7 @@ export default function CountriesPage() {
       currencySymbol: "",
       currencyCode: "",
       mainLanguage: "",
-      vatRate: 0,
+      vatRate: undefined,
       internationalFormat: "",
       disabled: false,
     },
@@ -455,7 +455,13 @@ export default function CountriesPage() {
     if (!selectedCountry) return;
     try {
       const countryDocRef = doc(db, "countries", selectedCountry.id);
-      await updateDoc(countryDocRef, data as any);
+      // Ensure optional fields that are empty are sent as null
+      const dataToSave = {
+        ...data,
+        vatRate: data.vatRate === undefined ? null : data.vatRate,
+        currencyCode: data.currencyCode === undefined ? null : data.currencyCode,
+      };
+      await updateDoc(countryDocRef, dataToSave as any);
       toast({ title: "País Actualizado", description: `${data.commonName} ha sido actualizado.` });
       setIsEditDialogOpen(false);
       setSelectedCountry(null);
