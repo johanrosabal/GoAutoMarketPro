@@ -99,7 +99,7 @@ const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: Country
                                 type="number"
                                 {...field}
                                 value={field.value ?? ''}
-                                onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.value)}
+                                onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
                             />
                         </FormControl>
                         <FormMessage />
@@ -218,7 +218,12 @@ export default function CountriesPage() {
 
   useEffect(() => {
       if (isEditDialogOpen && selectedCountry) {
-          form.reset(selectedCountry);
+          form.reset({
+            ...form.getValues(), // Keep default values
+            ...selectedCountry, // Override with selected country data
+            vatRate: selectedCountry.vatRate ?? 0,
+            currencyCode: selectedCountry.currencyCode ?? "",
+          });
       } else {
           form.reset({
               commonName: "",
