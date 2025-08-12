@@ -475,19 +475,26 @@ export default function ModelsPage() {
             const semicolonCount = (header.match(/;/g) || []).length;
             const delimiter = commaCount > semicolonCount ? ',' : ';';
             
+            // Create a more lenient schema for import
+            const importSchema = modelFormSchema.extend({
+                vehicleTypeIds: z.array(z.string()).optional(),
+            });
+            
             const batch = writeBatch(db);
             const importedData = dataLines.map((line) => {
-                const [name, brandId, vehicleTypeIds, startYear, endYear] = line.split(delimiter).map(v => v.trim().replace(/"/g, ''));
+                const [name, brandId, vehicleTypeIdsStr, startYear, endYear] = line.split(delimiter).map(v => v.trim().replace(/"/g, ''));
                 const modelData = {
                   name,
                   brandId,
-                  vehicleTypeIds: (vehicleTypeIds || "").split('|').filter(Boolean),
+                  vehicleTypeIds: (vehicleTypeIdsStr || "").split('|').filter(Boolean),
                   startYear: parseInt(startYear, 10),
                   hasEndYear: !!endYear,
                   endYear: endYear ? parseInt(endYear, 10) : undefined,
                   disabled: false,
                 }
-                const validation = modelFormSchema.safeParse(modelData);
+                
+                const validation = importSchema.safeParse(modelData);
+
                 if(validation.success){
                   const docRef = doc(collection(db, "models"));
                   batch.set(docRef, validation.data);
