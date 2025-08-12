@@ -50,13 +50,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -65,6 +58,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useToast } from "@/hooks/use-toast";
 import { MoreHorizontal, PlusCircle, Pencil, Trash2, Ban, CheckCircle, Eye, Download, Upload, Copy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Combobox } from "@/components/ui/combobox";
 
 // Types and Schemas
 interface Brand {
@@ -132,16 +126,14 @@ const ModelForm = memo(({ form, onSubmit, onCancel, brands, vehicleTypes, submit
                     <FormField control={form.control} name="brandId" render={({ field }) => (
                         <FormItem>
                             <FormLabel>Marca</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
-                                <FormControl>
-                                    <SelectTrigger><SelectValue placeholder="Selecciona una marca" /></SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {brands.map(brand => (
-                                        <SelectItem key={brand.id} value={brand.id}>{brand.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                             <Combobox
+                                options={brands.map(b => ({ value: b.id, label: b.name }))}
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Selecciona una marca"
+                                searchPlaceholder="Buscar marca..."
+                                emptyMessage="No se encontró la marca."
+                            />
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -279,6 +271,8 @@ export default function ModelsPage() {
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedModel, setSelectedModel] = useState<Model | null>(null);
   const [nameFilter, setNameFilter] = useState("");
+  const [brandFilter, setBrandFilter] = useState("");
+  const [vehicleTypeFilter, setVehicleTypeFilter] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -347,8 +341,13 @@ export default function ModelsPage() {
   const typesMap = useMemo(() => new Map(vehicleTypes.map(t => [t.id, t.name])), [vehicleTypes]);
 
   const filteredModels = useMemo(() => {
-    return models.filter(model => model.name.toLowerCase().includes(nameFilter.toLowerCase()));
-  }, [models, nameFilter]);
+    return models.filter(model => {
+      const nameMatch = nameFilter ? model.name.toLowerCase().includes(nameFilter.toLowerCase()) : true;
+      const brandMatch = brandFilter ? model.brandId === brandFilter : true;
+      const typeMatch = vehicleTypeFilter ? model.vehicleTypeIds.includes(vehicleTypeFilter) : true;
+      return nameMatch && brandMatch && typeMatch;
+    });
+  }, [models, nameFilter, brandFilter, vehicleTypeFilter]);
 
   async function onSubmit(data: ModelFormValues) {
     const isEditing = !!selectedModel;
@@ -475,7 +474,6 @@ export default function ModelsPage() {
             const semicolonCount = (header.match(/;/g) || []).length;
             const delimiter = semicolonCount > commaCount ? ';' : ',';
             
-            // Create a more lenient schema for import that allows empty vehicleTypeIds
             const importSchema = z.object({
                 name: z.string().min(1),
                 brandId: z.string().min(1),
@@ -486,7 +484,7 @@ export default function ModelsPage() {
                 disabled: z.boolean()
             }).refine(data => {
                 if (data.hasEndYear) {
-                    return !!data.endYear && data.endYear >= data.startYear;
+                    return data.endYear === null || (!!data.endYear && data.endYear >= data.startYear);
                 }
                 return true;
             });
@@ -576,18 +574,39 @@ export default function ModelsPage() {
 
       <Card id="model-list-card" className="w-full">
         <CardHeader>
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-4 md:flex-row md:justify-between md:items-center">
             <div>
               <CardTitle>Lista de Modelos</CardTitle>
               <CardDescription>Una lista de todos los modelos de vehículos registrados.</CardDescription>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col md:flex-row gap-2">
               <Input
                 placeholder="Filtrar por Nombre..."
                 value={nameFilter}
                 onChange={(e) => setNameFilter(e.target.value)}
                 className="max-w-sm"
               />
+              <Combobox
+                  options={brands.map(b => ({ value: b.id, label: b.name }))}
+                  value={brandFilter}
+                  onChange={setBrandFilter}
+                  placeholder="Filtrar por Marca..."
+                  searchPlaceholder="Buscar marca..."
+                  emptyMessage="No se encontró la marca."
+              />
+              <Combobox
+                  options={vehicleTypes.map(vt => ({ value: vt.id, label: vt.name }))}
+                  value={vehicleTypeFilter}
+                  onChange={setVehicleTypeFilter}
+                  placeholder="Filtrar por Tipo..."
+                  searchPlaceholder="Buscar tipo..."
+                  emptyMessage="No se encontró el tipo."
+              />
+              {(nameFilter || brandFilter || vehicleTypeFilter) && (
+                  <Button variant="ghost" onClick={() => { setNameFilter(""); setBrandFilter(""); setVehicleTypeFilter(""); }}>
+                      Limpiar
+                  </Button>
+              )}
             </div>
           </div>
         </CardHeader>
