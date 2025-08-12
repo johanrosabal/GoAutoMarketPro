@@ -49,6 +49,7 @@ export interface Country {
   currencyCode: string; // ISO 4217 currency code (e.g., "USD", "CRC")
   mainLanguage: string;
   vatRate?: number;
+  internationalFormat?: string;
   disabled?: boolean;
 }
 

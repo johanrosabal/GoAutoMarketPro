@@ -1,8 +1,9 @@
 
+
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm, type UseFormReturn } from "react-hook-form";
+import { useForm, type UseFormReturn, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, getDocs, addDoc, doc, deleteDoc, writeBatch, onSnapshot, updateDoc } from "firebase/firestore";
@@ -47,7 +48,8 @@ const countryFormSchema = z.object({
   currencySymbol: z.string().min(1, "El símbolo de la moneda es requerido."),
   currencyCode: z.string().max(3, "El código de moneda no puede tener más de 3 caracteres.").min(1, "El código de moneda es requerido."),
   mainLanguage: z.string().min(1, "El idioma principal es requerido."),
-  vatRate: z.coerce.number({invalid_type_error: "Debe ser un número."}).nonnegative("El impuesto no puede ser negativo.").optional().default(0),
+  vatRate: z.coerce.number({invalid_type_error: "Debe ser un número."}).nonnegative("El impuesto no puede ser negativo.").optional(),
+  internationalFormat: z.string().optional(),
   disabled: z.boolean().optional().default(false),
 });
 
@@ -60,125 +62,156 @@ interface CountryFormProps {
     submitButtonText: string;
 }
 
-const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: CountryFormProps) => (
-    <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6 max-h-[75vh] overflow-y-auto pr-4">
-            {/* Main Info */}
-            <div className="space-y-4">
-                <h4 className="text-sm font-medium">Información Principal</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="commonName" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Nombre Común</FormLabel>
-                            <FormControl><Input {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                    <FormField control={form.control} name="officialName" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Nombre Oficial</FormLabel>
-                            <FormControl><Input {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
+const CountryForm = ({ form, handleSubmit, onCancel, submitButtonText }: CountryFormProps) => {
+    
+    const watchedLanguage = useWatch({ control: form.control, name: 'mainLanguage'});
+    const watchedIsoAlpha2 = useWatch({ control: form.control, name: 'isoCodeAlpha2'});
+
+    useEffect(() => {
+        const getLangCode = (lang: string) => {
+            if (!lang) return '';
+            const lowerLang = lang.toLowerCase();
+            if (lowerLang.startsWith('español')) return 'es';
+            if (lowerLang.startsWith('english')) return 'en';
+            // Add more language mappings as needed
+            return lowerLang.substring(0, 2);
+        };
+        
+        if(watchedLanguage && watchedIsoAlpha2) {
+            const langCode = getLangCode(watchedLanguage);
+            const format = `${langCode}-${watchedIsoAlpha2.toUpperCase()}`;
+            form.setValue('internationalFormat', format);
+        }
+
+    }, [watchedLanguage, watchedIsoAlpha2, form]);
+    
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6 max-h-[75vh] overflow-y-auto pr-4">
+                {/* Main Info */}
+                <div className="space-y-4">
+                    <h4 className="text-sm font-medium">Información Principal</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField control={form.control} name="commonName" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Nombre Común</FormLabel>
+                                <FormControl><Input {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="officialName" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Nombre Oficial</FormLabel>
+                                <FormControl><Input {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                    </div>
                 </div>
-            </div>
 
-            <Separator />
-            
-             {/* Regional & Currency Details */}
-            <div className="space-y-4">
-                 <h4 className="text-sm font-medium">Detalles Regionales y Monetarios</h4>
-                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                     <FormField control={form.control} name="region" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Región</FormLabel>
-                            <FormControl><Input {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                    <FormField control={form.control} name="mainLanguage" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Idioma Principal</FormLabel>
-                            <FormControl><Input {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                    <FormField control={form.control} name="currencyName" render={({ field }) => (
-                        <FormItem className="lg:col-span-2">
-                            <FormLabel>Nombre de la Moneda</FormLabel>
-                            <FormControl><Input {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                     <FormField control={form.control} name="currencySymbol" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Símbolo de la Moneda</FormLabel>
-                            <FormControl><Input {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                    <FormField control={form.control} name="currencyCode" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Código de Moneda (ISO)</FormLabel>
-                            <FormControl>
-                                <Input 
-                                    {...field} 
-                                    placeholder="ej. USD, CRC" 
-                                    maxLength={3}
-                                    onChange={(e) => field.onChange(e.target.value.toUpperCase())}
-                                />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                     <FormField control={form.control} name="vatRate" render={({ field }) => (
-                        <FormItem className="lg:col-span-2">
-                            <FormLabel>Impuesto al Valor Agregado (%)</FormLabel>
-                            <FormControl>
-                                <Input
-                                    type="number"
-                                    {...field}
-                                    value={field.value ?? ''}
-                                    onChange={e => field.onChange(e.target.value === '' ? '' : e.target.value)}
-                                />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                 </div>
-            </div>
+                <Separator />
+                
+                {/* Regional & Currency Details */}
+                <div className="space-y-4">
+                    <h4 className="text-sm font-medium">Detalles Regionales y Monetarios</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <FormField control={form.control} name="region" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Región</FormLabel>
+                                <FormControl><Input {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="mainLanguage" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Idioma Principal</FormLabel>
+                                <FormControl><Input {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="currencyName" render={({ field }) => (
+                            <FormItem className="lg:col-span-2">
+                                <FormLabel>Nombre de la Moneda</FormLabel>
+                                <FormControl><Input {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="currencySymbol" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Símbolo de la Moneda</FormLabel>
+                                <FormControl><Input {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="currencyCode" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Código de Moneda (ISO)</FormLabel>
+                                <FormControl>
+                                    <Input 
+                                        {...field} 
+                                        placeholder="ej. USD, CRC" 
+                                        maxLength={3}
+                                        onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="vatRate" render={({ field }) => (
+                            <FormItem className="lg:col-span-2">
+                                <FormLabel>Impuesto al Valor Agregado (%)</FormLabel>
+                                <FormControl>
+                                    <Input
+                                        type="number"
+                                        {...field}
+                                        value={field.value ?? ''}
+                                        onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                    </div>
+                </div>
 
-            <Separator />
+                <Separator />
 
-            {/* Standard Codes */}
-            <div className="space-y-4">
-                 <h4 className="text-sm font-medium">Códigos Estándar</h4>
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     <FormField control={form.control} name="isoCodeAlpha2" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>ISO Alpha-2</FormLabel>
-                            <FormControl><Input {...field} maxLength={2} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                    <FormField control={form.control} name="isoCodeNumeric" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>ISO Numérico</FormLabel>
-                            <FormControl><Input {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                 </div>
-            </div>
+                {/* Standard Codes */}
+                <div className="space-y-4">
+                    <h4 className="text-sm font-medium">Códigos Estándar</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField control={form.control} name="isoCodeAlpha2" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>ISO Alpha-2</FormLabel>
+                                <FormControl><Input {...field} maxLength={2} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="isoCodeNumeric" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>ISO Numérico</FormLabel>
+                                <FormControl><Input {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="internationalFormat" render={({ field }) => (
+                            <FormItem className="md:col-span-2">
+                                <FormLabel>Formato Moneda Internacional</FormLabel>
+                                <FormControl><Input {...field} readOnly className="font-mono bg-muted"/></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                    </div>
+                </div>
 
-            <DialogFooter className="pt-4">
-                <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
-                <Button type="submit" disabled={form.formState.isSubmitting}>{submitButtonText}</Button>
-            </DialogFooter>
-        </form>
-    </Form>
-);
+                <DialogFooter className="pt-4">
+                    <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
+                    <Button type="submit" disabled={form.formState.isSubmitting}>{submitButtonText}</Button>
+                </DialogFooter>
+            </form>
+        </Form>
+    );
+}
 
 export default function CountriesPage() {
   const [countries, setCountries] = useState<Country[]>([]);
@@ -207,6 +240,7 @@ export default function CountriesPage() {
       currencyCode: "",
       mainLanguage: "",
       vatRate: 0,
+      internationalFormat: "",
       disabled: false,
     },
   });
@@ -260,6 +294,7 @@ export default function CountriesPage() {
             currencyCode: selectedCountry.currencyCode || "",
             mainLanguage: selectedCountry.mainLanguage || "",
             vatRate: selectedCountry.vatRate ?? 0,
+            internationalFormat: selectedCountry.internationalFormat || "",
             disabled: selectedCountry.disabled ?? false,
         });
     } else {
@@ -274,6 +309,7 @@ export default function CountriesPage() {
             currencyCode: "",
             mainLanguage: "",
             vatRate: 0,
+            internationalFormat: "",
             disabled: false,
         });
     }
@@ -580,7 +616,7 @@ export default function CountriesPage() {
                   <PlusCircle className="mr-2 h-4 w-4" /> Añadir País
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-2xl">
+              <DialogContent className="sm:max-w-3xl">
                 <DialogHeader>
                   <DialogTitle>Añadir Nuevo País</DialogTitle>
                   <DialogDescription>Introduce los detalles para el nuevo país.</DialogDescription>
@@ -785,6 +821,9 @@ export default function CountriesPage() {
 
                 <p className="font-medium text-muted-foreground">ISO Numérico</p>
                 <p>{selectedCountry.isoCodeNumeric}</p>
+                
+                <p className="font-medium text-muted-foreground">Formato Internacional</p>
+                <p>{selectedCountry.internationalFormat || 'N/A'}</p>
                 
                 <p className="font-medium text-muted-foreground">Estado</p>
                 <p>{selectedCountry.disabled ? "Inactivo" : "Activo"}</p>
