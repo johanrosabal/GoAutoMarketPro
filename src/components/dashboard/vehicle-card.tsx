@@ -191,7 +191,7 @@ export function VehicleCard({
                         </div>
                          <div className="flex flex-col items-center justify-center bg-muted/30 p-2 rounded-md">
                              <p className="text-sm font-semibold text-muted-foreground">Total a Pagar</p>
-                             <p className="text-3xl font-bold font-headline text-primary">{formatCurrency(total, currencySymbol)}</p>
+                             <p className="font-headline text-3xl font-bold text-primary">{formatCurrency(total, currencySymbol)}</p>
                          </div>
                     </div>
                 </div>
